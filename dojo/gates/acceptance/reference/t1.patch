@@ -1,0 +1,110 @@
+diff --git a/src/lib/deploy-list.ts b/src/lib/deploy-list.ts
+new file mode 100644
+index 0000000..6b0c1b8
+--- /dev/null
++++ b/src/lib/deploy-list.ts
+@@ -0,0 +1,23 @@
++import type { Deploy } from "../domain/deploy";
++import { invalidRequest } from "./http-error";
++
++// Conventions shared by every endpoint that lists deploys.
++export const DEFAULT_LIMIT = 10;
++export const MAX_LIMIT = 50;
++
++/** Reads `?limit=`: defaults to 10, must be an integer from 1 to 50, never clamped. */
++export function parseLimit(value: unknown): number {
++  if (value === undefined) return DEFAULT_LIMIT;
++  const limit = Number(value);
++  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
++    throw invalidRequest(`limit must be an integer between 1 and ${MAX_LIMIT}`);
++  }
++  return limit;
++}
++
++/** Sorts newest first by `deployedAt` and keeps at most `limit` deploys. */
++export function newestFirst(deploys: Deploy[], limit: number): Deploy[] {
++  return [...deploys]
++    .sort((a, b) => Date.parse(b.deployedAt) - Date.parse(a.deployedAt))
++    .slice(0, limit);
++}
+diff --git a/src/routes/deploys.ts b/src/routes/deploys.ts
+index f4664c1..c9c055e 100644
+--- a/src/routes/deploys.ts
++++ b/src/routes/deploys.ts
+@@ -1,4 +1,5 @@
+ import { Router } from "express";
++import { newestFirst, parseLimit } from "../lib/deploy-list";
+ import { ENVIRONMENTS, isEnvironment } from "../lib/env";
+ import { invalidRequest, notFound } from "../lib/http-error";
+ import { compareVersions, parseVersion } from "../lib/version";
+@@ -39,6 +40,14 @@ export function deploysRouter(store: CatalogStore, now: () => Date): Router {
+     res.status(201).json(deploy);
+   });
+ 
++  router.get("/environments/:env/deploys", (req, res) => {
++    const { env } = req.params;
++    if (!isEnvironment(env)) throw notFound(`Environment "${env}" not found`);
++    const limit = parseLimit(req.query.limit);
++    const deploys = store.listDeploys().filter((deploy) => deploy.environment === env);
++    res.json(newestFirst(deploys, limit));
++  });
++
+   router.get("/deploys/:id", (req, res) => {
+     const deploy = store.getDeploy(req.params.id);
+     if (!deploy) throw notFound(`Deploy "${req.params.id}" not found`);
+diff --git a/tests/deploys.test.ts b/tests/deploys.test.ts
+index d617cd9..f849244 100644
+--- a/tests/deploys.test.ts
++++ b/tests/deploys.test.ts
+@@ -156,3 +156,51 @@ describe("GET /deploys/:id", () => {
+     expect(res.body.error.code).toBe("not_found");
+   });
+ });
++
++describe("GET /environments/:env/deploys", () => {
++  const list = (path: string) => request(app()).get(path);
++
++  it("returns that environment's deploys, newest first", async () => {
++    const res = await list("/environments/production/deploys?limit=50");
++
++    expect(res.status).toBe(200);
++    expect(res.body.every((d: { environment: string }) => d.environment === "production")).toBe(true);
++    const times = res.body.map((d: { deployedAt: string }) => d.deployedAt);
++    expect(times).toEqual([...times].sort().reverse());
++  });
++
++  it("returns 10 deploys by default", async () => {
++    const res = await list("/environments/production/deploys");
++
++    expect(res.body).toHaveLength(10);
++  });
++
++  it.each([1, 50])("accepts limit=%i", async (limit) => {
++    const res = await list(`/environments/production/deploys?limit=${limit}`);
++
++    expect(res.status).toBe(200);
++    expect(res.body.length).toBeLessThanOrEqual(limit);
++  });
++
++  it.each(["0", "51", "2.5", "abc"])("rejects limit=%s", async (limit) => {
++    const res = await list(`/environments/production/deploys?limit=${limit}`);
++
++    expect(res.status).toBe(400);
++    expect(res.body.error.code).toBe("invalid_request");
++  });
++
++  it("returns 404 for an unknown environment", async () => {
++    const res = await list("/environments/qa/deploys");
++
++    expect(res.status).toBe(404);
++    expect(res.body.error.code).toBe("not_found");
++  });
++
++  it("returns an empty array for an environment without deploys", async () => {
++    const seed = { services: [], deploys: [] };
++    const res = await request(buildApp({ seed })).get("/environments/staging/deploys");
++
++    expect(res.status).toBe(200);
++    expect(res.body).toEqual([]);
++  });
++});

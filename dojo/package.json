@@ -1,0 +1,21 @@
+{
+  "name": "sdd-dojo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "acceptance": "vitest run --config gates/acceptance/vitest.config.ts",
+    "selftest:acceptance": "tsx gates/acceptance/selftest.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}

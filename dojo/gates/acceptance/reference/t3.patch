@@ -1,0 +1,99 @@
+diff --git a/src/routes/services.ts b/src/routes/services.ts
+index f58908f..4f14bd0 100644
+--- a/src/routes/services.ts
++++ b/src/routes/services.ts
+@@ -1,7 +1,18 @@
+ import { Router } from "express";
+-import { notFound } from "../lib/http-error";
++import { newestFirst, parseLimit } from "../lib/deploy-list";
++import { invalidRequest, notFound } from "../lib/http-error";
+ import type { CatalogStore } from "../store/catalog-store";
+ 
++const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
++
++/** Reads an optional ISO-8601 date query parameter as epoch milliseconds. */
++function parseDate(value: unknown, name: string): number | undefined {
++  if (value === undefined) return undefined;
++  const time = typeof value === "string" && ISO_DATE.test(value) ? Date.parse(value) : NaN;
++  if (Number.isNaN(time)) throw invalidRequest(`${name} must be an ISO-8601 date`);
++  return time;
++}
++
+ export function servicesRouter(store: CatalogStore): Router {
+   const router = Router();
+ 
+@@ -15,5 +26,25 @@ export function servicesRouter(store: CatalogStore): Router {
+     res.json(service);
+   });
+ 
++  router.get("/services/:id/deploys", (req, res) => {
++    const service = store.getService(req.params.id);
++    if (!service) throw notFound(`Service "${req.params.id}" not found`);
++    const from = parseDate(req.query.from, "from");
++    const to = parseDate(req.query.to, "to");
++    if (from !== undefined && to !== undefined && from > to) {
++      throw invalidRequest("from must not be after to");
++    }
++    const limit = parseLimit(req.query.limit);
++    const deploys = store.listDeploys().filter((deploy) => {
++      const time = Date.parse(deploy.deployedAt);
++      return (
++        deploy.serviceId === service.id &&
++        (from === undefined || time >= from) &&
++        (to === undefined || time <= to)
++      );
++    });
++    res.json(newestFirst(deploys, limit));
++  });
++
+   return router;
+ }
+diff --git a/tests/services.test.ts b/tests/services.test.ts
+index d9a3276..e83e3b4 100644
+--- a/tests/services.test.ts
++++ b/tests/services.test.ts
+@@ -43,6 +43,44 @@ describe("unknown routes", () => {
+   });
+ });
+ 
++describe("GET /services/:id/deploys", () => {
++  const list = (query = "") => request(buildApp()).get(`/services/billing-api/deploys${query}`);
++
++  it("returns the service's deploys, newest first, 10 by default", async () => {
++    const res = await list();
++
++    expect(res.status).toBe(200);
++    expect(res.body).toHaveLength(10);
++    expect(res.body.every((d: { serviceId: string }) => d.serviceId === "billing-api")).toBe(true);
++    const times = res.body.map((d: { deployedAt: string }) => d.deployedAt);
++    expect(times).toEqual([...times].sort().reverse());
++  });
++
++  it("filters on an inclusive date range", async () => {
++    const res = await list("?from=2026-02-03T13:15:00Z&to=2026-03-18T08:25:00Z");
++
++    expect(res.status).toBe(200);
++    expect(res.body.map((d: { version: string }) => d.version)).toEqual(["1.3.0", "1.2.0", "1.1.0"]);
++  });
++
++  it.each(["?from=not-a-date", "?to=2026-13-01", "?from=2026-03-01&to=2026-02-01", "?limit=51"])(
++    "rejects %s with 400",
++    async (query) => {
++      const res = await list(query);
++
++      expect(res.status).toBe(400);
++      expect(res.body.error.code).toBe("invalid_request");
++    },
++  );
++
++  it("returns 404 for an unknown service", async () => {
++    const res = await request(buildApp()).get("/services/ghost/deploys");
++
++    expect(res.status).toBe(404);
++    expect(res.body.error.code).toBe("not_found");
++  });
++});
++
+ describe("app instances", () => {
+   it("can be built from a caller-provided seed", async () => {
+     const seed = {
