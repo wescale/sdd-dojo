@@ -1,6 +1,6 @@
 # SDD Dojo — Hands-on Design
 
-> Working title: **« SDD fait maison : forge ta propre usine agentique en 2h »**
+> Working title: **« SDD : forge ta propre usine agentique en 2h »**
 > Date: 2026-10-04 · Status: design approved in brainstorming, pending spec review
 
 ## 1. Purpose
@@ -46,12 +46,12 @@ grow it.
 
 ```
 ┌─ Terminal 1: DOJO ─────────────────┐   ┌─ Terminal 2: WORK ──────────────────┐
-│ cd sdd-dojo && claude → /dojo      │   │ cd sdd-dojo-sandbox && claude       │
+│ cd dojo && claude → /dojo          │   │ cd sandbox && claude                │
 │ guided, menu-driven, never writes  │   │ skill-creator builds <p>-plan, …    │
 │ participant files (except rescue)  │   │ /<p>-plan T1 → .sdd/changes/…       │
 │ statusline: belt / step / stars    │   │ /clear between phase runs           │
 └────────────────────────────────────┘   └─────────────────────────────────────┘
-               reads ../sdd-dojo-sandbox · writes .dojo/progress.json
+               reads ../sandbox · writes dojo/.dojo/progress.json
 ```
 
 ## 3. Intro content (10 min)
@@ -71,48 +71,59 @@ grow it.
 
 ## 4. Repository layout
 
-One repo to clone. The sandbox app is a template inside it, **copied next to the repo** at setup
-as an independent git repo.
+One repo to clone, containing everything. The dojo lives in `dojo/`; the sandbox app ships as a
+template inside it and is **copied to `sandbox/`** (gitignored) at setup, as an independent git
+repo. Everything the workshop creates stays inside the cloned folder.
 
 ```
-~/dev/
-├── sdd-dojo/                          ← cloned repo (Terminal 1)
-│   ├── README.md                      FR: prerequisites + "git clone → claude → /dojo"
+sdd-dojo/                              ← the one cloned repo
+├── README.md                          FR: prerequisites + "cd dojo && claude → /dojo"
+├── .gitignore                         sandbox/
+├── dojo/                              ← Terminal 1
 │   ├── .claude/
-│   │   ├── settings.json              model, statusline, SessionStart hook, gate-script allowlist
+│   │   ├── settings.json              model, statusline, SessionStart hook, gate-script allowlist,
+│   │   │                              additionalDirectories: ["../sandbox"]
 │   │   ├── skills/dojo/SKILL.md       the conductor (state machine, screens, menus, policy)
 │   │   ├── agents/
 │   │   │   ├── dojo-gate.md           runs gate script + judge rubric → compact JSON
 │   │   │   └── dojo-tutor.md          answers questions needing sandbox files; never gives solutions
 │   │   └── hooks/ session-start.sh  statusline.sh
-│   ├── dojo/
-│   │   ├── steps/00-setup.md … 06-boss.md   brief · contract · prompt to paste · 3 hints
-│   │   ├── gates/
-│   │   │   ├── 00.ts … 06.ts          deterministic checks → JSON {checks:[{id,ok,msg}]}
-│   │   │   ├── lib/                   markdown parsing, git helpers, frontmatter
-│   │   │   └── acceptance/            hidden vitest suites for T1 and T3, run against the sandbox
-│   │   ├── rubrics/01.md … 06.md      judge rubric per step
-│   │   ├── solutions/
-│   │   │   ├── skills/  ref-plan/ ref-implement/ ref-review/ ref-archive/ ref-auto/
-│   │   │   ├── agents/  ref-blindspot.md ref-reviewer.md
-│   │   │   └── states/  step-1/ … step-5/   sandbox state at the END of each step
-│   │   ├── achievements.json
-│   │   └── screens/                   ASCII banner, belts, celebration frames
+│   ├── steps/00-setup.md … 06-boss.md brief · contract · prompt to paste · 3 hints
+│   ├── gates/
+│   │   ├── 00.ts … 06.ts              deterministic checks → JSON {checks:[{id,ok,msg}]}
+│   │   ├── lib/                       markdown parsing, git helpers, frontmatter
+│   │   └── acceptance/                hidden vitest suites for T1 and T3, run against the sandbox
+│   ├── rubrics/01.md … 06.md          judge rubric per step
+│   ├── solutions/
+│   │   ├── skills/  ref-plan/ ref-implement/ ref-review/ ref-archive/ ref-auto/
+│   │   ├── agents/  ref-blindspot.md ref-reviewer.md
+│   │   └── states/  step-1/ … step-5/ sandbox state at the END of each step
+│   ├── achievements.json
+│   ├── screens/                       ASCII banner, belts, celebration frames
 │   ├── sandbox-template/              the Catalog app (§6), never edited by participants
 │   ├── facilitator/                   slides.excalidraw, timing notes, dry-run checklist
 │   └── .dojo/progress.json            gitignored, created at setup
 │
-└── sdd-dojo-sandbox/                  ← created by setup (Terminal 2)
-    ├── .git/                          fresh `git init` + initial commit
+└── sandbox/                           ← Terminal 2, created by setup (gitignored)
+    ├── .git/                          its own `git init` + initial commit
     ├── .claude/settings.json          model pinned to Opus
     ├── .claude/skills/ .claude/agents/  the participant's factory grows here
-    ├── src/ tests/ scripts/ backlog/  copy of sandbox-template/
+    ├── src/ tests/ scripts/ backlog/  copy of dojo/sandbox-template/
     └── .sdd/                          created by the participant's plan skill
 ```
 
-Why a sibling copy and not a subfolder: no mixing of dojo skills with participant skills, no
-nested git repos, and the sandbox `git log` contains only the participant's own commits (simple
-gates). Restarting = delete the sandbox folder and re-run setup.
+Design rules:
+
+- **`sandbox/` is gitignored and has its own git repo**: participant commits (implement) never
+  touch the outer repo, `git pull` of dojo fixes never conflicts with participant work, and the
+  sandbox `git log` contains only the participant's own commits (simple gates).
+- **Nothing Claude-related at the repo root** — no `CLAUDE.md`, no `.claude/`. Claude Code reads
+  `CLAUDE.md` from parent folders, so anything at the root would leak into the participant's
+  sandbox session. The dojo's `.claude/` lives in `dojo/`, a sibling of `sandbox/`, so a session
+  started in `sandbox/` never sees dojo skills. (To verify during implementation.)
+- **Static permissions**: `../sandbox` is declared once in the committed
+  `dojo/.claude/settings.json`; setup writes no settings.
+- **Restarting** = delete `sandbox/` and re-run setup.
 
 ## 5. The Dojo (interactive guide)
 
@@ -154,23 +165,27 @@ gates). Restarting = delete the sandbox folder and re-run setup.
  ⑤ STEP BRIEF   ─────────────────────────────────────────────────┐
  ⑥ MENU         A ✅ J'ai terminé, valide mon étape              │
                 B 🤔 Je suis bloqué, un indice (3 niveaux)        │
-                C 🛟 Sauve-moi (solution de référence, ⭐ max 1)  │
+                C 🛟 Sauve-moi (solution de référence, ⭐ fixe)   │
                 D 📋 Revoir la consigne / ma progression         │
                 (…ou pose-moi une question)                      │
                    │ A                                           │
                    ▼                                             │
  ⑦ GATE         dojo-gate subagent: script ✓ → judge ⚖ (≈30–60s) │
-                   ├─ PASS → 🎉 stars, belt, achievements → "Étape suivante ?" ─┘
-                   └─ PARTIAL/FAIL → good / missing / 1 tip
-                                     → "J'ai corrigé, revalide" / B / C
- ⑧ FINISH       ⚫ black belt, tree of *their* factory, scorecard, "rendez-vous au debrief"
+                   ├─ PASS → 🎉 stars, belt, achievements
+                   │         → "Étape suivante" ─┘ / "Améliorer pour la 3ᵉ étoile" / pause
+                   └─ FAIL → good / missing / 1 tip
+                             → "J'ai corrigé, revalide" / B / C
+ ⑧ FINISH       ⚫ black belt, tree of *their* factory, scorecard (stars + achievements),
+                their own touches quoted back, closing line « Ton usine est à toi :
+                continue de l'améliorer. Tape /dojo quand tu veux revoir ton parcours. »
 ```
 
 Every phase step follows the same participant loop, rendered in the brief:
 
 ```
  ① BRIEF    the dojo shows goal (as a call to action), contract, prompt to paste, ticket
- ② BUILD    Terminal 2: paste the prompt, add your own twist, answer skill-creator
+ ② BUILD    Terminal 2: paste the prompt, add what the contract asks that the prompt
+            doesn't say, add your own twist, answer skill-creator
  ③ RUN      /clear, then /<p>-<phase> <ticket>
  ④ INSPECT  read what it produced — is it what YOU wanted? If not → back to ②
  ⑤ GATE     back in the dojo → "J'ai terminé"
@@ -186,21 +201,19 @@ Every phase step follows the same participant loop, rendered in the brief:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Voici ce que je vais faire, rien de plus :
 
- ~/dev/
- ├── sdd-dojo/                ← tu es ici (le dojo, on n'y touche pas)
+ sdd-dojo/
+ ├── dojo/                    ← tu es ici (le dojo, on n'y touche pas)
  │   └── sandbox-template/    ← l'app modèle
- └── sdd-dojo-sandbox/        ← ✨ NOUVEAU : ton terrain de jeu
+ └── sandbox/                 ← ✨ NOUVEAU : ton terrain de jeu
      ├── src/ tests/ scripts/    copie de sandbox-template/
      ├── backlog/T1.md T2.md T3.md  les tickets à traiter
      └── .claude/skills/         ← ton usine poussera ici
 
  Commandes exécutées :
-   1. cp -r sandbox-template ../sdd-dojo-sandbox
-   2. cd ../sdd-dojo-sandbox && npm install
+   1. cp -r sandbox-template ../sandbox
+   2. cd ../sandbox && npm install
    3. git init && git commit -m "initial catalog app"
    4. npm test                          → doit être vert ✅
-   5. ajout de ../sdd-dojo-sandbox aux dossiers autorisés du dojo
-      (.claude/settings.local.json) pour que je puisse vérifier ton travail
 
 ❯ Ton préfixe d'usine (tes skills s'appelleront <préfixe>-plan, …) :
   A dp (tes initiales)   B …ou tape le tien
@@ -226,16 +239,16 @@ Every phase step follows the same participant loop, rendered in the brief:
                                      finit par une commande de validation
 
  👉 À faire dans un 2ᵉ terminal
-   ① Ouvre-le :        cd ~/dev/sdd-dojo-sandbox && claude
-   ② Colle ce message, complète-le à ta sauce, puis réponds aux
-      questions de skill-creator :
+   ① Ouvre-le :        cd sdd-dojo/sandbox && claude
+   ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat
+      ci-dessus exige et que le message ne dit pas, puis ta touche
+      perso (ta façon de travailler). Réponds à skill-creator :
       ┌──────────────────────────────────────────────────────────┐
       │ Use skill-creator to create a skill named "dp-plan".     │
       │ Given a ticket id (e.g. T1), it reads backlog/<id>.md,   │
       │ explores the relevant code, then writes                  │
-      │ .sdd/changes/<id>-<slug>/ with proposal.md (approach,    │
-      │ decisions, "Needs your call"), spec-delta.md (WHEN/THEN) │
-      │ and tasks.md (checkboxes, each with a validation cmd).   │
+      │ .sdd/changes/<id>-<slug>/ with proposal.md,              │
+      │ spec-delta.md and tasks.md.                              │
       │ My additions: ……                                         │
       └──────────────────────────────────────────────────────────┘
    ③ Teste-le dans une session propre :   /clear   puis   /dp-plan T1
@@ -246,16 +259,16 @@ Every phase step follows the same participant loop, rendered in the brief:
 ❯ Que veux-tu faire ?   (…ou pose-moi une question)
   A ✅ J'ai terminé, valide mon étape
   B 🤔 Je suis bloqué, un indice
-  C 🛟 Sauve-moi (solution de référence, ⭐ max 1)
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
   D 📋 Ma progression
 ```
 
-**Gate — PASS**
+**Gate — PASS with ⭐⭐⭐**
 
 ```
   ✓ proposal.md  ✓ spec-delta.md (4 scénarios)  ✓ tasks.md (6 tâches)
-  ⚖ Juge : PASS — les tâches citent de vrais fichiers (src/routes/deploys.ts)
-     💡 Piste : tes scénarios ne couvrent pas l'environnement inconnu.
+  ⚖ Juge : les tâches citent de vrais fichiers (src/routes/deploys.ts)
+     👍 Ta touche : tu imposes 2 alternatives argumentées par décision
 
         ⭐⭐⭐   🟡 CEINTURE JAUNE
         🏆 Succès débloqué : « Premier sang »
@@ -264,11 +277,23 @@ Every phase step follows the same participant loop, rendered in the brief:
   A 🚀 C'est parti   B ☕ Pause (tape /dojo pour reprendre)
 ```
 
-**Gate — PARTIAL**
+**Gate — PASS with ⭐⭐ (upgrade offered)**
+
+```
+  ✓ proposal.md  ✓ spec-delta.md (4 scénarios)  ✓ tasks.md (6 tâches)
+  ⚖ Juge : plan solide, scénarios testables
+
+        ⭐⭐   🟡 CEINTURE JAUNE
+     Ton skill fait le job, mais il ressemble à tout le monde.
+     Qu'est-ce que TOI tu veux de plus ? Ta façon de travailler, tes exigences.
+
+❯ A 🚀 Étape suivante   B ⭐ Améliorer pour la 3ᵉ étoile   C ☕ Pause
+```
+
+**Gate — FAIL**
 
 ```
   ✓ proposal.md   ✓ spec-delta.md   ✗ tasks.md : aucune tâche n'a d'étape de validation
-  ⚖ Juge : PARTIAL
      👍 Bonne exploration du code, décisions bien argumentées
      👎 Une tâche sans validation = impossible de savoir quand cocher
      💡 Ajoute à ton skill : « chaque tâche se termine par une commande de vérification »
@@ -285,14 +310,29 @@ it will do and asking confirmation:
 2. moves the participant's own artifacts aside to `*.mine/` (nothing is lost);
 3. applies the snapshot and commits it in the sandbox;
 4. explains what the reference skill does differently from theirs;
-5. marks the step 🛟 (⭐ max 1).
+5. marks the step 🛟 with ⭐, fixed (it is the reference skill, not theirs).
 
 Downstream steps therefore always build on a known-good state.
 
+Rescue is **available immediately** on every step (no prior attempt required); the fixed ⭐ is
+enough of a deterrent.
+
 ### 5.5 Gamification
 
-- **Stars per step**: ⭐⭐⭐ gate passed first try without hints · ⭐⭐ hints or retries ·
-  ⭐ rescued.
+- **Stars measure the factory, not the path** to build it:
+
+| Stars | Meaning | Decided by |
+|---|---|---|
+| ⭐ | blocking checks pass — the skill does the job | gate script |
+| ⭐⭐ | output quality is good — grounded, testable, coherent | judge rubric |
+| ⭐⭐⭐ | **the participant's own touch** — how they work, their specifics, their own judgment calls, i.e. at least one rule in the skill that comes from neither the seed prompt nor the contract. Quoted back on screen | judge rubric |
+
+- **Re-gating to upgrade**: allowed as many times as wanted, best result kept — but only while
+  the step is current (until the participant moves to the next step), because later steps change
+  the artifacts an earlier gate inspects.
+- **Hints never cost stars** (asking for help is encouraged); they only count against
+  🧘 *Sans filet*.
+- **Rescue** = ⭐, fixed.
 - **Belts** (overall progress): ⚪ setup → 🟡 plan → 🟠 implement → 🟢 review → 🔵 archive →
   🟤 unknowns → ⚫ boss.
 - **Statusline** (Terminal 1): `🥋 dp │ 🟠 Implement 2/5 │ ⭐ 6 │ 🏆 2`
@@ -304,7 +344,7 @@ Downstream steps therefore always build on a known-good state.
 | 🔍 Chasseur d'angles morts | T2 landmine surfaced in step 5 |
 | 🧘 Sans filet | all steps passed without any hint or rescue |
 | 🔁 Boucle vertueuse | review loop ran ≥ 2 passes |
-| ♻️ Forgeron | passed a gate after a PARTIAL on the same step |
+| ♻️ Forgeron | upgraded a step from ⭐⭐ to ⭐⭐⭐ by improving the skill |
 | 📚 Archiviste | step 4 passed |
 | ⚡ Speedrun | boss completed under X minutes (X tuned in dry-run) |
 | 🥋 Ceinture noire | all steps including boss |
@@ -316,12 +356,13 @@ Downstream steps therefore always build on a known-good state.
 ```json
 {
   "prefix": "dp",
-  "sandboxPath": "/Users/…/dev/sdd-dojo-sandbox",
+  "sandboxPath": "../sandbox",
   "startedAt": "2026-…",
   "current": { "step": 2, "screen": "menu" },
   "steps": {
     "1": { "status": "passed", "attempts": 2, "hints": 1, "rescued": false,
-           "stars": 2, "passedAt": "…", "t2FirstPlanAt": null }
+           "stars": 3, "bestStarsAt": "…", "touch": "2 alternatives par décision",
+           "t2FirstPlanAt": null }
   },
   "achievements": ["premier-sang"]
 }
@@ -335,7 +376,7 @@ understood stack in the audience and close to `perso-*`; the domain is familiar 
 Ops.
 
 ```
-sdd-dojo-sandbox/
+sandbox/
 ├── src/
 │   ├── app.ts                  exports buildApp() — also imported by hidden acceptance suites
 │   ├── server.ts
@@ -371,11 +412,35 @@ The app must stay small (~10 source files) and readable in 5 minutes.
 | 5 | Improve the factory: unknown unknowns | 20 | 🟤 | 5a: plan T2 with the current factory → dojo **reveals** the missed consumer. 5b: add `<p>-blindspot` subagent dispatched by `<p>-plan`; re-plan T2 | T2 |
 | ★ | Boss | bonus | ⚫ | `<p>-auto`: chains plan → implement → review loop → archive | T3 |
 
+**Timing is tight by design.** Speeds will vary; steps 2–3 are the heaviest (real code
+generation and review, several minutes per run) and the likely rescue points. No cuts are
+planned: participants who don't finish can **complete the workshop later on their own** — the
+repo is theirs, and `/dojo` resumes from `progress.json`. The wrap-up says so explicitly.
+
 Step 5 is deliberately last: as in real life, you build a factory, use it, discover a gap, and
 improve it. Participants experience the miss *before* the fix; 5a is never penalised.
 
-Seed prompts in briefs are short (5–10 lines) and deliberately incomplete (e.g. the plan prompt
-never mentions blind spots), leaving room for personal additions and setting up step 5.
+Step 5 unfolds as: (5a) plan T2 with the current factory → (reveal) the dojo shows that
+`scripts/release-notes.ts` reads `currentVersion`, has no test, and would break silently →
+(5b) add a `<p>-blindspot` subagent ("what would surprise someone implementing this?") dispatched
+by `<p>-plan` → re-plan T2 → the plan now raises a question for the ticket author.
+**If the 5a plan already caught the landmine** (possible with Opus), the dojo congratulates
+(« Bravo, ton usine l'a déjà vu ! »), awards 🔍 *Chasseur d'angles morts* immediately, and still
+asks for the blindspot subagent so the *next* trap is caught too.
+
+**Seed prompts can never pass a gate on their own.** Each brief has a seed prompt (5–10 lines)
+that covers only the basics (e.g. for plan: read ticket → explore code → write the 3 files). The
+contract shown on the same screen requires 1–2 things the seed doesn't mention (for plan: a
+`Needs your call` section, WHEN/THEN scenarios, a validation command per task, only real file
+paths). The gap is not a trick — it is written in the contract — but the participant must read it
+and turn it into instructions for their skill. Beyond that, the seed leaves room for their own
+touch (⭐⭐⭐) and never mentions blind spots (setting up step 5).
+
+| | Plan example |
+|---|---|
+| Seed prompt | read ticket → explore code → write proposal.md, spec-delta.md, tasks.md |
+| Contract adds (blocking) | `Needs your call` · WHEN/THEN scenarios · validation cmd per task · real file paths only |
+| Own touch (⭐⭐⭐) | anything else the participant decides |
 
 ## 8. Gates
 
@@ -383,9 +448,10 @@ never mentions blind spots), leaving room for personal additions and setting up 
 
 - `/dojo` → menu A → conductor dispatches `dojo-gate` subagent with `{step, prefix, sandboxPath}`.
 - `dojo-gate` runs `npx tsx dojo/gates/0N.ts <sandboxPath> <prefix>` → JSON checks. If any
-  blocking check fails → verdict `FAIL`, no judge. Otherwise it applies `dojo/rubrics/0N.md`
-  (when the step has one) → `PASS | PARTIAL`.
-- Returned shape: `{verdict, checks:[{id, ok, msg}], judge?:{verdict, good[], missing[], tip}}`.
+  blocking check fails → verdict `FAIL` (0 stars), no judge. Otherwise `PASS` with ⭐, and the
+  judge applies `dojo/rubrics/0N.md` (when the step has one) to award ⭐⭐ (quality) and ⭐⭐⭐
+  (own touch). The judge never blocks a step.
+- Returned shape: `{verdict, stars, checks:[{id, ok, msg}], judge?:{quality, touch?, good[], missing[], tip}}`.
 - The conductor renders the result, updates `progress.json`, computes stars and achievements.
 - Gates **do not re-run** the participant's skill (too slow); they inspect the skill file and the
   artifacts it already produced.
@@ -410,7 +476,7 @@ never mentions blind spots), leaving room for personal additions and setting up 
 The workshop is designed and tested **with Opus only**; other models may produce different
 artifacts, gate verdicts, and timings.
 
-- `sdd-dojo/.claude/settings.json` and `sandbox-template/.claude/settings.json` set
+- `dojo/.claude/settings.json` and `dojo/sandbox-template/.claude/settings.json` set
   `"model": "opus"`, so both terminals start on Opus without participant action.
 - `dojo-gate` and `dojo-tutor` agents declare `model: opus` explicitly (judge consistency).
 - The statusline reads the current model from its input and shows a warning
@@ -420,7 +486,7 @@ artifacts, gate verdicts, and timings.
 
 ## 10. CFP (French)
 
-**Titre :** *SDD fait maison : forge ta propre usine agentique en 2h*
+**Titre :** *SDD : forge ta propre usine agentique en 2h*
 (alternatives : « Le Dojo SDD : démystifier le Spec-Driven Development en le construisant »,
 « Ton usine à specs, avec Claude Code »)
 
@@ -446,7 +512,8 @@ artifacts, gate verdicts, and timings.
   wrap-up talking points.
 - **Dry-run checklist** — run the full workshop end to end on Opus with the reference factory and
   with a "naïve participant" factory; measure step durations; tune the Speedrun threshold; confirm
-  gates pass on reference states and fail on deliberately broken ones.
+  gates pass on reference states and fail on deliberately broken ones; **confirm every step's gate
+  FAILS on a skill built from the bare seed prompt** (if it passes, trim the seed).
 
 ## 12. Out of scope (v1)
 
@@ -464,7 +531,8 @@ artifacts, gate verdicts, and timings.
 |---|---|
 | 90 min is tight for 5 steps | rescue keeps everyone moving; boss is bonus; dry-run calibrates the step timings |
 | skill-creator not available / invoked differently on some setups | setup gate checks availability; brief prompt says "use skill-creator", and the fallback is asking Claude directly |
-| Judge verdicts vary between runs | objective checks are blocking; judge only produces PASS/PARTIAL coaching, never FAIL on its own |
+| Judge verdicts vary between runs | objective checks are blocking; judge only awards ⭐⭐/⭐⭐⭐ and coaching, never blocks a step |
 | Participant edits the dojo repo or sandbox template | rescue/setup work from snapshots; "restart" = delete sandbox + re-run setup |
 | Dojo session context grows over 1h30 | file-reading work in subagents; state on disk; `/dojo` resumes after `/clear` |
+| Usage limits hit mid-session (heavy Opus use for ~90 min on Team plan seats) | facilitator checks seat type and limits beforehand; pre-session email mentions it; rescue is the fallback |
 | Statusline / settings key names drift across Claude Code versions | verify against current docs during implementation; dry-run on the version participants will use |
