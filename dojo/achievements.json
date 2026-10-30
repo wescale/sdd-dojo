@@ -1,0 +1,9 @@
+{
+  "description": "Achievements (design §5.5, D5). `when` names a predicate in tools/scoring.ts, with an optional `:<arg>` (e.g. `step-passed:4`). Step changes add entries.",
+  "achievements": [
+    { "id": "premier-sang", "icon": "🩸", "title": "Premier sang", "description": "Ton premier gate réussi.", "when": "first-pass" },
+    { "id": "forgeron", "icon": "♻️", "title": "Forgeron", "description": "Tu as fait passer une étape de ⭐⭐ à ⭐⭐⭐ en améliorant ton skill.", "when": "upgrade-to-3" },
+    { "id": "sans-filet", "icon": "🧘", "title": "Sans filet", "description": "Toutes les étapes réussies sans indice ni Sauve-moi.", "when": "no-help-all" },
+    { "id": "ceinture-noire", "icon": "🥋", "title": "Ceinture noire", "description": "Toutes les étapes réussies, boss compris.", "when": "all-passed" }
+  ]
+}

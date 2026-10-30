@@ -186,7 +186,8 @@ Every phase step follows the same participant loop, rendered in the brief:
  ① BRIEF    the dojo shows goal (as a call to action), contract, prompt to paste, ticket
  ② BUILD    Terminal 2: paste the prompt, add what the contract asks that the prompt
             doesn't say, add your own twist, answer skill-creator
- ③ RUN      /clear, then /<p>-<phase> <ticket>
+ ③ RUN      restart claude (/exit, then claude), then /<p>-<phase> <ticket>
+            (a skill created in a session is not listed after /clear until claude restarts)
  ④ INSPECT  read what it produced — is it what YOU wanted? If not → back to ②
  ⑤ GATE     back in the dojo → "J'ai terminé"
 ```
@@ -251,7 +252,7 @@ Every phase step follows the same participant loop, rendered in the brief:
       │ spec-delta.md and tasks.md.                              │
       │ My additions: ……                                         │
       └──────────────────────────────────────────────────────────┘
-   ③ Teste-le dans une session propre :   /clear   puis   /dp-plan T1
+   ③ Teste-le dans une session neuve :  /exit, relance claude, puis /dp-plan T1
    ④ Ouvre .sdd/changes/t1-…/ et relis : c'est le plan que TU voulais ?
       Sinon, demande à skill-creator d'améliorer le skill et relance ③.
    ⑤ Reviens ici et choisis « J'ai terminé ».

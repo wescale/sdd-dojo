@@ -1,0 +1,9 @@
+{
+  "description": "Demo fixture (design D9): rescue material for the demo step, same format as solutions/manifest.json.",
+  "steps": {
+    "99": {
+      "components": [{ "from": "skills/ref-note", "to": ".claude/skills/ref-note" }],
+      "state": "states/step-99"
+    }
+  }
+}

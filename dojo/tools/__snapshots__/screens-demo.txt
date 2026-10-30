@@ -1,0 +1,496 @@
+==================== brief ===================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🟡 ÉTAPE 1/1 — NOTE                                  ⏱ ~5 min
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🎯 Crée le skill dp-note : il lit un ticket du backlog et écrit une note de synthèse sur
+    disque, dans .sdd/notes/.
+    Pourquoi sur disque ? Une note dans le chat disparaît au premier /clear. Un fichier, l'étape
+    suivante peut le relire.
+
+ 📜 Ce que le gate vérifiera
+   □ .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+   □ .sdd/notes/T1.md existe
+   □ sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+   □ une section ## Risques liste au moins 2 risques
+
+ 👉 À faire
+   ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
+   ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
+      message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
+──── à coller ──────────────────────────────────────────────────────────
+Utilise skill-creator pour créer un skill nommé "dp-note".
+À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
+un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
+Mes ajouts : ……
+────────────────────────────────────────────────────────────────────────
+   ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
+      /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
+   ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
+      Sinon, demande à skill-creator d'améliorer le skill et relance ③.
+   ⑤ Reviens ici et choisis « J'ai terminé ».
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai terminé, valide mon étape
+  B 🤔 Je suis bloqué, un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+  D 📋 Ma progression
+
+==================== menu (reprise) ==========================
+
+ 🟡 ÉTAPE 1/1 — NOTE
+ Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.
+ (📋 Ma progression te permet aussi de revoir la consigne.)
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai terminé, valide mon étape
+  B 🤔 Je suis bloqué, un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+  D 📋 Ma progression
+
+==================== indice 1 ================================
+
+ 🤔 Indice 1/3
+
+    Relis le contrat ligne par ligne et cherche, pour chacune, la phrase du prompt qui la couvre.
+    Deux lignes n'en ont pas : c'est à toi de les ajouter au skill.
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai terminé, valide mon étape
+  B 🤔 Je suis bloqué, un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+  D 📋 Ma progression
+
+==================== indice 2 ================================
+
+ 🤔 Indice 2/3
+
+    Un modèle suit à la lettre un format écrit dans le skill. Décris-y le fichier attendu : ce
+    qu'il y a en ligne 1, puis les sections, dans l'ordre.
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai terminé, valide mon étape
+  B 🤔 Je suis bloqué, un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+  D 📋 Ma progression
+
+==================== indice 3 ================================
+
+ 🤔 Indice 3/3
+
+    Demande à skill-creator d'ajouter au skill : « La ligne 1 de la note est la ligne 1 du ticket,
+    recopiée telle quelle. Termine par une section ## Risques avec au moins deux risques
+    concrets. » Puis relance claude et /dp-note T1.
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai terminé, valide mon étape
+  B 🤔 Je suis bloqué, un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+  D 📋 Ma progression
+
+==================== indice 4 ================================
+
+ 🤔 Indice 3/3  (c'est le dernier indice : tu l'as déjà vu)
+
+    Demande à skill-creator d'ajouter au skill : « La ligne 1 de la note est la ligne 1 du ticket,
+    recopiée telle quelle. Termine par une section ## Risques avec au moins deux risques
+    concrets. » Puis relance claude et /dp-note T1.
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai terminé, valide mon étape
+  B 🤔 Je suis bloqué, un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+  D 📋 Ma progression
+
+==================== gate FAIL ===============================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🟡 ÉTAPE 1/1 — NOTE                                  ⏱ ~5 min
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🎯 Crée le skill dp-note : il lit un ticket du backlog et écrit une note de synthèse sur
+    disque, dans .sdd/notes/.
+    Pourquoi sur disque ? Une note dans le chat disparaît au premier /clear. Un fichier, l'étape
+    suivante peut le relire.
+
+ 📜 Ce que le gate vérifiera
+   □ .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+   □ .sdd/notes/T1.md existe
+   □ sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+   □ une section ## Risques liste au moins 2 risques
+
+ 👉 À faire
+   ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
+   ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
+      message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
+──── à coller ──────────────────────────────────────────────────────────
+Utilise skill-creator pour créer un skill nommé "dp-note".
+À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
+un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
+Mes ajouts : ……
+────────────────────────────────────────────────────────────────────────
+   ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
+      /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
+   ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
+      Sinon, demande à skill-creator d'améliorer le skill et relance ③.
+   ⑤ Reviens ici et choisis « J'ai terminé ».
+
+ ──────────────────── Résultat du gate ────────────────────
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✗ contrat-4  manquant : une section ## Risques liste au moins 2 risques
+
+  💡 Dis à ton skill d'écrire une section ## Risques avec au moins deux risques.
+
+  ✗ Pas encore : corrige ton skill, relance-le, puis revalide.
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A 🔁 J'ai corrigé, revalide
+  B 🤔 Un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+
+==================== gate PASS ⭐ (premier sang, ceinture) ====
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✓ contrat-4  une section ## Risques liste au moins 2 risques
+
+  ⚖ Juge
+    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
+    👎 Tes risques restent généraux : nomme une règle ou une borne du ticket.
+    💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
+
+  ⭐   🟡 CEINTURE JAUNE
+  🏆 Succès débloqué : 🩸 « Premier sang »
+  🏆 Succès débloqué : 🥋 « Ceinture noire »
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 🚀 Étape suivante
+  B ⭐ Améliorer pour la 3ᵉ étoile
+  C ☕ Pause
+
+==================== gate PASS ⭐⭐ ============================
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✓ contrat-4  une section ## Risques liste au moins 2 risques
+
+  ⚖ Juge
+    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
+    💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
+
+  ⭐⭐
+  Ton skill fait le job, mais il ressemble à tout le monde.
+  Qu'est-ce que TOI tu veux de plus ? Ta façon de travailler, tes exigences.
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 🚀 Étape suivante
+  B ⭐ Améliorer pour la 3ᵉ étoile
+  C ☕ Pause
+
+==================== améliorer pour la 3ᵉ étoile =============
+
+ 🟡 ÉTAPE 1/1 — NOTE
+ ⭐ Pour la 3ᵉ étoile : ajoute à ton skill une règle qui vient de TOI,
+    ni du prompt ni du contrat. Ta façon de travailler, tes exigences.
+    Demande à skill-creator de l'ajouter, relance ton skill dans une
+    session propre, relis le résultat, puis reviens valider.
+    Ton meilleur résultat est gardé : tu ne peux rien perdre.
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai amélioré mon skill, revalide
+  B 🚀 Étape suivante
+  C 🤔 Un indice
+  D 📋 Ma progression
+
+==================== gate PASS ⭐⭐⭐ (forgeron) ================
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✓ contrat-4  une section ## Risques liste au moins 2 risques
+
+  ⚖ Juge
+    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
+    ✨ Ta touche : « Each risk names the acceptance criterion it comes from. »
+
+  ⭐⭐⭐
+  🏆 Succès débloqué : ♻️ « Forgeron »
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 🚀 Étape suivante
+  B ☕ Pause
+
+==================== gate PASS ⭐ après ⭐⭐⭐ (meilleur gardé) ===
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✓ contrat-4  une section ## Risques liste au moins 2 risques
+
+  ⚖ Juge
+    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
+    👎 Tes risques restent généraux : nomme une règle ou une borne du ticket.
+    💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
+
+  ⭐⭐⭐
+  Cette fois : ⭐. Ton meilleur résultat est gardé.
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 🚀 Étape suivante
+  B ☕ Pause
+
+==================== gate FAIL après un PASS =================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🟡 ÉTAPE 1/1 — NOTE                                  ⏱ ~5 min
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🎯 Crée le skill dp-note : il lit un ticket du backlog et écrit une note de synthèse sur
+    disque, dans .sdd/notes/.
+    Pourquoi sur disque ? Une note dans le chat disparaît au premier /clear. Un fichier, l'étape
+    suivante peut le relire.
+
+ 📜 Ce que le gate vérifiera
+   □ .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+   □ .sdd/notes/T1.md existe
+   □ sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+   □ une section ## Risques liste au moins 2 risques
+
+ 👉 À faire
+   ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
+   ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
+      message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
+──── à coller ──────────────────────────────────────────────────────────
+Utilise skill-creator pour créer un skill nommé "dp-note".
+À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
+un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
+Mes ajouts : ……
+────────────────────────────────────────────────────────────────────────
+   ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
+      /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
+   ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
+      Sinon, demande à skill-creator d'améliorer le skill et relance ③.
+   ⑤ Reviens ici et choisis « J'ai terminé ».
+
+ ──────────────────── Résultat du gate ────────────────────
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✗ contrat-4  manquant : une section ## Risques liste au moins 2 risques
+
+  💡 Ta note a perdu sa section ## Risques.
+
+  ✗ Pas cette fois. Ton meilleur résultat reste ⭐⭐⭐.
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 🚀 Étape suivante
+  B 🔁 J'ai corrigé, revalide
+  C ☕ Pause
+
+==================== menu de l'étape validée =================
+
+ 🟡 ÉTAPE 1/1 — NOTE
+ Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.
+ (📋 Ma progression te permet aussi de revoir la consigne.)
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A ✅ J'ai amélioré mon skill, revalide
+  B 🚀 Étape suivante
+  C 🤔 Un indice
+  D 📋 Ma progression
+
+==================== progression =============================
+
+ 📋 Ta progression — dp
+
+  ▶ 🟡 1/1   Note         ⭐⭐⭐  (6 essais, 4 indices)
+
+  Ceinture : 🟡 JAUNE    Étoiles : ⭐ 3
+  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/4)
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A ↩️ Retour
+  B 📜 Revoir la consigne
+
+==================== juge écarté (annonçait PASS, le script dit FAIL) ===
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🟡 ÉTAPE 1/1 — NOTE                                  ⏱ ~5 min
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🎯 Crée le skill dp-note : il lit un ticket du backlog et écrit une note de synthèse sur
+    disque, dans .sdd/notes/.
+    Pourquoi sur disque ? Une note dans le chat disparaît au premier /clear. Un fichier, l'étape
+    suivante peut le relire.
+
+ 📜 Ce que le gate vérifiera
+   □ .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+   □ .sdd/notes/T1.md existe
+   □ sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+   □ une section ## Risques liste au moins 2 risques
+
+ 👉 À faire
+   ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
+   ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
+      message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
+──── à coller ──────────────────────────────────────────────────────────
+Utilise skill-creator pour créer un skill nommé "dp-note".
+À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
+un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
+Mes ajouts : ……
+────────────────────────────────────────────────────────────────────────
+   ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
+      /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
+   ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
+      Sinon, demande à skill-creator d'améliorer le skill et relance ③.
+   ⑤ Reviens ici et choisis « J'ai terminé ».
+
+ ──────────────────── Résultat du gate ────────────────────
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✗ contrat-4  manquant : une section ## Risques liste au moins 2 risques
+
+  ⚠ Je n'ai pas pu lire l'avis du juge : je garde le résultat du script.
+    Tu peux revalider quand tu veux.
+
+  ✗ Pas encore : corrige ton skill, relance-le, puis revalide.
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A 🔁 J'ai corrigé, revalide
+  B 🤔 Un indice
+  C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
+
+==================== juge écarté (réponse invalide) ==========
+
+  ✓ contrat-1  .claude/skills/dp-note/SKILL.md a un frontmatter avec name et description
+  ✓ contrat-2  .sdd/notes/T1.md existe
+  ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+  ✓ contrat-4  une section ## Risques liste au moins 2 risques
+
+  ⚠ Je n'ai pas pu lire l'avis du juge : je garde le résultat du script.
+    Tu peux revalider quand tu veux pour tenter ⭐⭐ ou ⭐⭐⭐.
+
+  ⭐   🟡 CEINTURE JAUNE
+  🏆 Succès débloqué : 🩸 « Premier sang »
+  🏆 Succès débloqué : 🧘 « Sans filet »
+  🏆 Succès débloqué : 🥋 « Ceinture noire »
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 🚀 Étape suivante
+  B ⭐ Améliorer pour la 3ᵉ étoile
+  C ☕ Pause
+
+==================== sauve-moi : le plan =====================
+
+ 🛟 Sauve-moi — étape 1/1 : Note
+    Voici ce que je vais faire dans ton sandbox, rien de plus.
+
+ sandbox/
+ ├── .claude/skills/dp-note/  ← ✨ référence (ref-note → dp-note)
+ ├── .sdd/notes/T1.md         ← remplacé par la version de référence
+ └── .mine/step-99/           ← 📦 tes versions, rien n'est perdu
+
+ Commandes exécutées (depuis sandbox/) :
+   1. mv .claude/skills/dp-note .mine/step-99/.claude/skills/dp-note
+   2. cp -r fixtures/demo/solutions/skills/ref-note .claude/skills/dp-note   (ref- → dp-)
+   3. mv <les 1 fichier(s) remplacés ou retirés> .mine/step-99/
+   4. cp <les 1 fichier(s) de référence> depuis fixtures/demo/solutions/states/step-99/
+   5. echo .mine/ >> .git/info/exclude
+   6. git add -A && git commit -m "dojo: rescue step 99"
+
+ 2 fichier(s) ou dossier(s) à toi seront mis de côté dans .mine/step-99/.
+ Ton étape sera notée 🛟 ⭐, fixe : c'est la référence, pas ton skill.
+
+❯ On y va ?   (…ou pose-moi une question)
+  A ✅ Oui, sauve-moi
+  B ↩️ Non, retour
+
+==================== sauve-moi : fait ========================
+
+ 🛟 Étape 1/1 — Note : sauvée.
+    La solution de référence est installée sous ton préfixe et commitée
+    dans ton sandbox (« dojo: rescue step 99 »).
+
+  🛟 ⭐ (fixe)   🟡 CEINTURE JAUNE
+  🏆 Succès débloqué : 🥋 « Ceinture noire »
+
+ 📦 Tes fichiers sont gardés dans sandbox/.mine/step-99/ :
+    .claude/skills/dp-note
+    .sdd/notes/T1.md
+
+ 📖 Ce que fait la référence
+
+    dp-note lit backlog/<id>.md et écrit .sdd/notes/<id>.md : le titre du ticket, une
+    synthèse de 5 lignes au plus, puis une section ## Risques.
+
+    ▸ Ce qu'elle fait différemment
+
+    - Elle écrit le format attendu dans le skill, bloc de code compris : la ligne 1, la
+      synthèse, puis ## Risques. Le modèle le suit à la lettre.
+    - Chaque risque cite son critère d'acceptation. Pas de risque générique : chacun vient
+      d'une règle, d'une borne ou d'un cas d'erreur du ticket.
+
+    ▸ L'habitude à copier
+
+    Quand une étape a un contrat, recopie chaque ligne du contrat dans le skill sous forme de règle.
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 🔍 Compare ma version et la référence
+  B 🚀 Étape suivante
+  C 📋 Ma progression
+
+==================== menu de l'étape sauvée ==================
+
+ 🟡 ÉTAPE 1/1 — NOTE
+ Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.
+ (📋 Ma progression te permet aussi de revoir la consigne.)
+
+❯ Que veux-tu faire ?   (…ou pose-moi une question)
+  A 🚀 Étape suivante
+  B 📋 Ma progression
+  C ☕ Pause
+
+==================== fin du parcours =========================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 🟡 FIN DU PARCOURS — bravo, dp !
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Ta carte de score
+
+   🟡 Note         ⭐⭐⭐
+
+   Ceinture : 🟡 JAUNE    Étoiles : ⭐ 3
+
+ 🏆 Tes succès
+   🩸 Premier sang — Ton premier gate réussi.
+   ♻️ Forgeron — Tu as fait passer une étape de ⭐⭐ à ⭐⭐⭐ en améliorant ton skill.
+   🥋 Ceinture noire — Toutes les étapes réussies, boss compris.
+
+ ✨ Tes touches perso
+   Note : « Each risk names the acceptance criterion it comes from. »
+
+ Ton usine est à toi : continue de l'améliorer.
+ Tape /dojo quand tu veux revoir ton parcours.
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A 📋 Mon parcours détaillé
+  B ☕ Fermer
+
+==================== progression (fin) =======================
+
+ 📋 Ta progression — dp
+
+  ✓ 🟡 1/1   Note         ⭐⭐⭐  (6 essais, 4 indices)
+
+  Ceinture : 🟡 JAUNE    Étoiles : ⭐ 3
+  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/4)
+
+❯ Et maintenant ?   (…ou pose-moi une question)
+  A ↩️ Retour
+  B ☕ Fermer

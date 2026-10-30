@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EXCLUDES, readManifest, STEPS } from "./check-states";
-import { needsYourCall } from "./lib";
+import { needsYourCall } from "../../gates/lib/parsers";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const solutionsDir = resolve(here, "..");

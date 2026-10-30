@@ -15,7 +15,8 @@ import {
   parseTasks,
   scenarioVerdict,
   unmergedScenarios,
-} from "./lib";
+} from "../../gates/lib/parsers";
+import { walk } from "../../gates/lib/files";
 
 export type Check = { id: string; ok: boolean; msg: string };
 
@@ -64,16 +65,6 @@ export type Manifest = { steps: Record<string, ManifestStep> };
 
 export const readManifest = (root: string): Manifest =>
   JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
-
-function walk(dir: string, skip: string[] = []): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((name) => !skip.includes(name))
-    .flatMap((name) => {
-      const path = join(dir, name);
-      return statSync(path).isDirectory() ? walk(path, skip) : [path];
-    });
-}
 
 const read = (path: string) => readFileSync(path, "utf8");
 

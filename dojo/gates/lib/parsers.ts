@@ -1,5 +1,6 @@
 // Parsers for the `.sdd/` artifacts (see the sdd-artifacts spec) and the factory files.
-// Pure functions over strings, so they are easy to test and to move to `gates/lib/` later.
+// Pure functions over strings: they return data, not messages, so the gates and the reference
+// checker (`solutions/tools/check-states.ts`) share one definition of "passing".
 
 export type Frontmatter = { data: Record<string, string>; body: string };
 

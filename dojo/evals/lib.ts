@@ -1,0 +1,162 @@
+// The model-free half of the eval harness (design D10, spec dojo-evals): per-step input, temp
+// sandboxes outside the repo, broken-state evals and the report.
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { runGate } from "../gates/run";
+import { applyRescue, planRescue } from "../tools/rescue";
+
+export const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const repoDir = resolve(dojoDir, "..");
+
+/** A deliberate break of a passing sandbox: the gate must then fail `expect`. */
+export type Mutation = { name: string; expect: string; apply: (sandbox: string, prefix: string) => void };
+
+/** `evals/steps/NN.ts` exports `evals: StepEvals`. */
+export type StepEvals = {
+  /** Where a participant starts the step: the template, or the rescued state of an earlier step. */
+  base: "template" | { rescued: number };
+  /** `npm ci` in the sandbox (needed when the gate or the skill runs the tests). */
+  install?: boolean;
+  /** The ticket the skill is run on. */
+  ticket: string;
+  /** The own rule added at the third level: neither in the seed prompt nor in the contract. */
+  ownRule: string;
+  broken: Mutation[];
+};
+
+export type EvalKind = "participant" | "judge" | "broken";
+
+export type EvalResult = {
+  kind: EvalKind;
+  name: string;
+  expected: string;
+  actual: string;
+  ok: boolean;
+  ms: number;
+  stars?: number[];
+  skillCreator?: boolean;
+  sandbox?: string;
+  detail?: string;
+};
+
+export type Report = { step: number; contentRoot: string; cli: string; startedAt: string; ok: boolean; evals: EvalResult[] };
+
+export const PREFIX = "ev";
+
+export async function loadStepEvals(step: number): Promise<StepEvals> {
+  const file = join(dojoDir, "evals/steps", `${String(step).padStart(2, "0")}.ts`);
+  if (!existsSync(file)) throw new Error(`no eval input for step ${step} (${relative(dojoDir, file)})`);
+  return ((await import(pathToFileURL(file).href)) as { evals: StepEvals }).evals;
+}
+
+/** True when `path` is the repository or inside it. */
+export function insideRepo(path: string): boolean {
+  const rel = relative(realpathSync(repoDir), realpathSync(path));
+  return rel === "" || (!rel.startsWith("..") && !rel.startsWith("/"));
+}
+
+const git = (cwd: string, ...args: string[]) =>
+  spawnSync("git", ["-c", "user.name=eval", "-c", "user.email=eval@dojo.local", ...args], { cwd, encoding: "utf8" });
+
+/**
+ * A fresh participant sandbox in the system temp folder, never inside the repo: a template copy,
+ * its own git repo, then (for later steps) the rescue of the step before.
+ */
+export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentRoot: string, label: string): string {
+  const sandbox = mkdtempSync(join(tmpdir(), `dojo-eval-${label}-`));
+  if (insideRepo(sandbox)) throw new Error(`eval sandbox ${sandbox} is inside the repository`);
+  cpSync(join(dojoDir, "sandbox-template"), sandbox, { recursive: true, filter: (src) => !src.includes("node_modules") });
+  git(sandbox, "init", "-q");
+  git(sandbox, "add", "-A");
+  git(sandbox, "commit", "-q", "-m", "initial catalog app");
+  if (input.base !== "template") applyRescue(planRescue({ step: input.base.rescued, prefix: PREFIX, sandbox, contentRoot }));
+  if (input.install) {
+    const ci = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: sandbox, encoding: "utf8" });
+    if (ci.status !== 0) throw new Error(`npm ci failed in ${sandbox}: ${ci.stderr}`);
+  }
+  return sandbox;
+}
+
+/** The step's reference result: the participant's base with the step itself rescued. */
+export function referenceSandbox(step: number, input: StepEvals, contentRoot: string): string {
+  const sandbox = makeSandbox(input, contentRoot, "reference");
+  applyRescue(planRescue({ step, prefix: PREFIX, sandbox, contentRoot }));
+  return sandbox;
+}
+
+/** Each mutation on its own copy of the reference: the runner must FAIL with the named check. */
+export async function brokenEvals(step: number, input: StepEvals, contentRoot: string): Promise<EvalResult[]> {
+  const reference = referenceSandbox(step, input, contentRoot);
+  const results: EvalResult[] = [];
+  const baseline = await runGate(step, reference, PREFIX, contentRoot);
+  results.push({
+    kind: "broken",
+    name: "reference (unbroken)",
+    expected: "PASS",
+    actual: "error" in baseline ? `error: ${baseline.error}` : baseline.verdict,
+    ok: !("error" in baseline) && baseline.verdict === "PASS",
+    ms: 0,
+    detail: "error" in baseline ? undefined : baseline.checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.msg}`).join("; ") || undefined,
+  });
+  for (const mutation of input.broken) {
+    const start = Date.now();
+    const copy = mkdtempSync(join(tmpdir(), `dojo-eval-broken-`));
+    cpSync(reference, copy, { recursive: true });
+    mutation.apply(copy, PREFIX);
+    const result = await runGate(step, copy, PREFIX, contentRoot);
+    const failed = "error" in result ? [] : result.checks.filter((c) => !c.ok).map((c) => c.id);
+    const actual = "error" in result ? `error: ${result.error}` : result.verdict === "PASS" ? "PASS" : `FAIL ${failed.join(", ")}`;
+    results.push({
+      kind: "broken",
+      name: mutation.name,
+      expected: `FAIL ${mutation.expect}`,
+      actual,
+      ok: !("error" in result) && result.verdict === "FAIL" && failed.includes(mutation.expect),
+      ms: Date.now() - start,
+    });
+  }
+  return results;
+}
+
+const stars = (n: number) => (n > 0 ? "⭐".repeat(n) : "0");
+
+/** One line per eval, then the overall verdict. */
+export function table(report: Report): string {
+  const rows = report.evals.map((e) => [
+    e.ok ? "✓" : "✗",
+    e.kind,
+    e.name,
+    e.expected,
+    e.stars ? `${e.actual} (${e.stars.map(stars).join(" · ")})` : e.actual,
+    e.skillCreator === undefined ? "" : e.skillCreator ? "skill-creator" : "direct",
+    `${Math.round(e.ms / 1000)}s`,
+  ]);
+  const head = ["", "kind", "eval", "expected", "actual", "built with", "time"];
+  const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => [...r[i]].length)));
+  const line = (cells: string[]) => cells.map((c, i) => c + " ".repeat(widths[i] - [...c].length)).join("  ").trimEnd();
+  const failed = report.evals.filter((e) => !e.ok).length;
+  return [
+    `Step ${report.step} (${report.contentRoot}), claude ${report.cli}`,
+    line(head),
+    ...rows.map(line),
+    "",
+    failed ? `${failed} expectation(s) failed.` : "All expectations met.",
+  ].join("\n");
+}
+
+export function makeReport(step: number, contentRoot: string, cli: string, startedAt: string, evals: EvalResult[]): Report {
+  return { step, contentRoot, cli, startedAt, ok: evals.length > 0 && evals.every((e) => e.ok), evals };
+}
+
+export const exitCode = (report: Report) => (report.ok ? 0 : 1);
+
+/** Writes `evals/reports/<step>-<timestamp>.json` and returns its path. */
+export function writeReport(report: Report): string {
+  const file = join(dojoDir, "evals/reports", `${report.step}-${report.startedAt.replace(/[:.]/g, "-")}.json`);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+  return file;
+}

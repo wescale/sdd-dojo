@@ -15,7 +15,8 @@ solutions/
 ├── states/ step-1/ … step-6/         sandbox trees at the end of each step (6 = boss)
 │   └── build-log.json                wall time, CLI version, turns and cost of each build
 ├── notes/ step-1.md … step-6.md      French "what the reference does differently", for rescue
-└── tools/ build-states.ts  check-states.ts  lib.ts (+ lib.test.ts, fixtures/)
+└── tools/ build-states.ts  check-states.ts (+ check-states.test.ts, fixtures/)
+                                      the parsers they use live in ../gates/lib/
 ```
 
 `skills/ref-plan` is the version for steps 1–4. It never mentions blind spots, so a step-1

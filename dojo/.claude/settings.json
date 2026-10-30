@@ -1,0 +1,19 @@
+{
+  "model": "opus",
+  "statusLine": {
+    "type": "command",
+    "command": "sh \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/statusline.sh\""
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.sh\"" }]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": ["Bash(npx tsx tools/dojo.ts *)", "Bash(npx tsx gates/run.ts *)"],
+    "deny": ["Read(/solutions/**)", "Read(/gates/acceptance/**)"],
+    "additionalDirectories": ["../sandbox"]
+  }
+}

@@ -20,7 +20,7 @@ context: |
 
   Conventions:
   - Participant-facing text (dojo screens, briefs, hints, achievements, README, backlog tickets)
-    is in French. Code, identifiers, skill/agent names, and prompts to paste are in English.
+    is in French, prompts to paste included. Code, identifiers and skill/agent names are in English.
   - Model: Opus only. Settings and agents pin `model: opus`; everything is tested on Opus only.
   - Gates are deterministic scripts emitting JSON `{checks:[{id,ok,msg}]}`; the LLM judge only
     awards stars and coaching, never blocks a step.
