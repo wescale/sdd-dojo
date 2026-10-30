@@ -536,3 +536,35 @@ artifacts, gate verdicts, and timings.
 | Dojo session context grows over 1h30 | file-reading work in subagents; state on disk; `/dojo` resumes after `/clear` |
 | Usage limits hit mid-session (heavy Opus use for ~90 min on Team plan seats) | facilitator checks seat type and limits beforehand; pre-session email mentions it; rescue is the fallback |
 | Statusline / settings key names drift across Claude Code versions | verify against current docs during implementation; dry-run on the version participants will use |
+
+## 14. Build process (decided 2026-10-30)
+
+The gates and the dojo are built step by step, not in layers: each step gets its gate and its
+dojo screens in one change, and the next step starts only once it is declared done. A finished
+step's contract is locked, so later steps rarely force a rebuild of earlier reference states
+(`solutions:build --from <n>` covers the case when it happens).
+
+- **`add-foundations`** — gate runner and its JSON shape (§8.1), `dojo-gate` agent and judge,
+  a minimal `/dojo` (brief, menu, result screen), `progress.json`, and the `claude -p` eval
+  harness. Covered by automated tests, then accepted by the author, who also reviews the full
+  brief of every screen it contains.
+- **One change per step** (`add-step-1-plan` with the setup screen, then steps 2–6), each run
+  as a loop:
+  1. build the step's gate, rubric and dojo screens (brief, hints, result);
+  2. run evals with `claude -p`: simulated participants built from the brief at three levels
+     (seed prompt only → FAIL; contract followed → ⭐ or ⭐⭐; own rule added → ⭐⭐⭐), the same
+     sandbox judged 3 times (stars must agree), and deliberately broken copies of
+     `states/step-N` (must FAIL);
+  3. fix and rerun, at most 3 rounds; stop early after two all-green rounds in a row; if still
+     red after round 3, report to the author instead of looping;
+  4. rebuild `states/step-N` only when the step's contract changed and the gate no longer
+     passes on it (the checker decides);
+  5. hand the step to the author, who plays it as a real participant from a short test note
+     (how to start, what to try, what to expect); feedback goes to `feedback/step-N.md`;
+  6. iterate on that feedback, then declare the step done and commit (one branch per step).
+- `claude -p` cannot drive the dojo's menus, so evals test screens from fixtures and the gate
+  behind them; the interactive flow is judged in the author's play-through.
+- **Final full run.** During the build the author may clear the dojo session between steps;
+  participants will not. Once step 6 is done, one uninterrupted run from setup to the boss, in
+  a single dojo session, confirms the conductor holds its context and state end to end (part of
+  the §11 dry-run).
