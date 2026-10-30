@@ -1,0 +1,190 @@
+[
+  {
+    "step": 1,
+    "builtAt": "2026-10-20T18:56:52.872Z",
+    "seconds": 77,
+    "cli": "2.1.304 (Claude Code)",
+    "prompt": "/ref-plan T1",
+    "turns": 12,
+    "costUsd": 0.3764002
+  },
+  {
+    "step": 2,
+    "builtAt": "2026-10-20T18:58:31.379Z",
+    "seconds": 101,
+    "cli": "2.1.304 (Claude Code)",
+    "prompt": "/ref-implement T1",
+    "turns": 41,
+    "costUsd": 0.6011674
+  },
+  {
+    "step": 3,
+    "builtAt": "2026-10-20T19:00:12.597Z",
+    "seconds": 94,
+    "cli": "2.1.304 (Claude Code)",
+    "prompt": "/ref-review T1",
+    "turns": 12,
+    "costUsd": 0.5900392000000002
+  },
+  {
+    "step": 4,
+    "builtAt": "2026-10-20T19:01:46.471Z",
+    "seconds": 25,
+    "cli": "2.1.304 (Claude Code)",
+    "prompt": "/ref-archive T1",
+    "turns": 7,
+    "costUsd": 0.17972400000000002
+  },
+  {
+    "step": 5,
+    "builtAt": "2026-10-20T19:02:11.451Z",
+    "seconds": 114,
+    "cli": "2.1.304 (Claude Code)",
+    "prompt": "/ref-plan T2",
+    "turns": 15,
+    "costUsd": 0.611112
+  },
+  {
+    "step": 6,
+    "builtAt": "2026-10-20T19:04:05.239Z",
+    "seconds": 445,
+    "cli": "2.1.304 (Claude Code)",
+    "prompt": "/ref-auto T3",
+    "turns": 14,
+    "costUsd": 1.1571798000000002
+  },
+  {
+    "step": 5,
+    "builtAt": "2026-10-20T19:25:28.795Z",
+    "seconds": 123,
+    "cli": "2.1.304 (Claude Code)",
+    "prompt": "/ref-plan T2",
+    "turns": 21,
+    "costUsd": 0.6232213999999999,
+    "note": "second build of step 5 to confirm the landmine is caught twice; the committed states/step-5 is the first build, which step 6 was built from"
+  },
+  {
+    "step": 1,
+    "builtAt": "2026-10-21T15:31:37.609Z",
+    "seconds": 312,
+    "cli": "2.1.306 (Claude Code)",
+    "prompt": "/ref-plan T1",
+    "turns": 13,
+    "costUsd": 0.4188996
+  },
+  {
+    "step": 2,
+    "builtAt": "2026-10-21T15:36:50.047Z",
+    "seconds": 469,
+    "cli": "2.1.306 (Claude Code)",
+    "prompt": "/ref-implement T1",
+    "turns": 34,
+    "costUsd": 0.6088662
+  },
+  {
+    "step": 3,
+    "builtAt": "2026-10-21T15:44:39.590Z",
+    "seconds": 197,
+    "cli": "2.1.306 (Claude Code)",
+    "prompt": "/ref-review T1",
+    "turns": 4,
+    "costUsd": 0.3413564
+  },
+  {
+    "step": 4,
+    "builtAt": "2026-10-21T15:47:56.837Z",
+    "seconds": 158,
+    "cli": "2.1.306 (Claude Code)",
+    "prompt": "/ref-archive T1",
+    "turns": 7,
+    "costUsd": 0.1893454
+  },
+  {
+    "step": 5,
+    "builtAt": "2026-10-21T15:50:35.327Z",
+    "seconds": 350,
+    "cli": "2.1.306 (Claude Code)",
+    "prompt": "/ref-plan T2",
+    "turns": 14,
+    "costUsd": 0.6324813999999999
+  },
+  {
+    "step": 6,
+    "builtAt": "2026-10-21T15:56:25.880Z",
+    "seconds": 1631,
+    "cli": "2.1.306 (Claude Code)",
+    "prompt": "/ref-auto T3",
+    "turns": 14,
+    "costUsd": 1.315534
+  },
+  {
+    "step": 5,
+    "builtAt": "2026-10-21T16:25:09.007Z",
+    "seconds": 375,
+    "cli": "2.1.306 (Claude Code)",
+    "prompt": "/ref-plan T2",
+    "turns": 16,
+    "costUsd": 0.6649134,
+    "note": "second build of step 5 to confirm the landmine is caught twice; the committed states/step-5 is the first build of 2026-10-21, which step 6 was built from"
+  },
+  {
+    "step": 1,
+    "builtAt": "2026-10-30T09:51:52.426Z",
+    "seconds": 602,
+    "cli": "2.1.314 (Claude Code)",
+    "prompt": "/ref-plan T1",
+    "sessions": 2,
+    "turns": 23,
+    "costUsd": 0.83
+  },
+  {
+    "step": 2,
+    "builtAt": "2026-10-30T10:01:54.868Z",
+    "seconds": 448,
+    "cli": "2.1.314 (Claude Code)",
+    "prompt": "/ref-implement T1",
+    "sessions": 1,
+    "turns": 27,
+    "costUsd": 0.51
+  },
+  {
+    "step": 3,
+    "builtAt": "2026-10-30T10:09:23.266Z",
+    "seconds": 597,
+    "cli": "2.1.314 (Claude Code)",
+    "prompt": "/ref-review T1",
+    "sessions": 1,
+    "turns": 15,
+    "costUsd": 0.7
+  },
+  {
+    "step": 4,
+    "builtAt": "2026-10-30T10:19:20.026Z",
+    "seconds": 151,
+    "cli": "2.1.314 (Claude Code)",
+    "prompt": "/ref-archive T1",
+    "sessions": 1,
+    "turns": 7,
+    "costUsd": 0.2
+  },
+  {
+    "step": 5,
+    "builtAt": "2026-10-30T10:21:51.090Z",
+    "seconds": 446,
+    "cli": "2.1.314 (Claude Code)",
+    "prompt": "/ref-plan T2",
+    "sessions": 1,
+    "turns": 16,
+    "costUsd": 0.73
+  },
+  {
+    "step": 6,
+    "builtAt": "2026-10-30T10:29:16.920Z",
+    "seconds": 2590,
+    "cli": "2.1.314 (Claude Code)",
+    "prompt": "/ref-auto T3",
+    "sessions": 2,
+    "turns": 57,
+    "costUsd": 3.15
+  }
+]

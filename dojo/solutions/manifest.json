@@ -1,0 +1,35 @@
+{
+  "description": "Rescue material per step: components to install into the sandbox (cumulative, a later entry with the same target replaces an earlier one), then the snapshot to apply. Rename ref- to the participant's prefix in paths and contents when installing.",
+  "steps": {
+    "1": {
+      "components": [{ "from": "skills/ref-plan", "to": ".claude/skills/ref-plan" }],
+      "state": "states/step-1"
+    },
+    "2": {
+      "components": [{ "from": "skills/ref-implement", "to": ".claude/skills/ref-implement" }],
+      "state": "states/step-2"
+    },
+    "3": {
+      "components": [
+        { "from": "skills/ref-review", "to": ".claude/skills/ref-review" },
+        { "from": "agents/ref-reviewer.md", "to": ".claude/agents/ref-reviewer.md" }
+      ],
+      "state": "states/step-3"
+    },
+    "4": {
+      "components": [{ "from": "skills/ref-archive", "to": ".claude/skills/ref-archive" }],
+      "state": "states/step-4"
+    },
+    "5": {
+      "components": [
+        { "from": "agents/ref-blindspot.md", "to": ".claude/agents/ref-blindspot.md" },
+        { "from": "overrides/step-5/skills/ref-plan", "to": ".claude/skills/ref-plan" }
+      ],
+      "state": "states/step-5"
+    },
+    "6": {
+      "components": [{ "from": "skills/ref-auto", "to": ".claude/skills/ref-auto" }],
+      "state": "states/step-6"
+    }
+  }
+}
