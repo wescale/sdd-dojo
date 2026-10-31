@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { run } from "./dojo";
@@ -33,5 +35,14 @@ describe("SessionStart hook", () => {
     await run(["init", "--content", "fixtures/demo", "--prefix", "dp"]);
     await run(["hint"]);
     expect(hook("session-start.sh")).toBe('SDD Dojo session. Participant "dp" is at step 99 (Note), screen "menu". Tell them to type /dojo to resume.');
+  });
+
+  it("says to run npm ci first when dojo/node_modules is missing", () => {
+    // A copy of the hooks in a folder without node_modules.
+    const dir = mkdtempSync(join(tmpdir(), "dojo-copy-"));
+    cpSync(join(dojoDir, ".claude/hooks"), join(dir, ".claude/hooks"), { recursive: true });
+    const out = spawnSync("sh", [join(dir, ".claude/hooks/session-start.sh")], { encoding: "utf8", env: process.env }).stdout.trim();
+    expect(out).toContain("« Lance d'abord `npm ci` dans `dojo/`, puis tape /dojo. »");
+    expect(hook("session-start.sh")).not.toContain("npm ci");
   });
 });

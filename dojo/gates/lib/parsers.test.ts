@@ -194,6 +194,14 @@ describe("review round 2 regressions", () => {
   describe("cited paths", () => {
     const paths = (line: string) => citedPaths(line).map((p) => p.path);
 
+    it("reads French creating verbs, and their negation", () => {
+      const created = (line: string) => citedPaths(line).map((p) => [p.path, p.createdHere]);
+      expect(created("- [ ] 3. Créer `src/lib/limit.ts` exportant `parseLimit` — valider : `npx tsc --noEmit`")).toEqual([["src/lib/limit.ts", true]]);
+      expect(created("- [ ] Crée `tests/env.test.ts` avec les cas. `npm test`")).toEqual([["tests/env.test.ts", true]]);
+      expect(created("- [ ] Ne pas créer `src/lib/x.ts`, étendre `src/app.ts`. `npm test`")).toEqual([["src/lib/x.ts", false], ["src/app.ts", false]]);
+      expect(created("- [ ] Recréer rien : modifier `src/app.ts`. `npm test`")).toEqual([["src/app.ts", false]]);
+    });
+
     it("finds unbackticked, ./-prefixed, .mts and line-referenced paths", () => {
       expect(paths("- [ ] Edit src/lib/phantom.ts. `npm test`")).toEqual(["src/lib/phantom.ts"]);
       expect(paths("- [ ] Edit `./src/routes/ghost.ts`. `npm test`")).toEqual(["src/routes/ghost.ts"]);

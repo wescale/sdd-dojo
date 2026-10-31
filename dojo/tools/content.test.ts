@@ -56,6 +56,45 @@ describe("parseStep", () => {
   });
 });
 
+describe("setup step", () => {
+  const setup = [
+    "---",
+    "step: 0",
+    "kind: setup",
+    "title: Installation",
+    "belt: ⚪",
+    "minutes: 5",
+    "---",
+    "",
+    "## Bienvenue",
+    "Salut.",
+    "",
+    "## Installation",
+    "Voici ce que je vais faire.",
+    "",
+    "## Vue d'ensemble",
+    "plan → implement",
+    "",
+    "## Comment ça marche",
+    "Aucune commande à retenir.",
+    "",
+  ].join("\n");
+
+  it("parses its four sections, without Contrat, Prompt or Indices", () => {
+    const step = parseStep(setup, "steps/00-setup.md");
+    expect(step).toMatchObject({ step: 0, kind: "setup", title: "Installation", belt: "⚪", contrat: [], prompt: "" });
+    expect(step.setup).toEqual({ bienvenue: "Salut.", installation: "Voici ce que je vais faire.", vueEnsemble: "plan → implement", commentCaMarche: "Aucune commande à retenir." });
+  });
+
+  it("reports a missing Vue d'ensemble", () => {
+    expect(() => parseStep(setup.replace("## Vue d'ensemble", "## Vue"), "steps/00-setup.md")).toThrow("steps/00-setup.md: missing section ## Vue d'ensemble");
+  });
+
+  it("reads a phase step as kind phase", () => {
+    expect(parseStep(demo, demoFile)).toMatchObject({ kind: "phase", setup: null });
+  });
+});
+
 describe("parseRubric", () => {
   it("requires both sections", () => {
     expect(() => parseRubric("## Qualité\n- a\n", "rubrics/99.md")).toThrow(/rubrics\/99\.md: missing section ## Touche perso/);

@@ -143,9 +143,10 @@ const PATH_LIKE = new RegExp(`^(?:\\.{0,2}[\\w@-][\\w.@-]*/)+[\\w@-][\\w.@-]*\\.
 const BARE_PATH = /\b(?:src|tests|scripts)\/\S+\.\w+/g;
 // A line reference after a path: `x.ts:12`, `x.ts:1,2`, `x.ts:3-5`, `x.ts#L3`.
 const LINE_REF = /[:#]L?\d+(?:[,:-]\d+)*$/;
-// A creating verb, not negated ("Do not create", "never create"). "Add a check to `x`", "Extend
-// `x` with the new cases" or "Write a test covering `x`" do not create `x`.
-const CREATE_VERB = String.raw`(?<!\b(?:not|never|n't)\s+)\b(?:create|creates|creating|scaffold|scaffolds|add a new file)\b`;
+// A creating verb, in English or French, not negated ("Do not create", "never create", "ne pas
+// créer"). "Add a check to `x`", "Extend `x` with the new cases" or "Write a test covering `x`"
+// do not create `x`. `\b` does not see accented letters, hence the explicit lookarounds.
+const CREATE_VERB = String.raw`(?<!\b(?:not|never|n't|pas|jamais)\s+)(?<![\wÀ-ÿ])(?:create|creates|creating|scaffold|scaffolds|add a new file|cr[ée]er|cr[ée]e|cr[ée]ez|cr[ée]é|ajouter un nouveau fichier)(?![\wÀ-ÿ])`;
 // The verb in the same clause, shortly before the path: "Create `x`", "Create `x` and its test in `y`".
 const CREATES_BEFORE = new RegExp(`${CREATE_VERB}[^.;,]{0,40}$`, "i");
 const CREATES_ANYWHERE = new RegExp(CREATE_VERB, "i");

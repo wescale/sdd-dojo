@@ -5,8 +5,12 @@ import { basename, join } from "node:path";
 import { parseFrontmatter, section } from "../gates/lib/parsers";
 import { contentDir } from "../gates/run";
 
+export type SetupTexts = { bienvenue: string; installation: string; vueEnsemble: string; commentCaMarche: string };
+
 export type Step = {
   step: number;
+  /** A phase step builds a skill; the setup step (0) installs the sandbox and has its own sections. */
+  kind: "phase" | "setup";
   title: string;
   belt: string;
   minutes: number;
@@ -20,6 +24,8 @@ export type Step = {
   prompt: string;
   aFaire: string;
   hints: [string, string, string];
+  /** The setup step's texts; null for a phase step, whose own fields are then empty. */
+  setup: SetupTexts | null;
   file: string;
 };
 
@@ -28,6 +34,7 @@ export type Rubric = { qualite: string; touche: string; file: string };
 export class ContentError extends Error {}
 
 const SECTIONS = ["Objectif", "Contrat", "Prompt", "À faire", "Indices"] as const;
+const SETUP_SECTIONS = ["Bienvenue", "Installation", "Vue d'ensemble", "Comment ça marche"] as const;
 
 /** Parses one step file, or throws a ContentError naming the file and every problem found. */
 export function parseStep(text: string, file: string): Step {
@@ -41,12 +48,42 @@ export function parseStep(text: string, file: string): Step {
   const prefix = /^(\d+)-/.exec(basename(file))?.[1];
   if (prefix === undefined || Number(prefix) !== step) problems.push(`file name should start with ${String(step).padStart(2, "0")}-`);
 
+  const kind = data.kind || "phase";
+  if (kind !== "phase" && kind !== "setup") problems.push(`frontmatter: kind "${kind}" is neither phase nor setup`);
+
   const body = fm?.body ?? text;
+  // Setup texts are laid out by hand: only their blank edge lines are dropped, not the indent.
   const get = (title: string) => {
     const s = section(body, title);
     if (s === null || !s.trim()) problems.push(`missing section ## ${title}`);
-    return s?.trim() ?? "";
+    return (kind === "setup" ? s?.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd() : s?.trim()) ?? "";
   };
+  const head = {
+    step,
+    title: data.title,
+    belt: data.belt,
+    minutes: Number(data.minutes),
+    ticket: data.ticket || null,
+    skill: data.skill || null,
+    bonus: data.bonus === "true",
+    file,
+  };
+
+  if (kind === "setup") {
+    const [bienvenue, installation, vueEnsemble, commentCaMarche] = SETUP_SECTIONS.map(get);
+    if (problems.length) throw new ContentError(`${file}: ${problems.join("; ")}`);
+    return {
+      ...head,
+      kind,
+      objectif: "",
+      contrat: [],
+      prompt: "",
+      aFaire: "",
+      hints: ["", "", ""],
+      setup: { bienvenue, installation, vueEnsemble, commentCaMarche },
+    };
+  }
+
   const [objectif, contratText, promptText, aFaire, indices] = SECTIONS.map(get);
 
   const contrat = contratText
@@ -67,19 +104,14 @@ export function parseStep(text: string, file: string): Step {
 
   if (problems.length) throw new ContentError(`${file}: ${problems.join("; ")}`);
   return {
-    step,
-    title: data.title,
-    belt: data.belt,
-    minutes: Number(data.minutes),
-    ticket: data.ticket || null,
-    skill: data.skill || null,
-    bonus: data.bonus === "true",
+    ...head,
+    kind: "phase",
     objectif,
     contrat,
     prompt: fence![1],
     aFaire,
     hints: hints as Step["hints"],
-    file,
+    setup: null,
   };
 }
 

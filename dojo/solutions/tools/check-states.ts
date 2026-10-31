@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  citedPaths,
   citesFile,
   needsYourCall,
   parseFrontmatter,
@@ -17,6 +16,7 @@ import {
   unmergedScenarios,
 } from "../../gates/lib/parsers";
 import { walk } from "../../gates/lib/files";
+import { planFindings, planOk } from "../../gates/lib/plan";
 
 export type Check = { id: string; ok: boolean; msg: string };
 
@@ -282,80 +282,71 @@ const dirsMatching = (dir: string, re: RegExp) =>
   existsSync(dir) ? readdirSync(dir).filter((n) => re.test(n) && statSync(join(dir, n)).isDirectory()) : [];
 
 /**
- * The plan contract (sdd-artifacts) on one change folder. `base` is the tree the plan was written
- * against: a path the plan does not create must exist there, and a path a ticked task creates
- * must exist in the sandbox.
+ * The plan contract (sdd-artifacts) on one change folder, from the findings gate 01 shares.
+ * `base` is the tree the plan was written against: a path the plan does not create must exist
+ * there, and a path a ticked task creates must exist in the sandbox.
  */
 export function checkPlan(sandbox: string, folder: string, prefix: string, opts: { requireNoOpen: boolean; base: string }): Check[] {
   const checks: Check[] = [];
   const add = (id: string, ok: boolean, msg: string) => checks.push({ id: `${prefix}:${id}`, ok, msg });
-  const file = (name: string) => join(folder, name);
-  const missing = ["proposal.md", "spec-delta.md", "tasks.md"].filter((n) => !existsSync(file(n)));
-  add("files", missing.length === 0, missing.length ? `missing ${missing.join(", ")}` : "proposal, spec-delta, tasks");
-  if (missing.length) return checks;
+  const f = planFindings(sandbox, folder, { base: opts.base });
+  add("files", f.missing.length === 0, f.missing.length ? `missing ${f.missing.join(", ")}` : "proposal, spec-delta, tasks");
+  if (f.missing.length) return checks;
 
-  const call = needsYourCall(read(file("proposal.md")));
+  const call = f.needsYourCall!;
   add(
     "needs-your-call",
-    call.found && call.body.length > 0 && call.unmarked.length === 0,
+    planOk.needsYourCall(f),
     !call.found
       ? "no `## Needs your call` heading"
       : call.unmarked.length
         ? `item(s) without [OPEN]/[DECIDED]: ${call.unmarked.map((l) => l.slice(0, 60)).join(" | ")}`
-        : `${call.items.length} item(s)`,
+        : call.nothingToDecide
+          ? `nothing to decide: ${call.nothingToDecide.slice(0, 60)}`
+          : `${call.items.length} item(s)`,
   );
   if (opts.requireNoOpen) {
     const open = call.items.filter((i) => i.status === "OPEN");
     add("no-open", open.length === 0, open.length ? `still [OPEN]: ${open.map((i) => i.text).join(" | ")}` : "every item is [DECIDED]");
   }
 
-  const delta = parseSpecDelta(read(file("spec-delta.md")));
-  const titles = delta.scenarios.map((s) => s.title);
-  const incomplete = delta.scenarios.filter((s) => !s.whens || !s.thens).map((s) => s.title);
-  const dupes = titles.filter((t, i) => titles.indexOf(t) !== i);
-  add("domain", Boolean(delta.domain), delta.domain ? `Domain: ${delta.domain}` : "no `Domain:` line");
+  const sc = f.scenarios!;
+  add("domain", planOk.domain(f), f.domain ? `Domain: ${f.domain}` : "no `Domain:` line");
   add(
     "scenarios",
-    delta.scenarios.length >= 2 && !incomplete.length && !dupes.length,
+    planOk.scenarios(f),
     [
-      `${delta.scenarios.length} scenario(s)`,
-      incomplete.length && `without WHEN/THEN: ${incomplete.join(", ")}`,
-      dupes.length && `duplicate titles: ${dupes.join(", ")}`,
+      `${sc.count} scenario(s)`,
+      sc.incomplete.length && `without WHEN/THEN: ${sc.incomplete.join(", ")}`,
+      sc.duplicates.length && `duplicate titles: ${sc.duplicates.join(", ")}`,
     ]
       .filter(Boolean)
       .join("; "),
   );
 
-  const tasksText = read(file("tasks.md"));
-  const tasks = parseTasks(tasksText);
-  const noCommand = tasks.filter((t) => !t.command).map((t) => `line ${t.line}`);
-  const badBox = tasks.filter((t) => !t.wellFormed).map((t) => `line ${t.line}`);
+  const tasks = f.tasks!;
+  const at = (list: { line: number }[]) => list.map((t) => `line ${t.line}`).join(", ");
   add(
     "tasks",
-    tasks.length >= 3 && !noCommand.length && !badBox.length,
+    planOk.tasks(f),
     [
-      `${tasks.length} task(s)`,
-      noCommand.length && `no command at ${noCommand.join(", ")}`,
-      badBox.length && `not a - [ ] / - [x] box at ${badBox.join(", ")}`,
+      `${tasks.count} task(s)`,
+      tasks.withoutCommand.length && `no command at ${at(tasks.withoutCommand)}`,
+      tasks.malformed.length && `not a - [ ] / - [x] box at ${at(tasks.malformed)}`,
     ]
       .filter(Boolean)
       .join(", "),
   );
-  const cited = citedPaths(tasksText);
-  const invented = cited.filter((p) => !p.createdHere && !existsSync(join(opts.base, p.path))).map((p) => p.path);
-  // An archived plan's own `.sdd/changes/…` paths have moved with it.
-  const notCreated = cited
-    .filter((p) => p.createdHere && tasks[p.task - 1]?.checked && !p.path.startsWith(".sdd/") && !existsSync(join(sandbox, p.path)))
-    .map((p) => p.path);
+  const paths = f.paths!;
   add(
     "paths",
-    !invented.length && !notCreated.length,
+    planOk.paths(f),
     [
-      invented.length && `not in the tree the plan started from: ${invented.join(", ")}`,
-      notCreated.length && `ticked but never created: ${notCreated.join(", ")}`,
+      paths.invented.length && `not in the tree the plan started from: ${paths.invented.join(", ")}`,
+      paths.notCreated.length && `ticked but never created: ${paths.notCreated.join(", ")}`,
     ]
       .filter(Boolean)
-      .join("; ") || `${cited.length} cited path(s) exist`,
+      .join("; ") || `${paths.cited} cited path(s) exist`,
   );
   return checks;
 }

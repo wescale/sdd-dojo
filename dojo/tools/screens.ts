@@ -1,11 +1,20 @@
 // Every screen the conductor prints (design D1, §5.3): `{ text, menu }`, the same for everyone.
 // `text` is printed verbatim in a code block, so layout is plain text: no markdown.
+import { basename, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { fill, position, type Step } from "./content";
 import type { Progress } from "./progress";
 import type { RescuePlan } from "./rescue";
 import { BELT_NAMES, beltOf, totalStars, type Achievement } from "./scoring";
+import { planSetup, type SetupPlan } from "./setup";
+
+/** Step 0's actions. `setup-plan` and `setup-apply` carry the prefix: `setup-plan:dp`. */
+export type SetupAction = "setup-prefix" | "setup-plan" | "setup-apply" | "setup-check" | "big-picture" | "how-it-works";
 
 export type Action =
+  | SetupAction
+  | `setup-plan:${string}`
+  | `setup-apply:${string}`
   | "gate"
   | "hint"
   | "rescue-plan"
@@ -31,8 +40,14 @@ const stripTicks = (s: string) => s.replace(/`([^`]+)`/g, "$1");
 const stars = (n: number) => (n > 0 ? "⭐".repeat(n) : "0 ⭐");
 const keys = "ABCD";
 
-/** The line under each menu option. */
-const DESCRIPTIONS: Record<Action, string> = {
+/** The line under each menu option, by action name (before any `:<arg>`). */
+const DESCRIPTIONS: Record<string, string> = {
+  "setup-prefix": "Le préfixe de tes skills, puis je te montre ce que je vais créer",
+  "setup-plan": "Je te montre ce que je vais créer : rien ne se lance sans ton accord",
+  "setup-apply": "Copie, npm ci, git init et commit, puis les tests (≈ 1 min)",
+  "setup-check": "Je relance les vérifications, sans rien réinstaller",
+  "big-picture": "L'usine que tu vas construire, les deux terminaux, la boucle",
+  "how-it-works": "Comment on avance ensemble dans le dojo",
   gate: "Le dojo vérifie ton sandbox, puis le juge note ton skill (≈ 1 min)",
   hint: "Le prochain des 3 indices. Un indice ne coûte aucune étoile",
   "rescue-plan": "Je te montre d'abord ce que je ferais, rien ne change sans ton accord",
@@ -46,11 +61,11 @@ const DESCRIPTIONS: Record<Action, string> = {
   compare: "Le tuteur t'explique ce que la référence fait autrement",
 };
 
-/** Exported for the conductor's context and the tests. */
-export function menu(question: string, options: [string, Action][]): Menu {
+/** Exported for the conductor's context and the tests. A third item overrides the description. */
+export function menu(question: string, options: ([string, Action] | [string, Action, string])[]): Menu {
   return {
     question: `${question}   ${ASK}`,
-    options: options.map(([label, action], i) => ({ key: keys[i], label, description: DESCRIPTIONS[action], action })),
+    options: options.map(([label, action, description], i) => ({ key: keys[i], label, description: description ?? DESCRIPTIONS[action.split(":")[0]], action })),
   };
 }
 
@@ -340,9 +355,150 @@ export function endScreen(p: Progress, steps: Step[], defs: Achievement[]): Scre
   return { screen: "end", text: lines.join("\n"), menu: menu("Et maintenant ?", [["📋 Mon parcours détaillé", "progress"], ["☕ Fermer", "pause"]]) };
 }
 
+// -------------------------------------------------------------------------------------------
+// Step 0: welcome and setup (design D1–D3)
+
+const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const setupOf = (steps: Step[]) => steps.find((s) => s.kind === "setup") ?? null;
+const setupTexts = (steps: Step[]) => {
+  const step = setupOf(steps);
+  if (!step?.setup) throw new Error("no setup step (kind: setup) in the content");
+  return { step, ...step.setup };
+};
+
+/** Before any journey: the banner, what we build, Opus. */
+export function welcomeScreen(steps: Step[]): ScreenOutput {
+  const { bienvenue } = setupTexts(steps);
+  return { screen: "welcome", text: bienvenue, menu: menu("On y va ?", [["🚀 On commence", "setup-prefix", "On y va pour le SDD build !"], ["☕ Plus tard", "pause"]]) };
+}
+
+/** The prefix question, with the initials from git when there are some. */
+export function prefixScreen(steps: Step[], suggested: string | null): ScreenOutput {
+  const { step } = setupTexts(steps);
+  const text = [
+    header(step, steps),
+    " 🏷 Ton préfixe d'usine : tes skills s'appelleront <préfixe>-plan,",
+    "    <préfixe>-implement… 2 à 6 lettres minuscules ou chiffres.",
+    suggested ? `    Je te propose tes initiales, ${suggested}, ou tape le tien.` : "    Tape-le dans le champ libre (tes initiales, par exemple).",
+  ].join("\n");
+  const options: ([string, Action] | [string, Action, string])[] = suggested
+    ? [[`${suggested} (tes initiales)`, `setup-plan:${suggested}`, `Tes skills : ${suggested}-plan, ${suggested}-implement…`], ["↩️ Retour", "back"]]
+    : [["↩️ Retour", "back"], ["☕ Plus tard", "pause"]];
+  return { screen: "setup-prefix", text, menu: menu(suggested ? "Ton préfixe ? Choisis, ou tape le tien" : "Ton préfixe ? Tape-le", options) };
+}
+
+/** The tree setup will create and the commands it will run, before running anything. */
+export function setupPlanScreen(steps: Step[], plan: SetupPlan): ScreenOutput {
+  const { step, installation } = setupTexts(steps);
+  const name = basename(plan.sandbox);
+  const sandboxNote = plan.exists ? "← déjà là : je le garde tel quel" : "← ✨ NOUVEAU : ton terrain de jeu";
+  const tree = [
+    ` ${basename(resolve(dojoDir, ".."))}/`,
+    " ├── dojo/                       ← tu es ici (on n'y touche pas)",
+    " │   └── sandbox-template/       ← l'app modèle",
+    ` └── ${`${name}/`.padEnd(27)} ${sandboxNote}`,
+    "     ├── src/ tests/ scripts/    copie de sandbox-template/",
+    "     ├── backlog/T1.md T2.md T3.md  les tickets à traiter",
+    "     └── .claude/skills/         ← ton usine poussera ici",
+  ];
+  // One command per line; the commit's `-c` options on their own line, so it fits the screen.
+  const commands = plan.steps.flatMap((s, i) => {
+    const lines = (s.command ?? s.label).split(" && ").flatMap((c) => c.replace(/ (commit -m .*)$/, " \\\n    $1").split("\n"));
+    if (s.kind === "tests") lines[0] += "   → doit être vert ✅";
+    const lead = `   ${i + 1}. ${s.run ? "" : "(déjà fait) "}`;
+    return lines.map((l, j) => (j === 0 ? lead : " ".repeat(6)) + l);
+  });
+  const text = [
+    header(step, steps),
+    installation,
+    "",
+    ...tree,
+    "",
+    " Ce que je lance, dans l'ordre :",
+    ...commands,
+    "",
+    ` Préfixe : ${plan.prefix}   (tes skills : ${plan.prefix}-plan, ${plan.prefix}-implement…)`,
+    ...(plan.exists
+      ? [
+          "",
+          ` ⚠ ${plan.shown}/ existe déjà : je ne supprime et n'écrase rien.`,
+          "   Pour repartir de zéro, supprime-le toi-même, depuis dojo/ :",
+          `     rm -rf ${plan.shown}`,
+          "   puis relance /dojo.",
+        ]
+      : []),
+  ].join("\n");
+  return {
+    screen: "setup-plan",
+    text,
+    menu: menu("On lance ?", [
+      ["✅ Vas-y", `setup-apply:${plan.prefix}`],
+      ["✏️ Changer de préfixe", "setup-prefix", "Rien n'est créé : je te repose la question du préfixe"],
+    ]),
+  };
+}
+
+/** Gate 00's result, after a failed setup command when there was one. */
+export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
+  const g = p.lastGate;
+  if (!g || g.step !== 0) return setupPlanScreen(steps, planSetup({ prefix: p.prefix, sandbox: resolve(dojoDir, p.sandboxPath), shown: p.sandboxPath }));
+  const lines: string[] = [];
+  const err = p.setupError;
+  if (err) {
+    lines.push(` ✗ L'installation s'est arrêtée : ${err.label}`, ...(err.command ? [`   $ ${err.command}`] : []), ...err.lines.map((l) => `   │ ${l}`), "");
+  }
+  const width = Math.max(...g.checks.map((c) => c.id.length));
+  for (const c of g.checks) {
+    const [first, ...more] = c.msg.split("\n");
+    lines.push(`  ${c.ok ? "✓" : "✗"} ${c.id.padEnd(width)}  ${first}`, ...more.map((l) => `  ${" ".repeat(width + 4)}${l}`));
+  }
+  lines.push("");
+  if (g.verdict === "PASS") {
+    lines.push(`  ✅ Ton sandbox est prêt.   ⚪ CEINTURE ${BELT_NAMES["⚪"]}`);
+    return { screen: "setup", text: lines.join("\n"), menu: menu("On continue ?", [["➡️ Suite", "big-picture"], ["☕ Pause", "pause"]]) };
+  }
+  const onlySkillCreator = g.checks.filter((c) => !c.ok).every((c) => c.id === "skill-creator");
+  lines.push(
+    onlySkillCreator
+      ? "  Il ne manque que skill-creator : installe-le, puis reviens ici."
+      : "  Corrige ce qui est en ✗ (le message dit quoi faire), puis reviens ici.",
+  );
+  return {
+    screen: "setup",
+    text: lines.join("\n"),
+    menu: menu("Que veux-tu faire ?", [
+      [onlySkillCreator ? "🔁 J'ai installé, revérifie" : "🔁 J'ai corrigé, revérifie", "setup-check"],
+      ["📋 Revoir le plan", "setup-plan", "Le plan d'installation, pour relancer ce qui manque"],
+    ]),
+  };
+}
+
+export function bigPictureScreen(steps: Step[]): ScreenOutput {
+  const { step, vueEnsemble } = setupTexts(steps);
+  return { screen: "big-picture", text: [header(step, steps), vueEnsemble].join("\n"), menu: menu("On continue ?", [["➡️ Suite", "how-it-works"], ["☕ Pause", "pause"]]) };
+}
+
+export function howItWorksScreen(steps: Step[]): ScreenOutput {
+  const { step, commentCaMarche } = setupTexts(steps);
+  const first = steps.find((s) => s.step > step.step);
+  return {
+    screen: "how-it-works",
+    text: [header(step, steps), commentCaMarche].join("\n"),
+    menu: menu(first ? `Prêt pour l'étape 1 — ${first.title} ?` : "Prêt ?", [
+      ["🚀 C'est parti", "advance", first ? `La consigne de l'étape ${first.title}` : "La suite"],
+      ["☕ Pause", "pause"],
+    ]),
+  };
+}
+
 /** The current screen, as left: what `/dojo` shows on resume. */
 export function currentScreen(p: Progress, steps: Step[], defs: Achievement[], note: (step: number) => string | null): ScreenOutput {
   if (p.finished) return endScreen(p, steps, defs);
+  if (p.current.step === 0) {
+    if (p.current.screen === "big-picture") return bigPictureScreen(steps);
+    if (p.current.screen === "how-it-works") return howItWorksScreen(steps);
+    return setupResultScreen(p, steps);
+  }
   switch (p.current.screen) {
     case "brief":
       return briefScreen(p, steps);

@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Check, GateResult } from "../gates/lib/types";
 import { position, type Step } from "./content";
-import { newRecord, type Judge, type LastGate, type LastRescue, type Progress, type StepRecord, type Summary } from "./progress";
+import { newRecord, type Judge, type LastGate, type LastRescue, type Progress, type Screen, type StepRecord, type Summary } from "./progress";
 
 const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -55,8 +55,8 @@ export function summarize(p: Progress, steps: Step[]): Summary {
   };
 }
 
-/** A fresh journey on the first step of the content. */
-export function initProgress(opts: { prefix: string; sandboxPath: string; contentRoot: string; now: string }, steps: Step[]): Progress {
+/** A fresh journey on the first step of the content (on its brief, or `screen`). */
+export function initProgress(opts: { prefix: string; sandboxPath: string; contentRoot: string; now: string; screen?: Screen }, steps: Step[]): Progress {
   if (!/^[a-z][a-z0-9]{0,7}$/.test(opts.prefix)) throw new DojoError(`prefix "${opts.prefix}": 1 to 8 lowercase letters or digits, starting with a letter`);
   if (!steps.length) throw new DojoError(`no step file under ${opts.contentRoot}/steps/`);
   const first = steps[0].step;
@@ -66,7 +66,7 @@ export function initProgress(opts: { prefix: string; sandboxPath: string; conten
     sandboxPath: opts.sandboxPath,
     contentRoot: opts.contentRoot,
     startedAt: opts.now,
-    current: { step: first, screen: "brief" },
+    current: { step: first, screen: opts.screen ?? "brief" },
     steps: { [first]: newRecord() },
     achievements: [],
     lastGate: null,
@@ -160,6 +160,7 @@ export function award(p: Progress, steps: Step[], event: GameEvent, defs: Achiev
 /** Gating is offered on the current step only, until it is rescued. */
 export function gateProblem(p: Progress, step: number): string | null {
   if (p.finished) return "le parcours est terminé";
+  if (step === 0) return "l'installation se vérifie avec setup-check, sans juge ni sauvetage";
   if (step !== p.current.step) return `l'étape ${step} n'est plus l'étape en cours : son résultat est figé`;
   if (p.steps[step]?.rescued) return "cette étape a été sauvée (🛟) : son étoile est fixe";
   return null;
@@ -206,6 +207,33 @@ export function recordGate(p: Progress, steps: Step[], reply: unknown, runner: G
     newAchievements,
   };
   p.current.screen = "gate-result";
+  p.summary = summarize(p, steps);
+  return p.lastGate;
+}
+
+/**
+ * Records gate 00 (design D3): no agent reply and no judge, so no stars, and no game event, so
+ * setup never counts as the journey's first passed gate. A PASS makes step 0 passed (⚪).
+ */
+export function recordSetup(p: Progress, steps: Step[], runner: GateResult, now: string): LastGate {
+  if (p.current.step !== 0) throw new DojoError("l'installation est déjà terminée");
+  const r = record(p, 0);
+  r.attempts += 1;
+  if (runner.verdict === "PASS") r.status = "passed";
+  p.lastGate = {
+    step: 0,
+    at: now,
+    verdict: runner.verdict,
+    checks: runner.checks,
+    judge: null,
+    tip: null,
+    judgeDropped: null,
+    stars: 0,
+    best: 0,
+    newBelt: null,
+    newAchievements: [],
+  };
+  p.current.screen = "setup";
   p.summary = summarize(p, steps);
   return p.lastGate;
 }

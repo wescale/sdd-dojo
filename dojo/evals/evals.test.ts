@@ -60,3 +60,24 @@ describe("demo evals", () => {
     expect(seed).toContain("Write the skill folder to skill-draft/ev-note/");
   });
 });
+
+describe("step 1 evals", () => {
+  it("fail every broken copy of the step 1 state on the named check", async () => {
+    // The gate runs nothing, so the copies need no dependencies: no network, no `npm ci`.
+    const results = await brokenEvals(1, { ...(await loadStepEvals(1)), install: false }, ".");
+    expect(results).toHaveLength(12);
+    expect(results.filter((r) => !r.ok)).toEqual([]);
+  });
+
+  it("build a seed prompt that leaves the whole contract to the participant", async () => {
+    const input = await loadStepEvals(1);
+    const step = loadSteps(".").find((s) => s.step === 1)!;
+    const seed = buildPrompt(step, "seed", input);
+    expect(seed).toContain('un skill nommé "ev-plan"');
+    for (const word of ["Needs your call", "OPEN", "DECIDED", "Domain", "WHEN", "THEN", "Scenario", "commande", "backtick", "chemin", "blind", "angle"]) {
+      expect(seed.split("You are running without")[0]).not.toContain(word);
+    }
+    expect(buildPrompt(step, "contract", input)).toContain("- proposal.md a une section ## Needs your call");
+    expect(buildPrompt(step, "own", input)).toContain("l'alternative écartée");
+  });
+});

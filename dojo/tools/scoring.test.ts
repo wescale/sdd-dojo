@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { GateResult } from "../gates/lib/types";
 import { loadSteps } from "./content";
-import { advance, award, beltOf, initProgress, loadAchievements, recordGate, recordRescue, serveHint, type Achievement } from "./scoring";
+import { advance, award, beltOf, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, type Achievement } from "./scoring";
 import { dojoDir, write } from "./testkit";
 
 /** Two steps built from the demo file: 1 (🟡 Plan) and 2 (🟠 Implement). */
@@ -145,5 +145,48 @@ describe("achievements", () => {
     const archiviste: Achievement = { id: "archiviste", icon: "📚", title: "Archiviste", description: "", when: "step-passed:1" };
     expect(award(p, steps, { kind: "gate", step: 1, stars: 1, previousBest: 1 }, [archiviste])).toEqual(["archiviste"]);
     expect(() => award(p, steps, { kind: "gate", step: 1, stars: 1, previousBest: 1 }, [{ ...archiviste, id: "x", when: "nope" }])).toThrow(/unknown condition/);
+  });
+});
+
+describe("setup (step 0)", () => {
+  const withSetup = () => {
+    const dir = mkdtempSync(join(tmpdir(), "dojo-content-"));
+    write(dir, {
+      "steps/00-setup.md": readFileSync(join(dojoDir, "steps/00-setup.md"), "utf8"),
+      "steps/01-plan.md": readFileSync(join(root, "steps/01-plan.md"), "utf8"),
+    });
+    return loadSteps(dir);
+  };
+  const setupSteps = withSetup();
+  const start = () => initProgress({ prefix: "dp", sandboxPath: "../sandbox", contentRoot: "x", now: NOW, screen: "setup" }, setupSteps);
+
+  it("records a PASS as step 0 passed, belt ⚪, no stars and no achievement", () => {
+    const p = start();
+    expect(p.current).toEqual({ step: 0, screen: "setup" });
+    recordSetup(p, setupSteps, runner(0, false), NOW);
+    expect(p.steps[0]).toMatchObject({ status: "open", attempts: 1, stars: 0 });
+    recordSetup(p, setupSteps, runner(0), NOW);
+    expect(p.steps[0]).toMatchObject({ status: "passed", attempts: 2, stars: 0 });
+    expect(p.lastGate).toMatchObject({ step: 0, verdict: "PASS", stars: 0, newBelt: null, newAchievements: [] });
+    expect(beltOf(p, setupSteps)).toBe("⚪");
+    expect(p.achievements).toEqual([]);
+  });
+
+  it("leaves 🩸 Premier sang to the first step 1 pass", () => {
+    const p = start();
+    recordSetup(p, setupSteps, runner(0), NOW);
+    advance(p, setupSteps);
+    expect(p.current).toEqual({ step: 1, screen: "brief" });
+    recordGate(p, setupSteps, reply(1, 1), runner(1), NOW, defs);
+    // Steps 0 and 1 are the whole content here, so the « all passed » ones come too.
+    expect(p.lastGate?.newAchievements[0]).toBe("premier-sang");
+    expect(p.lastGate?.newBelt).toBe("🟡");
+  });
+
+  it("is refused once step 0 is behind", () => {
+    const p = start();
+    recordSetup(p, setupSteps, runner(0), NOW);
+    advance(p, setupSteps);
+    expect(() => recordSetup(p, setupSteps, runner(0), NOW)).toThrow(/déjà terminée/);
   });
 });

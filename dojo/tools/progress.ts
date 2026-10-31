@@ -10,7 +10,8 @@ const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const stateDir = () => process.env.DOJO_STATE_DIR ?? join(dojoDir, ".dojo");
 export const progressFile = () => join(stateDir(), "progress.json");
 
-export type Screen = "brief" | "menu" | "gate-result" | "rescue-done" | "end";
+/** `setup`, `big-picture` and `how-it-works` are step 0's screens (design D3). */
+export type Screen = "brief" | "menu" | "gate-result" | "rescue-done" | "end" | "setup" | "big-picture" | "how-it-works";
 
 export type StepRecord = {
   status: "open" | "passed";
@@ -53,6 +54,8 @@ export type LastRescue = {
   newAchievements: string[];
 };
 
+export type SetupError = { label: string; command: string | null; lines: string[] };
+
 /** What the statusline and the SessionStart hook show, kept up to date on every write. */
 export type Summary = { belt: string; title: string; position: string; stars: number; achievements: number; finished: boolean };
 
@@ -68,6 +71,8 @@ export type Progress = {
   achievements: string[];
   lastGate: LastGate | null;
   lastRescue: LastRescue | null;
+  /** The setup command that failed last, shown above gate 00's result until setup passes. */
+  setupError?: SetupError | null;
   /** The last step's menu was left with « Étape suivante »: the end screen is shown from now on. */
   finished: boolean;
   summary: Summary;

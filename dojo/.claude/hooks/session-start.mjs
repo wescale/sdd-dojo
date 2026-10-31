@@ -5,9 +5,13 @@ import { fileURLToPath } from "node:url";
 const stateDir = process.env.DOJO_STATE_DIR ?? fileURLToPath(new URL("../../.dojo", import.meta.url));
 const progressFile = `${stateDir}/progress.json`;
 
+const dependencies = fileURLToPath(new URL("../../node_modules", import.meta.url));
+
 let line = "SDD Dojo session. No journey has started: tell the participant to type /dojo.";
 try {
-  if (existsSync(progressFile)) {
+  if (!existsSync(dependencies)) {
+    line = "SDD Dojo session. dojo/node_modules is missing, so /dojo cannot run yet: tell the participant « Lance d'abord `npm ci` dans `dojo/`, puis tape /dojo. »";
+  } else if (existsSync(progressFile)) {
     const p = JSON.parse(readFileSync(progressFile, "utf8"));
     line = p.summary.finished
       ? `SDD Dojo session. Participant "${p.prefix}" has finished every available step. Tell them to type /dojo to see their journey.`

@@ -7,19 +7,26 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Check, GateResult } from "../gates/lib/types";
 import { fill, loadSteps, type Step } from "./content";
-import { stateDir, type Progress } from "./progress";
+import { newRecord, stateDir, type Progress } from "./progress";
 import { planRescue, readNote } from "./rescue";
-import { advance, initProgress, loadAchievements, recordGate, recordRescue, serveHint } from "./scoring";
+import { advance, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint } from "./scoring";
+import { planSetup } from "./setup";
 import {
+  bigPictureScreen,
   briefScreen,
   endScreen,
   gateResultScreen,
   hintScreen,
+  howItWorksScreen,
   improveScreen,
   menuScreen,
+  prefixScreen,
   progressScreen,
   rescueDoneScreen,
   rescuePlanScreen,
+  setupPlanScreen,
+  setupResultScreen,
+  welcomeScreen,
   type ScreenOutput,
 } from "./screens";
 
@@ -61,16 +68,86 @@ function participantSandbox(prefix: string, skill: string | null): string {
   return sandbox;
 }
 
-/** Every screen of the content's first step, in the order a participant may meet them. */
-export function gallery(contentRoot: string): { name: string; out: ScreenOutput }[] {
+type Shot = { name: string; out: ScreenOutput };
+
+/** Gate 00's checks as the gate words them, all green but for `fail`. */
+function setupChecks(fail: "skill-creator" | "deps" | null): Check[] {
+  const checks: Check[] = [
+    { id: "sandbox", ok: true, msg: "sandbox/ existe" },
+    { id: "template", ok: true, msg: "les fichiers de l'app Catalog sont là" },
+    { id: "git", ok: true, msg: "dépôt git, 1 commit(s)" },
+    fail === "deps" ? { id: "deps", ok: false, msg: "node_modules manque : lance npm ci dans sandbox/" } : { id: "deps", ok: true, msg: "node_modules est installé" },
+    ...(fail === "deps" ? [] : [{ id: "tests", ok: true, msg: "npm test est vert (83 passed (83))" }]),
+    { id: "prefix", ok: true, msg: "préfixe dp : tes skills s'appelleront dp-plan, dp-implement…" },
+    { id: "opus", ok: true, msg: ".claude/settings.json fixe le modèle Opus" },
+    fail === "skill-creator"
+      ? { id: "skill-creator", ok: false, msg: "skill-creator est introuvable. Dans le terminal 2 (claude), tape :\n  /plugin install skill-creator@claude-plugins-official" }
+      : { id: "skill-creator", ok: true, msg: "skill-creator est installé" },
+  ];
+  return checks;
+}
+
+/** Step 0's screens: welcome, prefix, plan, gate 00 results, big picture, how it works. */
+function setupGallery(contentRoot: string, steps: Step[]): Shot[] {
+  const shots: Shot[] = [];
+  const shot = (name: string, out: ScreenOutput) => shots.push({ name, out });
+  shot("accueil", welcomeScreen(steps));
+  shot("préfixe (initiales proposées)", prefixScreen(steps, "dp"));
+  shot("préfixe (sans nom git)", prefixScreen(steps, null));
+  const parent = mkdtempSync(join(tmpdir(), "dojo-gallery-"));
+  try {
+    shot("plan d'installation (nouveau sandbox)", setupPlanScreen(steps, planSetup({ prefix: "dp", sandbox: join(parent, "sandbox"), shown: "../sandbox" })));
+    cpSync(join(dojoDir, "sandbox-template"), join(parent, "sandbox"), { recursive: true, filter: (src) => !src.includes("node_modules") });
+    mkdirSync(join(parent, "sandbox/.git"));
+    shot("plan d'installation (sandbox existant)", setupPlanScreen(steps, planSetup({ prefix: "dp", sandbox: join(parent, "sandbox"), shown: "../sandbox" })));
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+  const journey = () => initProgress({ prefix: "dp", sandboxPath: "../sandbox", contentRoot, now: NOW, screen: "setup" }, steps);
+  const result = (fail: "skill-creator" | "deps" | null) => {
+    const checks = setupChecks(fail);
+    return { step: 0, verdict: checks.every((c) => c.ok) ? "PASS" : "FAIL", checks } as GateResult;
+  };
+  const noSkillCreator = journey();
+  recordSetup(noSkillCreator, steps, result("skill-creator"), NOW);
+  shot("gate 00 FAIL (skill-creator manquant)", setupResultScreen(noSkillCreator, steps));
+  const offline = journey();
+  offline.setupError = {
+    label: "installe les dépendances (lockfile)",
+    command: "npm ci",
+    lines: ["npm error code ENOTFOUND", "npm error network request to https://registry.npmjs.org/express failed", "npm error network This is a problem related to network connectivity."],
+  };
+  recordSetup(offline, steps, result("deps"), NOW);
+  shot("gate 00 FAIL (npm ci en échec)", setupResultScreen(offline, steps));
+  const ok = journey();
+  recordSetup(ok, steps, result(null), NOW);
+  shot("gate 00 PASS", setupResultScreen(ok, steps));
+  shot("vue d'ensemble", bigPictureScreen(steps));
+  shot("comment ça marche", howItWorksScreen(steps));
+  return shots;
+}
+
+/**
+ * Every screen of the content: step 0's when it has one, then those of its first phase step, in
+ * the order a participant may meet them.
+ */
+export function gallery(contentRoot: string): Shot[] {
   const steps = loadSteps(contentRoot);
   const defs = loadAchievements();
   const prefix = "dp";
-  const fresh = () => initProgress({ prefix, sandboxPath: "../sandbox", contentRoot, now: NOW }, steps);
-  const step = steps[0];
-  const r = results(step, prefix);
-  const shots: { name: string; out: ScreenOutput }[] = [];
+  const shots: Shot[] = steps.some((s) => s.kind === "setup") ? setupGallery(contentRoot, steps) : [];
   const shot = (name: string, out: ScreenOutput) => shots.push({ name, out });
+  const step = steps.find((s) => s.kind === "phase");
+  if (!step) return shots;
+  // The phase step's journey starts on its brief, as after `advance` from step 0.
+  const fresh = () => {
+    const p = initProgress({ prefix, sandboxPath: "../sandbox", contentRoot, now: NOW }, steps);
+    if (steps[0].step !== step.step) p.steps[steps[0].step] = { ...newRecord(), status: "passed", attempts: 1 };
+    p.current = { step: step.step, screen: "brief" };
+    p.steps[step.step] = newRecord();
+    return p;
+  };
+  const r = results(step, prefix);
 
   const p = fresh();
   shot("brief", briefScreen(p, steps));
@@ -127,9 +204,9 @@ export function galleryText(contentRoot: string): string {
     .join("\n");
 }
 
-/** Writes `.dojo/screens-<content>.txt` and returns its path. */
+/** Writes `.dojo/screens-<content>.txt` (`screens-step-<last>.txt` for the real steps) and returns its path. */
 export function writeGallery(contentRoot: string): string {
-  const name = contentRoot === "." ? "steps" : basename(contentRoot);
+  const name = contentRoot === "." ? `step-${loadSteps(contentRoot).at(-1)?.step ?? 0}` : basename(contentRoot);
   const file = join(stateDir(), `screens-${name}.txt`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, galleryText(contentRoot));

@@ -34,8 +34,12 @@ describe("init and state", () => {
     expect(out.text).not.toContain("Bon retour");
   });
 
-  it("says there is no journey yet", async () => {
-    expect(await run(["state"])).toMatchObject({ noProgress: true, menu: null });
+  it("shows the welcome screen when there is no journey yet, and creates nothing", async () => {
+    const out = (await run(["state"])) as { screen: string; text: string; menu: { options: { action: string }[] } };
+    expect(out.screen).toBe("welcome");
+    expect(out.text).toContain("Bienvenue au dojo");
+    expect(out.menu.options.map((o) => o.action)).toEqual(["setup-prefix", "pause"]);
+    expect(readdirSync(process.env.DOJO_STATE_DIR!)).toEqual([]);
   });
 
   it("resumes on the screen that was left, including the last gate result", async () => {

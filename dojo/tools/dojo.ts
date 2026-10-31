@@ -7,20 +7,29 @@ import { runGate } from "../gates/run";
 import { loadSteps, type Step } from "./content";
 import { loadProgress, saveProgress, stateDir, type Progress } from "./progress";
 import { applyRescue, planRescue, readNote, solutionsDir } from "./rescue";
-import { advance, DojoError, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, serveHint, validateGateReply } from "./scoring";
+import { advance, DojoError, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, validateGateReply } from "./scoring";
+import { gate as setupGate } from "../gates/00";
+import type { GateResult } from "../gates/lib/types";
+import { applySetup, gitUserName, planSetup, prefixProblem, suggestPrefix } from "./setup";
 import {
+  bigPictureScreen,
   briefScreen,
   currentScreen,
   endScreen,
   gateResultScreen,
   hintScreen,
+  howItWorksScreen,
   improveScreen,
   menuScreen,
   plainNote,
+  prefixScreen,
   progressScreen,
   rescueDoneScreen,
   rescuePlanScreen,
+  setupPlanScreen,
+  setupResultScreen,
   stepMenu,
+  welcomeScreen,
   type ScreenOutput,
 } from "./screens";
 import { writeGallery } from "./gallery";
@@ -31,12 +40,7 @@ const now = () => new Date().toISOString();
 /** The sandbox of a journey: `sandboxPath` is relative to `dojo/`. */
 export const sandboxOf = (p: Progress) => resolve(dojoDir, p.sandboxPath);
 
-const NO_PROGRESS = [
-  " Aucune partie en cours.",
-  " L'installation (étape 0) arrive avec l'étape 1 du dojo.",
-  " En attendant, pour jouer l'étape de démo :",
-  "   npm run dojo -- init --content fixtures/demo --prefix <tes initiales>",
-].join("\n");
+const DEFAULT_SANDBOX = "../sandbox";
 
 type Output = ScreenOutput | Record<string, unknown>;
 
@@ -84,6 +88,33 @@ function arg(argv: string[], name: string): string | undefined {
   return i >= 0 ? argv[i + 1] : undefined;
 }
 
+/** Setup commands run before the journey exists, and while it is still on step 0. */
+function setupJourney(): Progress | null {
+  const p = loadProgress();
+  if (p && (p.current.step !== 0 || p.finished)) throw new DojoError("l'installation est terminée : tape /dojo pour reprendre ton étape");
+  return p;
+}
+
+/** The prefix of a setup command: `--prefix`, else the journey's. Refused with the rule when invalid. */
+function setupPrefix(rest: string[], p: Progress | null): string {
+  const prefix = arg(rest, "--prefix") ?? p?.prefix;
+  if (!prefix) throw new DojoError("il faut un préfixe (--prefix <p>)");
+  const problem = prefixProblem(prefix);
+  if (problem) throw new DojoError(`préfixe refusé, ${problem}`);
+  return prefix;
+}
+
+const setupSandbox = (rest: string[], p: Progress | null) => arg(rest, "--sandbox") ?? p?.sandboxPath ?? DEFAULT_SANDBOX;
+
+/** Gate 00 on the journey's sandbox, recorded as step 0. */
+function checkSetup(p: Progress, steps: Step[]): ScreenOutput {
+  const checks = setupGate({ sandbox: sandboxOf(p), prefix: p.prefix });
+  const runner: GateResult = { step: 0, verdict: checks.every((c) => c.ok) ? "PASS" : "FAIL", checks };
+  recordSetup(p, steps, runner, now());
+  if (runner.verdict === "PASS") p.setupError = null;
+  return commit(p, setupResultScreen(p, steps));
+}
+
 export async function run(argv: string[]): Promise<Output> {
   const [command, ...rest] = argv;
   const defs = loadAchievements();
@@ -94,12 +125,12 @@ export async function run(argv: string[]): Promise<Output> {
       if (loadProgress() && !rest.includes("--force")) throw new DojoError(`a journey already exists (${join(stateDir(), "progress.json")}): add --force to start over`);
       const contentRoot = arg(rest, "--content") ?? ".";
       const steps = loadSteps(contentRoot);
-      const p = initProgress({ prefix, sandboxPath: arg(rest, "--sandbox") ?? "../sandbox", contentRoot, now: now() }, steps);
+      const p = initProgress({ prefix, sandboxPath: arg(rest, "--sandbox") ?? DEFAULT_SANDBOX, contentRoot, now: now() }, steps);
       return commit(p, briefScreen(p, steps));
     }
     case "state": {
       const p = loadProgress();
-      if (!p) return { screen: "none", noProgress: true, text: NO_PROGRESS, menu: null };
+      if (!p) return welcomeScreen(loadSteps(arg(rest, "--content") ?? "."));
       const steps = loadSteps(p.contentRoot);
       const out = currentScreen(p, steps, defs, note(p));
       // A journey that has not moved since init is a first visit, not a return.
@@ -107,8 +138,20 @@ export async function run(argv: string[]): Promise<Output> {
       return untouched ? out : { ...out, text: ` 👋 Bon retour, ${p.prefix} ! On reprend où tu en étais.\n\n${out.text}` };
     }
     case "screen": {
-      const { p, steps } = journey();
       const name = rest[0];
+      if (name === "setup-prefix") {
+        setupJourney();
+        return prefixScreen(loadSteps(arg(rest, "--content") ?? "."), suggestPrefix(gitUserName()));
+      }
+      // Before any journey, « Retour » leads back to the welcome screen.
+      if (!loadProgress() && (name === "current" || name === "menu")) return welcomeScreen(loadSteps(arg(rest, "--content") ?? "."));
+      const { p, steps } = journey();
+      if (name === "big-picture" || name === "how-it-works") {
+        if (p.current.step !== 0 || p.steps[0]?.status !== "passed") throw new DojoError("cet écran suit une installation réussie");
+        p.current.screen = name;
+        return commit(p, name === "big-picture" ? bigPictureScreen(steps) : howItWorksScreen(steps));
+      }
+      if (p.current.step === 0 && (name === "brief" || name === "improve")) return currentScreen(p, steps, defs, note(p));
       if (name === "brief") {
         if (!p.finished) p.current.screen = "brief";
         return commit(p, p.finished ? endScreen(p, steps, defs) : briefScreen(p, steps));
@@ -120,15 +163,43 @@ export async function run(argv: string[]): Promise<Output> {
       }
       if (name === "progress") return progressScreen(p, steps, defs);
       if (name === "current") return currentScreen(p, steps, defs, note(p));
-      throw new DojoError(`unknown screen "${name}" (brief, menu, improve, progress, current)`);
+      throw new DojoError(`unknown screen "${name}" (brief, menu, improve, progress, current, setup-prefix, big-picture, how-it-works)`);
     }
     case "progress": {
       const { p, steps } = journey();
       return progressScreen(p, steps, defs);
     }
+    case "setup-plan": {
+      const p = setupJourney();
+      const prefix = setupPrefix(rest, p);
+      const steps = loadSteps(p?.contentRoot ?? arg(rest, "--content") ?? ".");
+      const sandboxPath = setupSandbox(rest, p);
+      return setupPlanScreen(steps, planSetup({ prefix, sandbox: resolve(dojoDir, sandboxPath), shown: sandboxPath }));
+    }
+    case "setup-apply": {
+      const existing = setupJourney();
+      const prefix = setupPrefix(rest, existing);
+      const contentRoot = existing?.contentRoot ?? arg(rest, "--content") ?? ".";
+      const steps = loadSteps(contentRoot);
+      const sandboxPath = setupSandbox(rest, existing);
+      // The journey is written first, so an interrupted setup resumes on its screen.
+      const p = existing ?? initProgress({ prefix, sandboxPath, contentRoot, now: now(), screen: "setup" }, steps);
+      Object.assign(p, { prefix, sandboxPath });
+      p.current.screen = "setup";
+      saveProgress(p);
+      const result = applySetup(planSetup({ prefix, sandbox: sandboxOf(p), shown: sandboxPath }));
+      p.setupError = result.ok ? null : { label: result.label, command: result.command, lines: result.lines };
+      return checkSetup(p, steps);
+    }
+    case "setup-check": {
+      const p = setupJourney();
+      if (!p) throw new DojoError("aucune installation à vérifier : choisis d'abord ton préfixe");
+      return checkSetup(p, loadSteps(p.contentRoot));
+    }
     case "hint": {
       const { p, steps } = journey();
       if (p.finished) throw new DojoError("le parcours est terminé");
+      if (p.current.step === 0) throw new DojoError("pas d'indice pendant l'installation");
       const { level, text } = serveHint(p, steps);
       return commit(p, hintScreen(p, steps, level, text));
     }
@@ -206,7 +277,7 @@ export async function run(argv: string[]): Promise<Output> {
       return { written: relative(dojoDir, file) };
     }
     default:
-      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, screen, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, rescue-plan, rescue-apply, rescue-note, screens`);
+      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, screen, setup-plan, setup-apply, setup-check, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, rescue-plan, rescue-apply, rescue-note, screens`);
   }
 }
 
@@ -229,10 +300,18 @@ export function format(out: Output, json: boolean): string {
   return [screen.text, ...(screen.menu ? [`${MENU_MARK}${JSON.stringify(screen.menu)}`] : [])].filter(Boolean).join("\n");
 }
 
+/** Where `--file` puts the screen: the conductor reads it, so the raw output never shows. */
+export const screenFile = () => join(stateDir(), "screen.txt");
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const argv = process.argv.slice(2);
   try {
-    console.log(format(await run(argv.filter((a) => a !== "--json")), argv.includes("--json")));
+    const text = format(await run(argv.filter((a) => a !== "--json" && a !== "--file")), argv.includes("--json"));
+    if (argv.includes("--file")) {
+      mkdirSync(stateDir(), { recursive: true });
+      writeFileSync(screenFile(), `${text}\n`);
+      console.log(`écran prêt : ${screenFile()}`);
+    } else console.log(text);
   } catch (err) {
     console.log(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
     process.exit(1);

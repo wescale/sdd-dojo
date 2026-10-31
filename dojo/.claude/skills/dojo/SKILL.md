@@ -34,30 +34,43 @@ On an error, tell the participant in one sentence, then show the last menu again
 
 ## 1. Start or resume
 
-Run `npx tsx tools/dojo.ts state`.
+Run `npx tsx tools/dojo.ts state --file`. It prints one line, `écran prêt : <path>`: read that
+file with the Read tool. Its content is the screen, exactly as described above (text, then the
+`§MENU` line). The participant does not see it until you print it (§2), so always print it.
 
-- No journey yet: the text (no `§MENU` line) says so and shows the command that starts the demo
-  step. Print it (§2) and stop. The setup screen arrives with step 1.
+- No journey yet: it is the welcome screen of step 0 (setup). Show it (§2).
 - Otherwise: show the screen (§2). It is the screen the participant left, after `/clear` too.
 
 ## 2. Show a screen
 
-1. Print the text (every line above `§MENU`) **verbatim** inside a ```` ```text ```` code block,
-   with nothing added inside it.
+**Two separate messages, always in this order.** The participant cannot see tool results: the
+screen reaches them only through step 1. Skipping it leaves them with a bare menu.
+
+1. **A text message, with no tool call in it:** the text (every line above `§MENU`) **verbatim**
+   inside a ```` ```text ```` code block, with nothing added inside it. Never summarise,
+   shorten or translate it, and never skip it because the menu would "stand on its own".
    Add no sentence before or after it, except a one-line lead-in when an action just ran (« Voici
    ton résultat : »).
-2. If there is a `§MENU` line, ask its menu with **one** `AskUserQuestion` call: `question` = `menu.question`,
-   header `Dojo`, one option per entry (label = `label`, description = `description`), in order,
-   single choice. The free « Other » answer is the participant's question (§4).
+2. **Then**, if there is a `§MENU` line, ask its menu with **one** `AskUserQuestion` call:
+   `question` = `menu.question`, header `Dojo`, one option per entry (label = `label`,
+   description = `description`), in order, single choice. The free « Other » answer is the
+   participant's question (§4).
 
 Keep the last menu in mind: you show it again after every question.
 
 ## 3. Actions
 
-Map the chosen option's `action`:
+Map the chosen option's `action`. An action written `<action>:<arg>` carries the prefix: split it
+on the first `:` and pass `--prefix <arg>` (`setup-plan:dp` → `setup-plan --prefix dp`).
 
 | action | do |
 |---|---|
+| `setup-prefix` | run `screen setup-prefix`, show the screen |
+| `setup-plan` / `setup-plan:<p>` | run `setup-plan` (with `--prefix <p>`), show the screen. It creates nothing |
+| `setup-apply:<p>` | say « ⏳ J'installe ton sandbox… (≈ 1 min) », run `setup-apply --prefix <p>` only now, after « Vas-y », then show the screen |
+| `setup-check` | run `setup-check`, show the screen |
+| `big-picture` | run `screen big-picture`, show the screen |
+| `how-it-works` | run `screen how-it-works`, show the screen |
 | `gate` | §3.1 |
 | `hint` | run `hint`, show the screen |
 | `rescue-plan` | run `rescue-plan`, show the screen (its menu asks for confirmation) |
@@ -88,6 +101,10 @@ Relay its answer as is, then show the last menu again.
 
 The participant may ask anything in a menu's free field. Answer, then **show the same menu again**
 (the same `AskUserQuestion`, without reprinting the screen text).
+
+One exception, on the prefix menu (after `screen setup-prefix`): a free answer that is a single
+word of at most 6 characters is the prefix. Run `setup-plan --prefix <word>`. If it comes back as
+an error, say it in one line and show the prefix menu again.
 
 - **Concept questions** (what is a skill, why files on disk, what a WHEN/THEN scenario is, how
   skill-creator works…): answer inline, in at most 10 lines.

@@ -1,7 +1,8 @@
 # Dojo tool, step files and gate runner (authors)
 
-The machinery every step shares (design §5, §8.1 and the add-foundations change). Each step
-change adds content files only; it does not change the code described here.
+The machinery every step shares (design §5, §8.1, the add-foundations change, and step 0 from
+add-step-1-plan). Each later step change adds content files only; it does not change the code
+described here.
 
 ```
 dojo/
@@ -11,7 +12,7 @@ dojo/
 │   ├── agents/dojo-gate.md      runs the gate script, judges on PASS, replies in JSON
 │   ├── agents/dojo-tutor.md     answers questions from the sandbox files, never gives solutions
 │   └── hooks/                   statusline.sh/.mjs, session-start.sh/.mjs
-├── steps/NN-<name>.md           one file per step (format below)
+├── steps/NN-<name>.md           one file per step (format below); 00-setup.md is step 0
 ├── gates/NN.ts                  the step's checks; gates/run.ts runs any of them
 ├── gates/lib/                   parsers.ts, files.ts (walker, skips .mine/), types.ts
 ├── rubrics/NN.md                the judge's rubric
@@ -33,9 +34,13 @@ full `{ screen, text, menu }` object (tests, evals).
 
 | Command | What it does |
 |---|---|
-| `init --prefix <p> [--content <root>] [--sandbox <path>] [--force]` | new journey on the first step of `<root>` (default `.`; sandbox default `../sandbox`, relative to `dojo/`) |
-| `state` | the screen the participant left, with a « Bon retour » line; `{ noProgress: true }` before `init` |
+| `init --prefix <p> [--content <root>] [--sandbox <path>] [--force]` | new journey on the first step of `<root>`, skipping setup (default `.`; sandbox default `../sandbox`, relative to `dojo/`). Authors and the demo only |
+| `state` | the screen the participant left, with a « Bon retour » line; the welcome screen (step 0) before any journey |
 | `screen brief\|menu\|improve\|progress\|current` | one screen; `menu` returns only the current menu |
+| `screen setup-prefix\|big-picture\|how-it-works` | step 0's prefix question, then its two screens after gate 00 passes |
+| `setup-plan [--prefix <p>] [--sandbox <path>]` | the tree and commands setup would run, creates nothing; an invalid prefix is an `{ error }` |
+| `setup-apply --prefix <p> [--sandbox <path>]` | writes `progress.json` (step 0), copies the template without `node_modules`, `npm ci`, `git init` and commits as `<p>`, then runs gate 00. An existing sandbox is kept: only its missing parts are added |
+| `setup-check` | re-runs gate 00 only (after a fix or installing skill-creator) |
 | `progress` | the progression screen |
 | `hint` | next hint (1, 2, 3, then 3 again), counted, no star change |
 | `context` | `{ step, prefix, sandboxPath, contentRoot, lastGate?, mineDir? }`: the agents run it themselves |
@@ -46,7 +51,7 @@ full `{ screen, text, menu }` object (tests, evals).
 | `rescue-plan [step]` | what rescue would do, changes nothing |
 | `rescue-apply [step]` | runs the rescue and records 🛟 ⭐ |
 | `rescue-note [step] [--content <root>]` | the step's reference note as plain text |
-| `screens --all [--content <root>]` | renders every screen into `.dojo/screens-<name>.txt` for review |
+| `screens [--content <root>]` | renders every screen into `.dojo/screens-<name>.txt` for review (`screens-step-<last>.txt` for `.`) |
 
 Output is one line of JSON, so the conductor's terminal stays quiet. `DOJO_STATE_DIR` moves
 `.dojo/` elsewhere (the tests and evals use it).
@@ -72,6 +77,18 @@ participant component to `.mine/step-N/`, moves every file the state replaces or
 `.mine/step-N/` (outside `.git`, `.claude`, `node_modules`, `.mine`), copies the state in, adds
 `.mine/` to `.git/info/exclude` and commits `dojo: rescue step N` as the prefix. The sync is done
 in TypeScript because macOS `openrsync` ignores `--backup-dir` (design D6).
+
+## Step 0: welcome and setup
+
+With no journey, `/dojo` shows the welcome screen, then the prefix question (initials suggested
+from `git config user.name`), then the setup plan: the tree and the exact commands, run only
+after « Vas-y » (`setup-apply`). Gate 00 (`gates/00.ts`) checks the sandbox, its git commit,
+`node_modules`, `npm test`, the prefix, the Opus pin and skill-creator (installed plugin in
+`${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/installed_plugins.json`, or a user skill). It is recorded
+by `recordSetup`: no judge, no stars, no achievement, step 0 passed gives ⚪. After it passes, the
+big-picture and how-it-works screens lead to step 1. The wording lives in `steps/00-setup.md`
+(`kind: setup`, sections `Bienvenue`, `Installation`, `Vue d'ensemble`, `Comment ça marche`); the
+tree and command list come from the setup plan in `tools/setup.ts`.
 
 ## Step file format
 
@@ -144,6 +161,7 @@ npm run dojo -- init --content fixtures/demo --prefix dp
 npm run dojo -- state
 ```
 
-then `claude` in `dojo/` and `/dojo`. The sandbox is `../sandbox` (a copy of
-`sandbox-template/` with its own `git init`). Review every screen at once with
-`npm run dojo -- screens --all --content fixtures/demo` (`.dojo/screens-demo.txt`).
+then `claude` in `dojo/` and `/dojo`. `init` skips setup, so create the sandbox yourself first
+(`../sandbox`: a copy of `sandbox-template/` with its own `git init`), or run setup once on the
+real steps and then `init --content fixtures/demo --prefix dp --force`. Review every screen at once
+with `npm run dojo -- screens --content fixtures/demo` (`.dojo/screens-demo.txt`).
