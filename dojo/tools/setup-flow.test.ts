@@ -109,8 +109,15 @@ describe.skipIf(!existsSync(templateDeps))("setup and resume", { timeout: 60_000
     expect(actions(passed)).toEqual(["big-picture", "pause"]);
     expect(loadProgress()).toMatchObject({ steps: { 0: { status: "passed", stars: 0 } }, achievements: [] });
 
-    expect(await run(["screen", "big-picture"])).toMatchObject({ screen: "big-picture" });
+    const picture = await run(["screen", "big-picture"]);
+    expect(picture).toMatchObject({ screen: "big-picture" });
+    expect(actions(picture)).toEqual(["app-overview", "pause"]);
     expect(await run(["state"])).toMatchObject({ screen: "big-picture" });
+    const app = await run(["screen", "app-overview"]);
+    expect(app).toMatchObject({ screen: "app-overview" });
+    expect(actions(app)).toEqual(["how-it-works", "pause"]);
+    expect(await run(["state"])).toMatchObject({ screen: "app-overview" });
+    expect(loadProgress()?.current).toEqual({ step: 0, screen: "app-overview" });
     const how = await run(["screen", "how-it-works"]);
     expect(actions(how)).toEqual(["advance", "pause"]);
     expect(await run(["advance"])).toMatchObject({ screen: "brief" });

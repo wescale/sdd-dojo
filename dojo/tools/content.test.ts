@@ -90,6 +90,9 @@ describe("setup step", () => {
     "### Comment ça marche",
     "boutons",
     "",
+    "### L'app et les tickets",
+    "T1, T2, T3",
+    "",
   ].join("\n");
 
   it("parses its four sections, without Contrat, Prompt or Indices", () => {
@@ -100,12 +103,16 @@ describe("setup step", () => {
       installation: "Voici ce que je vais faire.",
       vueEnsemble: "plan → implement",
       commentCaMarche: "Aucune commande à retenir.",
-      band: { bienvenue: ["Salut, court."], vueEnsemble: ["plan, court"], commentCaMarche: ["boutons"] },
+      band: { bienvenue: ["Salut, court."], vueEnsemble: ["plan, court"], commentCaMarche: ["boutons"], appTickets: ["T1, T2, T3"] },
     });
   });
 
   it("reports a missing ### of ## Bandeau", () => {
     expect(() => parseStep(setup.replace("### Vue d'ensemble", "### Vue"), "steps/00-setup.md")).toThrow("steps/00-setup.md: ## Bandeau has no ### Vue d'ensemble");
+  });
+
+  it("reports a missing ### L'app et les tickets", () => {
+    expect(() => parseStep(setup.replace("### L'app et les tickets", "### L'app"), "steps/00-setup.md")).toThrow("steps/00-setup.md: ## Bandeau has no ### L'app et les tickets");
   });
 
   it("reports a missing Vue d'ensemble", () => {
@@ -160,6 +167,26 @@ describe("Améliorer and freeze", () => {
     const band = step.band ? [...step.band.flow, ...goal, ...step.band.contract, ...(step.ameliorer ? [...step.ameliorer.two, ...step.ameliorer.three] : [])] : [];
     const long = band.map((l) => fill(l, "abcdef", step)).filter((l) => columns(l) > WIDTH);
     expect(long).toEqual([]);
+  });
+});
+
+describe("the setup step's band", () => {
+  const setups = files("steps")
+    .map((file) => ({ file, band: parseStep(readFileSync(file, "utf8"), file).setup?.band }))
+    .filter((s) => s.band);
+
+  it("exists in the real content", () => {
+    expect(setups.some((s) => s.file.startsWith(join(dojo, "steps")))).toBe(true);
+  });
+
+  it.each(setups)("every band line of $file fits the band", ({ band }) => {
+    const long = Object.values(band!).flat().filter((l) => columns(l) > WIDTH);
+    expect(long).toEqual([]);
+  });
+
+  it.each(setups)("the app-and-tickets text of $file reveals no planted trap", ({ band }) => {
+    // Whole words, so « TypeScript » is fine while `scripts/release-notes.ts` is not.
+    expect(band!.appTickets.join("\n")).not.toMatch(/\b(?:release|scripts?|risques?|currentversion)\b/i);
   });
 });
 

@@ -14,6 +14,7 @@ import { planSetup } from "./setup";
 import { applyFreeze, planFreeze, planReplay } from "./checkpoint";
 import { drawPanel, panelRows, type Tab } from "./panel";
 import {
+  appOverviewScreen,
   bigPictureScreen,
   briefScreen,
   endScreen,
@@ -128,6 +129,7 @@ function setupGallery(contentRoot: string, steps: Step[]): Shot[] {
   recordSetup(ok, steps, result(null), NOW);
   shot("gate 00 PASS", setupResultScreen(ok, steps));
   shot("vue d'ensemble", bigPictureScreen(steps));
+  shot("l'app et les tickets", appOverviewScreen(steps));
   shot("comment ça marche", howItWorksScreen(steps));
   return shots;
 }

@@ -106,3 +106,16 @@ minutes: 5
 🤔 Bloqué ? Un indice (gratuit), ou 🛟 Sauve-moi (⭐ fixe).
 
 ❓ Une question ? Tape-la dans le prompt.
+
+### L'app et les tickets
+
+👀 Il n'est pas indispensable de comprendre l'app en détail :
+   tu peux passer cet écran.
+
+📦 Catalog : une petite API Express en TypeScript, le catalogue des
+   services et le registre de leurs déploiements (dev → production).
+
+🎫 Les tickets, dans backlog/ de ton sandbox :
+   T1  lister les déploiements d'un environnement   étapes 1 à 4
+   T2  harmoniser le format de GET /services        étape 5
+   T3  l'historique des déploiements d'un service   ★ boss

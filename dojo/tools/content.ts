@@ -6,7 +6,7 @@ import { parseFrontmatter, section } from "../gates/lib/parsers";
 import { contentDir } from "../gates/run";
 
 /** The band's short texts of the setup step (`## Bandeau`), one entry per line. */
-export type SetupBand = { bienvenue: string[]; vueEnsemble: string[]; commentCaMarche: string[] };
+export type SetupBand = { bienvenue: string[]; vueEnsemble: string[]; commentCaMarche: string[]; appTickets: string[] };
 export type SetupTexts = { bienvenue: string; installation: string; vueEnsemble: string; commentCaMarche: string; band: SetupBand };
 /** The band's short texts of a phase step (`## Bandeau`): the ①–⑤ lines, the goal, the contract. */
 export type PhaseBand = { flow: string[]; goal: string; contract: string[] };
@@ -113,7 +113,7 @@ export function parseStep(text: string, file: string): Step {
 
   if (kind === "setup") {
     const [bienvenue, installation, vueEnsemble, commentCaMarche] = SETUP_SECTIONS.map(get);
-    const [bandWelcome, bandPicture, bandHow] = bandeau(body, ["Bienvenue", "Vue d'ensemble", "Comment ça marche"], problems);
+    const [bandWelcome, bandPicture, bandHow, bandApp] = bandeau(body, ["Bienvenue", "Vue d'ensemble", "Comment ça marche", "L'app et les tickets"], problems);
     if (problems.length) throw new ContentError(`${file}: ${problems.join("; ")}`);
     return {
       ...head,
@@ -123,7 +123,7 @@ export function parseStep(text: string, file: string): Step {
       prompt: "",
       aFaire: "",
       hints: ["", "", ""],
-      setup: { bienvenue, installation, vueEnsemble, commentCaMarche, band: { bienvenue: bandWelcome, vueEnsemble: bandPicture, commentCaMarche: bandHow } },
+      setup: { bienvenue, installation, vueEnsemble, commentCaMarche, band: { bienvenue: bandWelcome, vueEnsemble: bandPicture, commentCaMarche: bandHow, appTickets: bandApp } },
       band: null,
       ameliorer: null,
     };

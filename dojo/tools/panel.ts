@@ -112,6 +112,7 @@ const HOTKEY: Record<string, string> = {
   "setup-apply": "v",
   "setup-check": "v",
   "big-picture": "e",
+  "app-overview": "e",
   "how-it-works": "e",
   gate: "v",
   hint: "i",
@@ -135,6 +136,7 @@ export function argvOf(action: Action): string[] | null {
   switch (name) {
     case "setup-prefix":
     case "big-picture":
+    case "app-overview":
     case "how-it-works":
     case "improve":
     case "brief":
@@ -288,6 +290,10 @@ export function setupResultPanel(base: Base, body: string[]): Panel {
 
 export function bigPicturePanel(base: Base): Panel {
   return make(base, lines(setupOf(base.steps).setup!.band.vueEnsemble));
+}
+
+export function appOverviewPanel(base: Base): Panel {
+  return make(base, lines(setupOf(base.steps).setup!.band.appTickets));
 }
 
 export function howItWorksPanel(base: Base): Panel {
