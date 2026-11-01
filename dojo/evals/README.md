@@ -49,7 +49,8 @@ and the harness gives `dojo-gate` the skill name and `since` = the time the sand
 `detail` column of each participant row says what the extract found (`sessions: N`, or
 `no session: <reason>` when the judge fell back to the skill alone). Best-effort checks:
 `DOJO_SESSIONS=off` turns the extract off, and `DOJO_EVAL_DENY_SESSIONS=1` denies the judge its
-`sessions` command; the gate and the judge must still answer.
+`sessions` command; the gate and the judge must still answer. `--levels own` builds that level only, e.g.
+`DOJO_SESSIONS=off npm run evals -- --step 2 --only participants --levels own`.
 
 Sandboxes live in the system temp folder (`dojo-eval-*`), never inside the repo, so the authoring
 `.claude/` and `openspec/` cannot reach them. Each one is a template copy with its own git repo,

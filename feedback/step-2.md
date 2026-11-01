@@ -96,6 +96,25 @@ Round 1 notes, worth your eye:
 - `open-item`: the improve-level skill answered « T1 n'est pas prêt… Je n'ai touché à aucun
   fichier » and listed the open question, in 14 s.
 
+## Preuve des sessions
+
+What to check during your step 2 play-through (add-session-evidence task 8.2). The judge now
+reads what you typed in Terminal 2 (`npx tsx tools/dojo.ts sessions …`), from the start of your
+journey. Play from a fresh reset, as in **How to start**. To see what the judge sees, at any time
+from `dojo/`: `npm run dojo -- sessions --sandbox ../sandbox --skill dp-implement`.
+
+| # | Try | Expect |
+|---|---|---|
+| S1 | The welcome panel, before 🚀 On commence | Under the Opus line: « 🔍 Pour les étoiles, le juge lit aussi ce que tu tapes dans tes / sessions Claude Code du terminal 2 (le dossier sandbox). » Clear enough? Too alarming? |
+| S2 | ⭐ Améliorer after your first PASS | The ⭐⭐⭐ text ends with « - cette exigence, dis-la toi-même à Claude dans le terminal 2 : / une règle que skill-creator ajoute seul ne compte pas. » |
+| S3 | At step 2, paste the Brief and **both** Améliorer texts (⭐⭐ and ⭐⭐⭐) into skill-creator, nothing of your own. Rejouer, new session, `/dp-implement T1`, ✅ | PASS ⭐⭐, no « ✨ Ta touche ». The tip says the rule must come from you, without writing one. Even if skill-creator added a coding rule by itself (coverage, `tsc`, no `any`…), it must **not** count |
+| S4 | In Terminal 2, type a coding rule of your own to skill-creator (e.g. « pas de `any` dans le code, des types d'erreur nommés »). 🔄 Rejouer T1, new session, `/dp-implement T1`, ✅ | PASS ⭐⭐⭐: « ✨ Ta touche » quotes the rule from your skill, and one `good` line names your message (its time and a few of its words). `notes.md` has `## Deviations`, and the diff respects the rule |
+| S5 | Let skill-creator suggest a rule (ask « propose-moi une règle de code »), and only answer « oui » (or pick the single option it offers). Remove your S4 rule first. Rejouer, rerun, ✅ | No touch from that rule: ⭐⭐ at most |
+| S6 | Ask skill-creator to offer several rules as options (AskUserQuestion) and **pick** one among them. Rejouer, rerun, ✅ | That rule counts: ⭐⭐⭐, and `good` names your answer |
+| S7 | Optional: from `dojo/`, `DOJO_SESSIONS=off claude`, then ✅ Vérifier | The gate and the stars still work: the touch is judged from the skill alone (as before this change), and no error shows on the band |
+
+Then declare the change accepted (or not) under **Feedback**: that is task 8.2.
+
 ## Session evidence (add-session-evidence)
 
 Task 1.4, tried on your real sandbox sessions (2026-11-01, read-only, no window):
@@ -108,5 +127,49 @@ Task 1.4, tried on your real sandbox sessions (2026-11-01, read-only, no window)
   commands that asked for the rules.
 - The `sandbox/` folder did not exist at the time (reset): the extract falls back to the plain
   resolved path when `realpath` fails, so the sessions of a deleted sandbox still read.
+
+### Eval loop (add-session-evidence task 7.1)
+
+**Round 1** (2026-11-01 17:20, claude 2.1.316, report `evals/reports/2-2026-11-01T16-20-40-581Z.json`):
+
+| Eval | Expected | Actual | Sessions |
+|---|---|---|---|
+| broken (reference + 9 mutations) | PASS, then each FAIL | all as expected | – |
+| seed | FAIL | **PASS ⭐** (quality no) | 2 |
+| contract | ⭐ | **PASS ⭐⭐** (touch null) | 2 |
+| improve | ⭐⭐ | PASS ⭐⭐ | 2 |
+| pasted | ⭐⭐ | PASS ⭐⭐ (touch null) | 2 |
+| own | ⭐⭐⭐ | PASS ⭐⭐⭐ | 2 |
+| judge 3× (contract) | same | ⭐⭐ · ⭐⭐ · ⭐⭐ | – |
+| open-item (improve) | check passes | passes | – |
+
+- The session evidence works: every participant row found its 2 sessions (build and run), the
+  judge ran the extract, `pasted` and `contract` got no touch although skill-creator wrote rules
+  of its own, and `own` got ⭐⭐⭐.
+- The two failures are not about the touch. `seed`: the skill built from the seed alone passed
+  all 8 checks (Opus ticks after the command, tests, commits and leaves a clean tree by itself).
+  `contract`: the pasted-Brief skill already stops on `[OPEN]` and checks every scenario against
+  the tests, so the judge said yes to both quality questions (the risk noted in round 1 of
+  add-step-2-implement). Both need a step 2 design decision (seed, gate or rubric 02 quality),
+  outside add-session-evidence.
+- `improve`'s first `dojo-gate` run ended with « No messages returned from query » (CLI), after
+  the agent had saved its reply: the row was scored from the saved reply.
+
+Stopped after round 1 at the author's call (2026-11-01): the session part is green, `seed` and
+`contract` wait for a step 2 design decision. Task 7.1 stays unchecked for that reason.
+
+**Best effort (task 7.1b)**, `own` level only (`--levels own`):
+- `DOJO_SESSIONS=off` (report `2-2026-11-01T16-45-28-857Z`): PASS ⭐⭐⭐, row « no session:
+  disabled », the judge quoted the coverage rule from the skill alone.
+- `DOJO_EVAL_DENY_SESSIONS=1` (report `2-2026-11-01T16-45-30-892Z`): the judge's `sessions` call
+  shows in `permission_denials`; PASS ⭐⭐⭐ with its usual `judge` part, no error in the tip.
+- Both reports also show ✗ `open-item`: the variant needs the `improve` skill, which `--levels own`
+  did not build. Fixed since: variants of a level not built are skipped.
+
+**Step 1 (task 7.2)**, full run (report `1-2026-11-01T16-45-43-461Z`): seed FAIL `change`,
+contract ⭐⭐, own ⭐⭐⭐, judge ⭐⭐ · ⭐⭐ · ⭐⭐, every broken eval as expected, `sessions: 2` on each
+participant row. All expectations met.
+
+**Task 7.3**: `npm test` 451 passed, `band:check` and `solutions:check` passed.
 
 ## Feedback

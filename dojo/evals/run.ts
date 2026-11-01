@@ -1,6 +1,6 @@
 // Eval harness (design D10, D11, §14). Needs a local, logged-in `claude` CLI and runs real Opus
 // sessions, except `--only broken`.
-// Usage (from dojo/): npm run evals -- --step <n> [--content <root>] [--only participants|judge|broken]
+// Usage (from dojo/): npm run evals -- --step <n> [--content <root>] [--only participants|judge|broken] [--levels a,b]
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -225,8 +225,9 @@ async function main(argv: string[]): Promise<number> {
   const stepNumber = Number(arg("--step"));
   const contentRoot = arg("--content") ?? ".";
   const only = arg("--only");
+  const pick = arg("--levels")?.split(",");
   if (!Number.isInteger(stepNumber) || (only && !["participants", "judge", "broken"].includes(only))) {
-    console.error("usage: run.ts --step <n> [--content <root>] [--only participants|judge|broken]");
+    console.error("usage: run.ts --step <n> [--content <root>] [--only participants|judge|broken] [--levels a,b]");
     return 2;
   }
   const steps = loadSteps(contentRoot);
@@ -245,7 +246,8 @@ async function main(argv: string[]): Promise<number> {
   if (!only || only === "broken") evals.push(...(await brokenEvals(stepNumber, input, contentRoot)));
   if (!only || only === "participants" || only === "judge") {
     if (!step.skill) throw new Error(`step ${stepNumber} has no skill in its frontmatter: participant evals need one`);
-    const levels: Level[] = only === "judge" ? ["contract"] : levelsOf(step);
+    // `--levels` keeps some participant levels only (e.g. `own` for the best-effort checks).
+    const levels: Level[] = only === "judge" ? ["contract"] : levelsOf(step).filter((l) => !pick || pick.includes(l));
     console.log(`Building ${levels.length} participant(s) with claude -p (logs: ${logs})…`);
     const runs = await Promise.all(levels.map((l) => participant(l, step, steps, input, contentRoot, logs)));
     if (only !== "judge") evals.push(...runs.map((r) => r.result));
@@ -254,7 +256,7 @@ async function main(argv: string[]): Promise<number> {
     const variants =
       only === "judge"
         ? Promise.resolve([])
-        : Promise.all((input.variants ?? []).map((v) => variantEval(v, runs.find((r) => r.result.name === v.level)?.skillDir ?? null, step, input, contentRoot, logs)));
+        : Promise.all((input.variants ?? []).filter((v) => levels.includes(v.level)).map((v) => variantEval(v, runs.find((r) => r.result.name === v.level)?.skillDir ?? null, step, input, contentRoot, logs)));
     if (only !== "participants") {
       const start = Date.now();
       if (!contract?.sandbox || !contract.gate) {
