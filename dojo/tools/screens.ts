@@ -55,7 +55,7 @@ const ASK = "(…ou pose-moi une question)";
 const columns = (s: string) => [...s].reduce((n, ch) => n + ((ch.codePointAt(0) ?? 0) >= 0x1f000 || "⚪⚫⭐⏱".includes(ch) ? 2 : 1), 0);
 const stripTicks = (s: string) => s.replace(/`([^`]+)`/g, "$1");
 const stars = (n: number) => (n > 0 ? "⭐".repeat(n) : "0 ⭐");
-const keys = "ABCD";
+const keys = "ABCDEF";
 
 /** Screen text as band lines: the common indent dropped, rules and blank edges too. */
 const body = (text: string | string[]) => {
@@ -139,6 +139,8 @@ export function stepMenu(p: Progress, steps: Step[]): Menu {
     return menu("Que veux-tu faire ?", [
       ["✅ J'ai amélioré mon skill, revalide", "gate"],
       ["🚀 Étape suivante", "advance"],
+      // After a replay or a resume, the brief still says what the next star needs.
+      ...(r.stars < 3 ? [improveOption(stepOf(steps, p.current.step), r.stars)] : []),
       ["🤔 Un indice", "hint"],
       ...replayOption(p, steps),
     ]);
@@ -175,13 +177,14 @@ export function briefScreen(p: Progress, steps: Step[]): ScreenOutput {
 }
 
 /** The short reminder shown when the menu is resumed without the brief. */
-export function menuScreen(p: Progress, steps: Step[], lead?: string): ScreenOutput {
+export function menuScreen(p: Progress, steps: Step[], lead?: string, without?: Action): ScreenOutput {
   const step = stepOf(steps, p.current.step);
   const text = [
     ` ${step.belt} ÉTAPE ${position(steps, step)} — ${step.title.toUpperCase()}`,
     lead ?? " Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.",
   ].join("\n");
-  const m = stepMenu(p, steps);
+  const all = stepMenu(p, steps);
+  const m = without ? { ...all, options: all.options.filter((o) => o.action !== without).map((o, i) => ({ ...o, key: keys[i] })) } : all;
   return { screen: "menu", text, menu: m, panel: lead ? stepPanel({ p, steps, menu: m }, body(lead)) : briefPanel({ p, steps, menu: m }) };
 }
 
@@ -220,6 +223,7 @@ export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
         ...how,
         " Ton meilleur résultat est gardé : tu ne peux rien perdre.",
       ].join("\n"),
+      "improve",
     );
   }
   return menuScreen(
@@ -232,6 +236,7 @@ export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
       "    session propre, relis le résultat, puis reviens valider.",
       "    Ton meilleur résultat est gardé : tu ne peux rien perdre.",
     ].join("\n"),
+    "improve",
   );
 }
 

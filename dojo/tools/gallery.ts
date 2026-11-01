@@ -214,6 +214,8 @@ export function gallery(contentRoot: string, stepNumber?: number): Shot[] {
   recordGate(p, steps, { verdict: "PASS", checks: r.pass.checks, judge: judge(false, null) }, r.pass, NOW, defs);
   shot("gate PASS ⭐ (premier sang, ceinture)", gateResultScreen(p, steps, defs));
   if (step.ameliorer) shot("améliorer après ⭐", improveScreen(p, steps));
+  // What 🔄 Rejouer and « Bon retour » show below ⭐⭐⭐: the brief, ⭐ Améliorer still there.
+  if (step.freeze && step.ticket) shot(`brief après ⭐ (🔄 Rejouer ${step.ticket}, reprise)`, briefScreen(p, steps));
   recordGate(p, steps, { verdict: "PASS", checks: r.pass.checks, judge: judge(true, null) }, r.pass, NOW, defs);
   shot("gate PASS ⭐⭐", gateResultScreen(p, steps, defs));
   shot("améliorer pour la 3ᵉ étoile", improveScreen(p, steps));

@@ -97,6 +97,30 @@ describe("🔄 Rejouer T1", () => {
     await expect(run(["replay-apply"])).rejects.toThrow(/Rejouer/);
   });
 
+  it("keeps ⭐ Améliorer on the brief after a replay and after « Bon retour », while below ⭐⭐⭐", async () => {
+    step1Passed();
+    await screen("advance");
+    await screen("freeze-apply");
+    const p = loadProgress()!;
+    p.steps[2] = { ...p.steps[2], status: "passed", stars: 1 };
+    saveProgress(p);
+    await screen("replay-plan");
+    const replayed = await screen("replay-apply");
+    expect(replayed.screen).toBe("brief");
+    expect(replayed.panel.buttons).toContainEqual({ label: "⭐ Améliorer", hotkey: "a", run: { tool: ["screen", "improve"] } });
+    const hotkeys = replayed.panel.buttons.map((b) => b.hotkey);
+    expect(new Set(hotkeys).size).toBe(hotkeys.length);
+    const back = await screen("state");
+    expect(back.panel.note).toContain("Bon retour");
+    expect(buttons(back)).toContain("⭐ Améliorer");
+    expect(buttons(await screen("screen", "improve"))).not.toContain("⭐ Améliorer");
+
+    const best = loadProgress()!;
+    best.steps[2].stars = 3;
+    saveProgress(best);
+    expect(buttons(await screen("state"))).not.toContain("⭐ Améliorer");
+  });
+
   it("is not offered before the freeze, nor after a rescue", async () => {
     step1Passed();
     await screen("advance");
