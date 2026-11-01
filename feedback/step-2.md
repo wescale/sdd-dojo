@@ -183,3 +183,30 @@ participant row. All expectations met.
   and the diffs since « dojo: plan T1 » (covered by `Bash(npx tsx tools/dojo.ts *)`), used by
   `dojo-gate.md` and rubric 02; then the author removes both git rules from
   `dojo/.claude/settings.json`.
+
+### Author play-through, 2026-11-01 (sessions « DOJO 123 », « DOJO 124 »)
+
+Fixed on the band and the sandbox guard only (no change to steps, gates, rubrics or prompts, so
+the Opus evals stand; `--only broken` rerun, 10/10):
+- **Repeated permission prompts in Terminal 2** (6 in « DOJO 123 », 13 in « DOJO 124 »): the
+  guard's Bash sandbox refused the port supertest opens on 127.0.0.1 (EPERM), and Claude reran
+  each test command outside the sandbox. The guard now sets `network.allowLocalBinding` (also
+  added to the author's current `sandbox/.claude/settings.local.json`); gate 00's `guard` check
+  does not ask for it.
+- **⭐ Améliorer gone after 🔄 Rejouer T1**: the step menu (brief, « Bon retour ») now keeps it
+  while the step has a PASS below ⭐⭐⭐ and is not rescued.
+- **The judge's `missing` list went unnoticed** at the bottom (👎): each point is now a ✗ line
+  right under the stars, before the judge's 👍.
+
+Noted, no change now:
+- **Brief alone at ⭐⭐ in 2a**: the « Brief collé = ⭐ » ceiling broke, like `contract` in round 1
+  of the session-evidence evals. Design decision pending; no rubric change for now.
+- **`dp-implement` asked the `[OPEN]` questions** instead of stopping: acceptable.
+- **Showing the Améliorer text right under the result**: dropped. The ⭐ Améliorer button is
+  enough, now that it stays on the brief after a replay.
+- **Session evidence** (tries S1–S7 above): S1 OK (🔍 line on the welcome panel). S3 OK (⭐⭐, no
+  touch, with the pasted texts). S4 OK (⭐⭐⭐; `good` quotes the 17:48 message on cyclomatic
+  complexity, and at step 1 the 17:14 one on the reviewer agent). S5, S6, S7 not played.
+  add-session-evidence task 8.2 stays open: the author decides.
+- **add-app-overview**: the « L'app et les tickets » screen seen in a real run, nothing hints at
+  T2's landmine. Task 4.2 checked with the author's go (2026-11-01).

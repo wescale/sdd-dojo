@@ -22,7 +22,8 @@ Commands run from `dojo/` unless stated otherwise. The screen goes between the b
 ## 4. Integration and author acceptance
 
 - [x] 4.1 Run the whole dojo suite and the band check. Validate: `npm test && npm run band:check`
-- [ ] 4.2 Author acceptance (no Opus evals): the author reads the « l'app et les tickets » panel in `.dojo/panels-step-1.txt` and in a real run (`npm run reset -- --yes`, then `claude` in `dojo/`, setup, ➡️ Suite twice), checks that nothing hints at T2's landmine. Validate: author's go recorded in the change
+- [x] 4.2 Author acceptance (no Opus evals): the author reads the « l'app et les tickets » panel in `.dojo/panels-step-1.txt` and in a real run (`npm run reset -- --yes`, then `claude` in `dojo/`, setup, ➡️ Suite twice), checks that nothing hints at T2's landmine. Validate: author's go recorded in the change
+  - Author's go (2026-11-01, step 2 play-through): the screen « L'app et les tickets » seen in a real run, nothing hints at T2's landmine.
 
 ## Workflow follow-up
 
