@@ -256,6 +256,27 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
   const lines = g.checks.map((c) => `  ${c.ok ? "✓" : "✗"} ${c.id.padEnd(width)}  ${c.msg}`);
   lines.push("");
 
+  const step = stepOf(steps, g.step);
+  const verdict: string[] = [];
+  if (g.verdict === "PASS") {
+    verdict.push(`  ${stars(g.best)}${g.newBelt ? `   ${g.newBelt} CEINTURE ${BELT_NAMES[g.newBelt] ?? ""}` : ""}`);
+    if (g.stars < g.best) verdict.push(`  Cette fois : ${stars(g.stars)}. Ton meilleur résultat est gardé.`);
+    // A step with `## Améliorer` says what the next star needs (below the achievements); the
+    // others keep the generic nudge.
+    if (!step.ameliorer && g.best === 2 && !g.judgeDropped)
+      verdict.push(
+        "  Ton skill fait le job, mais il ressemble à tout le monde.",
+        "  Qu'est-ce que TOI tu veux de plus ? Ta façon de travailler, tes exigences.",
+      );
+  } else {
+    verdict.push(g.best > 0 ? `  ✗ Pas cette fois. Ton meilleur résultat reste ${stars(g.best)}.` : "  ✗ Pas encore : corrige ton skill, relance-le, puis revalide.");
+  }
+
+  // With a judge, the verdict comes first and what the next star misses right under it, toned as a
+  // failed check: at the bottom it went unnoticed. What is good follows.
+  const judgeFirst = !!g.judge && !g.judgeDropped;
+  if (judgeFirst) lines.push(...verdict, ...g.judge!.missing.map((s) => `  ✗ ${s}`), "");
+
   if (g.judgeDropped) {
     lines.push(
       "  ⚠ Je n'ai pas pu lire l'avis du juge : je garde le résultat du script.",
@@ -265,7 +286,6 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
   } else if (g.judge) {
     lines.push("  ⚖ Juge");
     lines.push(...g.judge.good.map((s) => `    👍 ${s}`));
-    lines.push(...g.judge.missing.map((s) => `    👎 ${s}`));
     if (g.stars === 3 && g.judge.touch) lines.push(`    ✨ Ta touche : « ${g.judge.touch} »`);
     if (g.judge.tip && g.stars < 3) lines.push(`    💡 ${g.judge.tip}`);
     lines.push("");
@@ -273,19 +293,11 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
     lines.push(`  💡 ${g.tip}`, "");
   }
 
-  const step = stepOf(steps, g.step);
-  if (g.verdict === "PASS") {
-    lines.push(`  ${stars(g.best)}${g.newBelt ? `   ${g.newBelt} CEINTURE ${BELT_NAMES[g.newBelt] ?? ""}` : ""}`);
-    if (g.stars < g.best) lines.push(`  Cette fois : ${stars(g.stars)}. Ton meilleur résultat est gardé.`);
-    // A step with `## Améliorer` says what the next star needs (below the achievements); the
-    // others keep the generic nudge.
-    if (!step.ameliorer && g.best === 2 && !g.judgeDropped)
-      lines.push(
-        "  Ton skill fait le job, mais il ressemble à tout le monde.",
-        "  Qu'est-ce que TOI tu veux de plus ? Ta façon de travailler, tes exigences.",
-      );
-  } else {
-    lines.push(g.best > 0 ? `  ✗ Pas cette fois. Ton meilleur résultat reste ${stars(g.best)}.` : "  ✗ Pas encore : corrige ton skill, relance-le, puis revalide.");
+  if (!judgeFirst) lines.push(...verdict);
+  else {
+    // The judge's block ends the result: no blank line under it, unless achievements follow.
+    while (lines.at(-1) === "") lines.pop();
+    if (g.newAchievements.length) lines.push("");
   }
   lines.push(...achievementLines(g.newAchievements, defs));
   const better = g.verdict === "PASS" ? ameliorerFrom(step, g.best, p.prefix)[0] : undefined;

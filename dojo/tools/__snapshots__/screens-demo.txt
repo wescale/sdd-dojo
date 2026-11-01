@@ -154,12 +154,13 @@ lancerai moi-même dans une session neuve.
   ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
   ✓ contrat-4  une section ## Risques liste au moins 2 risques
 
+  ⭐   🟡 CEINTURE JAUNE
+  ✗ Tes risques restent généraux : nomme une règle ou une borne du ticket.
+
   ⚖ Juge
     👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
-    👎 Tes risques restent généraux : nomme une règle ou une borne du ticket.
     💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
 
-  ⭐   🟡 CEINTURE JAUNE
   🏆 Succès débloqué : 🩸 « Premier sang »
   🏆 Succès débloqué : 🥋 « Ceinture noire »
 
@@ -175,13 +176,13 @@ lancerai moi-même dans une session neuve.
   ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
   ✓ contrat-4  une section ## Risques liste au moins 2 risques
 
-  ⚖ Juge
-    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
-    💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
-
   ⭐⭐
   Ton skill fait le job, mais il ressemble à tout le monde.
   Qu'est-ce que TOI tu veux de plus ? Ta façon de travailler, tes exigences.
+
+  ⚖ Juge
+    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
+    💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
@@ -209,11 +210,12 @@ lancerai moi-même dans une session neuve.
   ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
   ✓ contrat-4  une section ## Risques liste au moins 2 risques
 
+  ⭐⭐⭐
+
   ⚖ Juge
     👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
     ✨ Ta touche : « Each risk names the acceptance criterion it comes from. »
 
-  ⭐⭐⭐
   🏆 Succès débloqué : ♻️ « Forgeron »
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
@@ -227,13 +229,13 @@ lancerai moi-même dans une session neuve.
   ✓ contrat-3  sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
   ✓ contrat-4  une section ## Risques liste au moins 2 risques
 
-  ⚖ Juge
-    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
-    👎 Tes risques restent généraux : nomme une règle ou une borne du ticket.
-    💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
-
   ⭐⭐⭐
   Cette fois : ⭐. Ton meilleur résultat est gardé.
+  ✗ Tes risques restent généraux : nomme une règle ou une borne du ticket.
+
+  ⚖ Juge
+    👍 Ta note reprend le besoin du ticket en trois lignes, avec tes mots.
+    💡 Ajoute une règle à toi : une section « Questions ouvertes », par exemple.
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante

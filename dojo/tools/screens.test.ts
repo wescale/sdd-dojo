@@ -37,8 +37,14 @@ describe("demo screens", () => {
     const text = shot("gate PASS ⭐ (premier sang, ceinture)").text;
     expect(text).toMatch(/✓ contrat-1/);
     expect(text).toContain("👍");
-    expect(text).toContain("👎");
-    expect(text).toContain("🟡 CEINTURE JAUNE");
+    expect(text).not.toContain("👎");
+    // What the next star misses: a ✗ line right under the stars, before what is good.
+    const rows = text.split("\n");
+    const starsRow = rows.findIndex((l) => l.includes("🟡 CEINTURE JAUNE"));
+    expect(rows[starsRow + 1]).toMatch(/^  ✗ \S/);
+    expect(starsRow + 1).toBeLessThan(rows.findIndex((l) => l.includes("👍")));
+    const flow = shot("gate PASS ⭐ (premier sang, ceinture)").panel.tabs.flow;
+    expect(flow).toContainEqual({ text: expect.stringContaining(rows[starsRow + 1].trim().slice(0, 20)), tone: "ko" });
     expect(text).toContain("🩸 « Premier sang »");
     expect(shot("gate PASS ⭐⭐⭐ (forgeron)").text).toContain("✨ Ta touche : « Each risk names the acceptance criterion it comes from. »");
   });
