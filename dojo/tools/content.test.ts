@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ContentError, fill, parseRubric, parseStep } from "./content";
+import { columns, WIDTH } from "./panel";
 
 const dojo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const demoFile = join(dojo, "fixtures/demo/steps/99-demo.md");
@@ -125,6 +126,40 @@ describe("setup step", () => {
 
   it("requires ## Bandeau in a phase step", () => {
     expect(() => parseStep(demo.replace("## Bandeau", "## Band"), demoFile)).toThrow(/missing section ## Bandeau/);
+  });
+});
+
+describe("Améliorer and freeze", () => {
+  const step1 = join(dojo, "steps/01-plan.md");
+  const step2 = join(dojo, "steps/02-implement.md");
+
+  it("reads step 2: frozen, with the ⭐⭐ and ⭐⭐⭐ texts", () => {
+    const step = parseStep(readFileSync(step2, "utf8"), step2);
+    expect(step).toMatchObject({ step: 2, title: "Implement", ticket: "T1", skill: "implement", freeze: true });
+    expect(step.ameliorer!.two.join("\n")).toContain("[OPEN]");
+    expect(step.ameliorer!.three.join("\n")).toContain("## Deviations");
+  });
+
+  it("leaves step 1 as it was: no Améliorer, no freeze", () => {
+    expect(parseStep(readFileSync(step1, "utf8"), step1)).toMatchObject({ freeze: false, ameliorer: null });
+  });
+
+  it("names the missing ### ⭐⭐⭐ of an Améliorer section", () => {
+    const only2 = `${demo}\n## Améliorer\n\n### ⭐⭐\n\nFais mieux.\n`;
+    expect(() => parseStep(only2, demoFile)).toThrow(/99-demo\.md: ## Améliorer has no ### ⭐⭐⭐/);
+  });
+
+  it("refuses a freeze that is not a boolean", () => {
+    expect(() => parseStep(demo.replace("ticket: T1", "ticket: T1\nfreeze: yes"), demoFile)).toThrow(/freeze "yes" is neither true nor false/);
+  });
+
+  it.each(files("steps"))("every band line of %s fits the band once filled for a 6-letter prefix", (file) => {
+    const step = parseStep(readFileSync(file, "utf8"), file);
+    // As written in the file; the goal as the band shows it, without « Objectif : ».
+    const goal = step.band ? [`🎯 ${step.band.goal.replace(/^Objectif\s*:\s*/, "")}`] : [];
+    const band = step.band ? [...step.band.flow, ...goal, ...step.band.contract, ...(step.ameliorer ? [...step.ameliorer.two, ...step.ameliorer.three] : [])] : [];
+    const long = band.map((l) => fill(l, "abcdef", step)).filter((l) => columns(l) > WIDTH);
+    expect(long).toEqual([]);
   });
 });
 

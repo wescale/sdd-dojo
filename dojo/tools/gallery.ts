@@ -11,11 +11,13 @@ import { newRecord, stateDir, type Progress } from "./progress";
 import { planRescue, readNote } from "./rescue";
 import { advance, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, summarize } from "./scoring";
 import { planSetup } from "./setup";
+import { applyFreeze, planFreeze, planReplay } from "./checkpoint";
 import { drawPanel, panelRows, type Tab } from "./panel";
 import {
   bigPictureScreen,
   briefScreen,
   endScreen,
+  freezeScreen,
   gateResultScreen,
   hintScreen,
   howItWorksScreen,
@@ -23,6 +25,7 @@ import {
   menuScreen,
   prefixScreen,
   progressScreen,
+  replayScreen,
   rescueDoneScreen,
   rescuePlanScreen,
   setupPlanScreen,
@@ -129,29 +132,74 @@ function setupGallery(contentRoot: string, steps: Step[]): Shot[] {
   return shots;
 }
 
+/** The phase step a gallery renders: `step`, or the first phase step. */
+export function galleryStep(steps: Step[], step?: number): Step | undefined {
+  return steps.find((s) => s.kind === "phase" && (step === undefined || s.step === step));
+}
+
+const git = (cwd: string, ...args: string[]) => spawnSync("git", ["-c", "user.name=g", "-c", "user.email=g@g", ...args], { cwd, encoding: "utf8" });
+
 /**
- * Every screen of the content: step 0's when it has one, then those of its first phase step, in
- * the order a participant may meet them.
+ * A freeze step's own screens, from a throwaway sandbox: the freeze before the brief, and the
+ * replay after a run of the skill. Returns the plan commit the journey then holds.
  */
-export function gallery(contentRoot: string): Shot[] {
+function checkpointShots(step: Step, prefix: string, p: Progress, steps: Step[], shot: (name: string, out: ScreenOutput) => void): string {
+  const sandbox = mkdtempSync(join(tmpdir(), "dojo-gallery-"));
+  try {
+    cpSync(join(dojoDir, "sandbox-template"), sandbox, { recursive: true, filter: (src) => !src.includes("node_modules") });
+    git(sandbox, "init", "-q");
+    git(sandbox, "add", "-A");
+    git(sandbox, "commit", "-q", "-m", "initial catalog app");
+    const plan = `.sdd/changes/${step.ticket!.toLowerCase()}-list-environment-deploys`;
+    for (const f of ["proposal.md", "spec-delta.md", "tasks.md"]) {
+      mkdirSync(join(sandbox, plan), { recursive: true });
+      writeFileSync(join(sandbox, plan, f), `# ${f}\n`);
+    }
+    p.current.screen = "freeze";
+    const freeze = planFreeze({ sandbox, ticket: step.ticket!, prefix });
+    shot("plan figé : avant le commit", freezeScreen(p, steps, freeze));
+    const sha = applyFreeze(freeze);
+    mkdirSync(join(sandbox, "src/routes"), { recursive: true });
+    writeFileSync(join(sandbox, "src/routes/environments.ts"), "export {};\n");
+    git(sandbox, "add", "-A");
+    git(sandbox, "commit", "-q", "-m", `feat(${step.ticket!.toLowerCase()}): run`);
+    writeFileSync(join(sandbox, "notes-perso.txt"), "x\n");
+    p.steps[step.step].planCommit = sha;
+    p.current.screen = "replay";
+    shot(`🔄 rejouer ${step.ticket} : le plan`, replayScreen(p, steps, planReplay({ sandbox, ticket: step.ticket!, commit: sha })));
+    p.current.screen = "brief";
+    return sha;
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Every screen of the content: step 0's before the first phase step, then those of the phase
+ * step (`step`, or the first one), in the order a participant may meet them.
+ */
+export function gallery(contentRoot: string, stepNumber?: number): Shot[] {
   const steps = loadSteps(contentRoot);
   const defs = loadAchievements();
   const prefix = "dp";
-  const shots: Shot[] = steps.some((s) => s.kind === "setup") ? setupGallery(contentRoot, steps) : [];
+  const step = galleryStep(steps, stepNumber);
+  const first = step === galleryStep(steps);
+  const shots: Shot[] = first && steps.some((s) => s.kind === "setup") ? setupGallery(contentRoot, steps) : [];
   const shot = (name: string, out: ScreenOutput) => shots.push({ name, out });
-  const step = steps.find((s) => s.kind === "phase");
   if (!step) return shots;
-  // The phase step's journey starts on its brief, as after `advance` from step 0.
+  // The phase step's journey starts on its brief, as after `advance` from the step before.
+  let planCommit: string | undefined;
   const fresh = () => {
     const p = initProgress({ prefix, sandboxPath: "../sandbox", contentRoot, now: NOW }, steps);
-    if (steps[0].step !== step.step) p.steps[steps[0].step] = { ...newRecord(), status: "passed", attempts: 1 };
+    for (const s of steps.filter((s) => s.step < step.step)) p.steps[s.step] = { ...newRecord(), status: "passed", attempts: 1, stars: s.step ? 1 : 0 };
     p.current = { step: step.step, screen: "brief" };
-    p.steps[step.step] = { ...newRecord(), openedAt: NOW };
+    p.steps[step.step] = { ...newRecord(), openedAt: NOW, ...(planCommit ? { planCommit } : {}) };
     p.summary = summarize(p, steps);
     return p;
   };
   const r = results(step, prefix);
 
+  if (step.freeze) planCommit = checkpointShots(step, prefix, fresh(), steps, shot);
   const p = fresh();
   shot("brief", briefScreen(p, steps));
   shot("menu (reprise)", menuScreen(p, steps));
@@ -163,6 +211,7 @@ export function gallery(contentRoot: string): Shot[] {
   shot("gate FAIL", gateResultScreen(p, steps, defs));
   recordGate(p, steps, { verdict: "PASS", checks: r.pass.checks, judge: judge(false, null) }, r.pass, NOW, defs);
   shot("gate PASS ⭐ (premier sang, ceinture)", gateResultScreen(p, steps, defs));
+  if (step.ameliorer) shot("améliorer après ⭐", improveScreen(p, steps));
   recordGate(p, steps, { verdict: "PASS", checks: r.pass.checks, judge: judge(true, null) }, r.pass, NOW, defs);
   shot("gate PASS ⭐⭐", gateResultScreen(p, steps, defs));
   shot("améliorer pour la 3ᵉ étoile", improveScreen(p, steps));
@@ -201,8 +250,8 @@ export function gallery(contentRoot: string): Shot[] {
   return shots;
 }
 
-export function galleryText(contentRoot: string): string {
-  return gallery(contentRoot)
+export function galleryText(contentRoot: string, step?: number): string {
+  return gallery(contentRoot, step)
     .map(({ name, out }) => `${"=".repeat(20)} ${name} ${"=".repeat(Math.max(3, 40 - name.length))}\n\n${render(out)}\n`)
     .join("\n");
 }
@@ -214,8 +263,8 @@ const TABS: [Tab, string][] = [
 ];
 
 /** Every panel drawn as the band would, each tab in turn, with its height in rows. */
-export function panelGalleryText(contentRoot: string): string {
-  return gallery(contentRoot)
+export function panelGalleryText(contentRoot: string, step?: number): string {
+  return gallery(contentRoot, step)
     .map(({ name, out }) => {
       const heights = TABS.map(([tab, label]) => `${label} ${panelRows(out.panel, tab).length + 2}`).join(" · ");
       const extra = [
@@ -229,15 +278,16 @@ export function panelGalleryText(contentRoot: string): string {
 }
 
 /**
- * Writes `.dojo/screens-<content>.txt` (`screens-step-<last>.txt` for the real steps) and
- * `.dojo/panels-<content>.txt`, every panel as the band draws it, and returns the first path.
+ * Writes `.dojo/screens-<content>.txt` (`screens-step-<n>.txt` for the real steps, `n` the
+ * rendered step) and `.dojo/panels-<…>.txt`, every panel as the band draws it, and returns the
+ * first path.
  */
-export function writeGallery(contentRoot: string): string {
-  const name = contentRoot === "." ? `step-${loadSteps(contentRoot).at(-1)?.step ?? 0}` : basename(contentRoot);
+export function writeGallery(contentRoot: string, step?: number): string {
+  const name = contentRoot === "." ? `step-${galleryStep(loadSteps(contentRoot), step)?.step ?? 0}` : basename(contentRoot);
   const file = join(stateDir(), `screens-${name}.txt`);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, galleryText(contentRoot));
-  writeFileSync(join(stateDir(), `panels-${name}.txt`), panelGalleryText(contentRoot));
+  writeFileSync(file, galleryText(contentRoot, step));
+  writeFileSync(join(stateDir(), `panels-${name}.txt`), panelGalleryText(contentRoot, step));
   return file;
 }
 

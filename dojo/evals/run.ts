@@ -2,7 +2,7 @@
 // sessions, except `--only broken`.
 // Usage (from dojo/): npm run evals -- --step <n> [--content <root>] [--only participants|judge|broken]
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,7 +14,10 @@ import { initProgress, loadAchievements, recordGate } from "../tools/scoring";
 import {
   brokenEvals,
   dojoDir,
+  expectedStars,
+  expectedText,
   exitCode,
+  levelsOf,
   loadStepEvals,
   makeReport,
   makeSandbox,
@@ -22,11 +25,11 @@ import {
   table,
   writeReport,
   type EvalResult,
+  type Level,
   type StepEvals,
+  type Variant,
 } from "./lib";
 
-type Level = "seed" | "contract" | "own";
-const EXPECTED: Record<Level, string> = { seed: "FAIL", contract: "⭐ or ⭐⭐", own: "⭐⭐⭐" };
 const TIMEOUT = 15 * 60 * 1000;
 
 // What a simulated participant's session may do without a prompt (as in build-states.ts).
@@ -108,10 +111,24 @@ function installDraft(sandbox: string, step: Step): void {
   rmSync(join(sandbox, "skill-draft"), { recursive: true, force: true });
 }
 
+/**
+ * What a participant at `level` pastes after « Mes ajouts : », verbatim from what the band shows:
+ * the Brief (goal and contract lines), then the Améliorer texts, then the own rule.
+ */
+export function levelAdditions(step: Step, level: Level, input: Pick<StepEvals, "ownRule">): string[] {
+  if (level === "seed") return [];
+  const f = (l: string) => fill(l, PREFIX, step);
+  const brief = step.band ? [f(step.band.goal), ...step.band.contract.map((c) => `- ${f(c)}`)] : step.contrat.map((c) => `- ${f(c)}`);
+  const a = step.ameliorer;
+  const two = a && (level === "improve" || level === "own") ? ["", ...a.two.map(f)] : [];
+  const three = a && level === "own" ? ["", ...a.three.map(f)] : [];
+  const own = level === "own" ? [...(a ? [""] : []), `- ${input.ownRule}`] : [];
+  return [...brief, ...two, ...three, ...own];
+}
+
 /** The brief's seed prompt with the level's additions in place of the « <Mes ajouts : …> » line. */
-export function buildPrompt(step: Step, level: Level, input: StepEvals): string {
-  const additions =
-    level === "seed" ? [] : [...step.contrat.map((c) => `- ${fill(c, PREFIX, step).replace(/`/g, "")}`), ...(level === "own" ? [`- ${input.ownRule}`] : [])];
+export function buildPrompt(step: Step, level: Level, input: Pick<StepEvals, "ownRule">): string {
+  const additions = levelAdditions(step, level, input);
   const seed = fill(step.prompt, PREFIX, step)
     .split(/\r?\n/)
     .flatMap((line) => (/^<?(?:Mes ajouts|My additions)\s*:/.test(line) ? (additions.length ? ["Mes ajouts :", ...additions] : []) : [line]));
@@ -149,22 +166,42 @@ async function gateOnce(step: Step, steps: Step[], contentRoot: string, sandbox:
   return { stars: g.stars, verdict: g.verdict, judgeDropped: g.judgeDropped, failed: g.checks.filter((c) => !c.ok).map((c) => c.id), ms: run.ms };
 }
 
+const freezeOfStep = (step: Step) => (step.freeze && step.ticket ? { ticket: step.ticket } : undefined);
+
 async function participant(level: Level, step: Step, steps: Step[], input: StepEvals, contentRoot: string, logs: string) {
   const start = Date.now();
-  const sandbox = makeSandbox(input, contentRoot, level);
+  const sandbox = makeSandbox(input, contentRoot, level, freezeOfStep(step));
   const build = await claude(sessionArgs(buildPrompt(step, level, input)), sandbox, join(logs, `${level}-build.jsonl`));
   installDraft(sandbox, step);
   const skillDir = join(sandbox, ".claude/skills", `${PREFIX}-${step.skill}`);
-  const base = { kind: "participant" as const, name: level, expected: EXPECTED[level], sandbox, skillCreator: usedSkillCreator(build.stdout) };
+  const expected = expectedStars(input, level);
+  const base = { kind: "participant" as const, name: level, expected: expectedText(expected), sandbox, skillCreator: usedSkillCreator(build.stdout) };
   if (!existsSync(skillDir)) {
-    return { result: { ...base, actual: `no skill built (exit ${build.status})`, ok: level === "seed", ms: Date.now() - start }, sandbox: null };
+    return { result: { ...base, actual: `no skill built (exit ${build.status})`, ok: expected.includes(0), ms: Date.now() - start }, sandbox: null, skillDir: null };
   }
   await claude(sessionArgs(`/${PREFIX}-${step.skill} ${input.ticket}`), sandbox, join(logs, `${level}-run.jsonl`));
   const gate = await gateOnce(step, steps, contentRoot, sandbox, join(logs, `${level}-gate-1.json`));
   const actual = gate.verdict === "FAIL" ? `FAIL ${gate.failed.join(", ")}` : `PASS`;
-  const ok = level === "seed" ? gate.verdict === "FAIL" : level === "contract" ? gate.stars >= 1 && gate.stars < 3 : gate.stars === 3;
+  const ok = expected.includes(gate.verdict === "FAIL" ? 0 : gate.stars);
   const result: EvalResult = { ...base, actual, ok, stars: [gate.stars], ms: Date.now() - start, detail: gate.judgeDropped ?? undefined };
-  return { result, sandbox, gate };
+  return { result, sandbox, gate, skillDir };
+}
+
+/** One level's skill run on a mutated copy of the step's base, then the variant's check. */
+async function variantEval(variant: Variant, skillDir: string | null, step: Step, input: StepEvals, contentRoot: string, logs: string): Promise<EvalResult> {
+  const start = Date.now();
+  const head = { kind: "variant" as const, name: `${variant.name} (${variant.level})`, expected: "check passes" };
+  if (!skillDir) return { ...head, actual: `no ${variant.level}-level skill`, ok: false, ms: 0 };
+  const sandbox = makeSandbox(input, contentRoot, `variant-${variant.name}`, freezeOfStep(step));
+  cpSync(skillDir, join(sandbox, ".claude/skills", `${PREFIX}-${step.skill}`), { recursive: true });
+  variant.mutate(sandbox);
+  const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=eval", "-c", "user.email=eval@dojo.local", ...args], { cwd: sandbox, encoding: "utf8" });
+  git("add", "-A");
+  git("commit", "-q", "--allow-empty", "-m", `eval: ${variant.name}`);
+  const base = git("rev-parse", "HEAD").stdout.trim();
+  await claude(sessionArgs(`/${PREFIX}-${step.skill} ${input.ticket}`), sandbox, join(logs, `variant-${variant.name}-run.jsonl`));
+  const problem = variant.check(sandbox, base);
+  return { ...head, actual: problem ?? "check passes", ok: !problem, ms: Date.now() - start, sandbox };
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -195,11 +232,16 @@ async function main(argv: string[]): Promise<number> {
   if (!only || only === "broken") evals.push(...(await brokenEvals(stepNumber, input, contentRoot)));
   if (!only || only === "participants" || only === "judge") {
     if (!step.skill) throw new Error(`step ${stepNumber} has no skill in its frontmatter: participant evals need one`);
-    const levels: Level[] = only === "judge" ? ["contract"] : ["seed", "contract", "own"];
+    const levels: Level[] = only === "judge" ? ["contract"] : levelsOf(step);
     console.log(`Building ${levels.length} participant(s) with claude -p (logs: ${logs})…`);
     const runs = await Promise.all(levels.map((l) => participant(l, step, steps, input, contentRoot, logs)));
     if (only !== "judge") evals.push(...runs.map((r) => r.result));
     const contract = runs.find((r) => r.result.name === "contract");
+    // Variants run while the judge is asked again.
+    const variants =
+      only === "judge"
+        ? Promise.resolve([])
+        : Promise.all((input.variants ?? []).map((v) => variantEval(v, runs.find((r) => r.result.name === v.level)?.skillDir ?? null, step, input, contentRoot, logs)));
     if (only !== "participants") {
       const start = Date.now();
       if (!contract?.sandbox || !contract.gate) {
@@ -219,6 +261,7 @@ async function main(argv: string[]): Promise<number> {
         });
       }
     }
+    evals.push(...(await variants));
   }
 
   const report = makeReport(stepNumber, contentRoot, cli, startedAt, evals);

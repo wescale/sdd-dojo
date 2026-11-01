@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runGate } from "../gates/run";
+import { applyFreeze, planFreeze } from "../tools/checkpoint";
+import { loadSteps, type Step } from "../tools/content";
 import { applyRescue, planRescue } from "../tools/rescue";
 
 export const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -13,6 +15,22 @@ export const repoDir = resolve(dojoDir, "..");
 
 /** A deliberate break of a passing sandbox: the gate must then fail `expect`. */
 export type Mutation = { name: string; expect: string; apply: (sandbox: string, prefix: string) => void };
+
+/**
+ * A simulated participant's level: the seed prompt alone, plus the band Brief (`contract`), plus
+ * the ⭐⭐ Améliorer text (`improve`), plus the ⭐⭐⭐ text and the step's own rule (`own`).
+ */
+export type Level = "seed" | "contract" | "improve" | "own";
+
+/** The stars each level must earn unless the step narrows them (0 = FAIL). */
+export const DEFAULT_EXPECT: Record<Level, number[]> = { seed: [0], contract: [1, 2], improve: [2], own: [3] };
+
+/**
+ * A run of one level's skill on a mutated copy of the step's base: `mutate` changes the fresh
+ * sandbox (the harness then commits it), the skill runs, and `check` returns what went wrong
+ * since `base` (the commit after `mutate`), or null.
+ */
+export type Variant = { name: string; level: Level; mutate: (sandbox: string) => void; check: (sandbox: string, base: string) => string | null };
 
 /** `evals/steps/NN.ts` exports `evals: StepEvals`. */
 export type StepEvals = {
@@ -22,12 +40,24 @@ export type StepEvals = {
   install?: boolean;
   /** The ticket the skill is run on. */
   ticket: string;
-  /** The own rule added at the third level: neither in the seed prompt nor in the contract. */
+  /** The own rule added at the `own` level: neither in the seed prompt nor in the contract. */
   ownRule: string;
+  /** Narrows a level's expected stars (see `DEFAULT_EXPECT`). */
+  expect?: Partial<Record<Level, number[]>>;
+  variants?: Variant[];
   broken: Mutation[];
 };
 
-export type EvalKind = "participant" | "judge" | "broken";
+export const expectedStars = (input: Pick<StepEvals, "expect">, level: Level) => input.expect?.[level] ?? DEFAULT_EXPECT[level];
+
+/** The levels a step is played at: `improve` only when the step has `## Améliorer` texts. */
+export const levelsOf = (step: Pick<Step, "ameliorer">): Level[] => ["seed", "contract", ...(step.ameliorer ? (["improve"] as const) : []), "own"];
+
+const starText = (n: number) => (n === 0 ? "FAIL" : "⭐".repeat(n));
+/** « FAIL », « ⭐ », « ⭐ or ⭐⭐ ». */
+export const expectedText = (stars: number[]) => stars.map(starText).join(" or ");
+
+export type EvalKind = "participant" | "judge" | "variant" | "broken";
 
 export type EvalResult = {
   kind: EvalKind;
@@ -63,9 +93,10 @@ const git = (cwd: string, ...args: string[]) =>
 
 /**
  * A fresh participant sandbox in the system temp folder, never inside the repo: a template copy,
- * its own git repo, then (for later steps) the rescue of the step before.
+ * its own git repo, then (for later steps) the rescue of the step before, its dependencies, and
+ * for a `freeze` step the plan commit the dojo makes before the brief.
  */
-export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentRoot: string, label: string): string {
+export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentRoot: string, label: string, freeze?: { ticket: string }): string {
   const sandbox = mkdtempSync(join(tmpdir(), `dojo-eval-${label}-`));
   if (insideRepo(sandbox)) throw new Error(`eval sandbox ${sandbox} is inside the repository`);
   cpSync(join(dojoDir, "sandbox-template"), sandbox, { recursive: true, filter: (src) => !src.includes("node_modules") });
@@ -77,12 +108,19 @@ export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentR
     const ci = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: sandbox, encoding: "utf8" });
     if (ci.status !== 0) throw new Error(`npm ci failed in ${sandbox}: ${ci.stderr}`);
   }
+  if (freeze) applyFreeze(planFreeze({ sandbox, ticket: freeze.ticket, prefix: PREFIX }));
   return sandbox;
+}
+
+/** How a step's sandboxes are frozen: `{ ticket }` for a `freeze` step, else nothing. */
+export function freezeOf(step: number, contentRoot: string): { ticket: string } | undefined {
+  const s = loadSteps(contentRoot).find((x) => x.step === step);
+  return s?.freeze && s.ticket ? { ticket: s.ticket } : undefined;
 }
 
 /** The step's reference result: the participant's base with the step itself rescued. */
 export function referenceSandbox(step: number, input: StepEvals, contentRoot: string): string {
-  const sandbox = makeSandbox(input, contentRoot, "reference");
+  const sandbox = makeSandbox(input, contentRoot, "reference", freezeOf(step, contentRoot));
   applyRescue(planRescue({ step, prefix: PREFIX, sandbox, contentRoot }));
   return sandbox;
 }

@@ -10,6 +10,8 @@ export type SetupBand = { bienvenue: string[]; vueEnsemble: string[]; commentCaM
 export type SetupTexts = { bienvenue: string; installation: string; vueEnsemble: string; commentCaMarche: string; band: SetupBand };
 /** The band's short texts of a phase step (`## Bandeau`): the ①–⑤ lines, the goal, the contract. */
 export type PhaseBand = { flow: string[]; goal: string; contract: string[] };
+/** What the next stars need (`## Améliorer`), shown only after a PASS: one entry per line. */
+export type Ameliorer = { two: string[]; three: string[] };
 
 export type Step = {
   step: number;
@@ -23,6 +25,8 @@ export type Step = {
   skill: string | null;
   /** A bonus step is not counted in « étape N/M ». */
   bonus: boolean;
+  /** The dojo commits the plan (`dojo: plan <ticket>`) before showing the brief. */
+  freeze: boolean;
   objectif: string;
   contrat: string[];
   prompt: string;
@@ -32,6 +36,8 @@ export type Step = {
   setup: SetupTexts | null;
   /** The band's short texts of a phase step; null for the setup step (see `setup.band`). */
   band: PhaseBand | null;
+  /** The optional `## Améliorer` texts of a phase step. */
+  ameliorer: Ameliorer | null;
   file: string;
 };
 
@@ -83,6 +89,8 @@ export function parseStep(text: string, file: string): Step {
 
   const kind = data.kind || "phase";
   if (kind !== "phase" && kind !== "setup") problems.push(`frontmatter: kind "${kind}" is neither phase nor setup`);
+  if (data.freeze && data.freeze !== "true" && data.freeze !== "false") problems.push(`frontmatter: freeze "${data.freeze}" is neither true nor false`);
+  if (data.freeze === "true" && !data.ticket) problems.push("frontmatter: freeze needs a ticket");
 
   const body = fm?.body ?? text;
   // Setup texts are laid out by hand: only their blank edge lines are dropped, not the indent.
@@ -99,6 +107,7 @@ export function parseStep(text: string, file: string): Step {
     ticket: data.ticket || null,
     skill: data.skill || null,
     bonus: data.bonus === "true",
+    freeze: data.freeze === "true",
     file,
   };
 
@@ -116,6 +125,7 @@ export function parseStep(text: string, file: string): Step {
       hints: ["", "", ""],
       setup: { bienvenue, installation, vueEnsemble, commentCaMarche, band: { bienvenue: bandWelcome, vueEnsemble: bandPicture, commentCaMarche: bandHow } },
       band: null,
+      ameliorer: null,
     };
   }
 
@@ -142,6 +152,18 @@ export function parseStep(text: string, file: string): Step {
   const contract = brief.filter((l) => /^-\s+\S/.test(l)).map((l) => l.replace(/^-\s+/, "").trim());
   if (brief.length && (!goal || !contract.length)) problems.push("## Bandeau ### Brief needs a goal line and `- ` contract lines");
 
+  const ameliorerText = section(body, "Améliorer");
+  let ameliorer: Ameliorer | null = null;
+  if (ameliorerText !== null) {
+    const parts = subsections(ameliorerText);
+    const [two, three] = ["⭐⭐", "⭐⭐⭐"].map((t) => {
+      const lines = parts.get(t);
+      if (!lines?.length) problems.push(`## Améliorer has no ### ${t}`);
+      return lines ?? [];
+    });
+    ameliorer = { two, three };
+  }
+
   if (problems.length) throw new ContentError(`${file}: ${problems.join("; ")}`);
   return {
     ...head,
@@ -153,6 +175,7 @@ export function parseStep(text: string, file: string): Step {
     hints: hints as Step["hints"],
     setup: null,
     band: { flow, goal, contract },
+    ameliorer,
   };
 }
 

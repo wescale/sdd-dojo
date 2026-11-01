@@ -69,3 +69,51 @@ describe("end of the available steps", () => {
     expect(await run(["screen", "brief"])).toMatchObject({ screen: "end" });
   });
 });
+
+describe("step 2 screens", () => {
+  const step2 = gallery(".", 2);
+  const out2 = (name: string) => step2.find((s) => s.name === name)!.out;
+  const step1 = gallery(".");
+  const out1 = (name: string) => step1.find((s) => s.name === name)!.out;
+  const TWO = "Pour ⭐⭐, rends-le fiable";
+  const THREE = "Pour ⭐⭐⭐, rends-le à toi";
+
+  it("show the ⭐⭐ text after a ⭐ PASS, and ⭐⭐ then ⭐⭐⭐ in ⭐ Améliorer", () => {
+    const result = out2("gate PASS ⭐ (premier sang, ceinture)");
+    expect(result.text).toContain(TWO);
+    expect(result.text).not.toContain(THREE);
+    expect(result.menu!.options.map((o) => o.label)).toContain("⭐ Améliorer pour la 2ᵉ étoile");
+    expect(result.panel.buttons.map((b) => b.label)).toContain("⭐ Améliorer");
+    const improve = out2("améliorer après ⭐").panel.tabs.flow.map((l) => (typeof l === "string" ? l : l.text)).join("\n");
+    expect(improve.indexOf(TWO)).toBeGreaterThan(-1);
+    expect(improve.indexOf(THREE)).toBeGreaterThan(improve.indexOf(TWO));
+    expect(improve).toContain("🔄 Rejouer T1");
+  });
+
+  it("show only the ⭐⭐⭐ text after a ⭐⭐ PASS", () => {
+    const result = out2("gate PASS ⭐⭐").text;
+    expect(result).toContain(THREE);
+    expect(result).not.toContain(TWO);
+    expect(result).not.toContain("ressemble à tout le monde");
+    const improve = out2("améliorer pour la 3ᵉ étoile").text;
+    expect(improve).toContain(THREE);
+    expect(improve).not.toContain(TWO);
+  });
+
+  it("keep step 1's wording, which has no Améliorer section", () => {
+    expect(out1("gate PASS ⭐ (premier sang, ceinture)").text).not.toContain("Pour ⭐⭐");
+    expect(out1("gate PASS ⭐⭐").text).toContain("ressemble à tout le monde");
+    expect(out1("améliorer pour la 3ᵉ étoile").text).toContain("Pour la 3ᵉ étoile : ajoute à ton skill une règle");
+    expect(step1.some((s) => s.name.startsWith("plan figé"))).toBe(false);
+  });
+
+  it("freeze the plan before the brief, then offer 🔄 Rejouer T1 on brief, menu and results", () => {
+    expect(step2[0].name).toBe("plan figé : avant le commit");
+    expect(out2("plan figé : avant le commit").text).toContain('git commit --allow-empty -m "dojo: plan T1"');
+    expect(out2("🔄 rejouer T1 : le plan").text).toContain("notes-perso.txt");
+    for (const name of ["brief", "menu (reprise)", "gate FAIL", "gate PASS ⭐⭐", "menu de l'étape validée"]) {
+      expect(out2(name).panel.buttons, name).toContainEqual({ label: "🔄 Rejouer T1", hotkey: "j", run: { tool: ["replay-plan"] } });
+    }
+    expect(out2("menu de l'étape sauvée").panel.buttons.map((b) => b.label)).not.toContain("🔄 Rejouer T1");
+  });
+});

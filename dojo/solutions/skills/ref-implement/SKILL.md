@@ -34,7 +34,13 @@ For each unticked task:
 When a task cannot be done as written (wrong path, a better approach, a missing step), do the
 right thing and record it as a deviation. Never tick a box whose command did not pass.
 
-## 4. Write notes.md
+## 4. Check that every scenario has a test
+
+List the `### Scenario:` titles of `spec-delta.md`. For each one, find the test in `tests/` that
+exercises its WHEN and asserts its THEN. Write the missing tests, run `npm test`, and record the
+scenarios you had to cover as a deviation.
+
+## 5. Write notes.md
 
 ```
 # <ID> — implementation notes
@@ -47,7 +53,7 @@ right thing and record it as a deviation. Never tick a box whose command did not
 - <anything noticed but out of scope>, or "None."
 ```
 
-## 5. Commit
+## 6. Commit
 
 1. Run `npm test`. It must be green; if not, fix and rerun before going on.
 2. `git add -A && git commit -m "feat(<id>): <slug>"`.

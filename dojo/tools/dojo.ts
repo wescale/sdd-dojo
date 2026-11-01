@@ -16,6 +16,8 @@ import {
   briefScreen,
   currentScreen,
   endScreen,
+  freezePlanOf,
+  freezeScreen,
   gateResultScreen,
   hintScreen,
   howItWorksScreen,
@@ -25,6 +27,8 @@ import {
   prefixScreen,
   progressScreen,
   rescueDoneScreen,
+  replayPlanOf,
+  replayScreen,
   rescuePlanScreen,
   setupPlanScreen,
   setupResultScreen,
@@ -33,6 +37,7 @@ import {
   type ScreenOutput,
 } from "./screens";
 import { writeGallery } from "./gallery";
+import { applyFreeze, applyReplay } from "./checkpoint";
 import { noteOnPanel, panelFile, writePanel, type Panel } from "./panel";
 
 const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -250,7 +255,43 @@ export async function run(argv: string[]): Promise<Output> {
     case "advance": {
       const { p, steps } = journey();
       advance(p, steps, now());
-      return commit(p, p.finished ? endScreen(p, steps, defs) : briefScreen(p, steps));
+      if (p.finished) return commit(p, endScreen(p, steps, defs));
+      // A `freeze` step starts by committing the plan, once the participant agrees.
+      const step = steps.find((s) => s.step === p.current.step)!;
+      if (step.freeze && !p.steps[step.step]?.planCommit) {
+        p.current.screen = "freeze";
+        return commit(p, currentScreen(p, steps, defs, note(p)));
+      }
+      return commit(p, briefScreen(p, steps));
+    }
+    case "freeze-apply": {
+      const { p, steps } = journey();
+      if (p.current.screen !== "freeze") throw new DojoError("rien à figer : le plan de cette étape est déjà commité");
+      const sha = applyFreeze(freezePlanOf(p, steps));
+      p.steps[p.current.step].planCommit = sha;
+      p.current.screen = "brief";
+      const out = briefScreen(p, steps);
+      return commit(p, { ...out, panel: { ...out.panel, note: { text: `📌 Plan commité (${sha.slice(0, 7)}) : à toi de jouer.`, tone: "ok" } } });
+    }
+    case "replay-plan": {
+      const { p, steps } = journey();
+      const r = p.steps[p.current.step];
+      if (!r?.planCommit || r.rescued || p.finished) throw new DojoError("rien à rejouer dans cette étape");
+      const out = replayScreen(p, steps, replayPlanOf(p, steps));
+      p.current.screen = "replay";
+      return commit(p, out);
+    }
+    case "replay-apply": {
+      const { p, steps } = journey();
+      const r = p.steps[p.current.step];
+      if (p.current.screen !== "replay" || !r?.planCommit) throw new DojoError("ouvre d'abord 🔄 Rejouer pour voir ce qui change");
+      const plan = replayPlanOf(p, steps);
+      applyReplay(plan);
+      p.current.screen = "brief";
+      const skill = steps.find((s) => s.step === p.current.step)?.skill;
+      const out = briefScreen(p, steps);
+      const rerun = skill ? ` : session neuve, puis /${p.prefix}-${skill} ${plan.ticket}` : "";
+      return commit(p, { ...out, panel: { ...out.panel, note: { text: `🔄 ${plan.ticket} est revenu au plan${rerun}`, tone: "ok" } } });
     }
     case "rescue-plan": {
       const { p, steps } = journey();
@@ -290,11 +331,13 @@ export async function run(argv: string[]): Promise<Output> {
     }
     case "screens": {
       const contentRoot = arg(rest, "--content") ?? "fixtures/demo";
-      const file = writeGallery(contentRoot);
+      const step = arg(rest, "--step");
+      if (step !== undefined && !/^\d+$/.test(step)) throw new DojoError("--step needs a step number");
+      const file = writeGallery(contentRoot, step === undefined ? undefined : Number(step));
       return { written: relative(dojoDir, file) };
     }
     default:
-      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, panel, reset, screen, setup-plan, setup-apply, setup-check, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, rescue-plan, rescue-apply, rescue-note, screens`);
+      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, panel, reset, screen, setup-plan, setup-apply, setup-check, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, freeze-apply, replay-plan, replay-apply, rescue-plan, rescue-apply, rescue-note, screens`);
   }
 }
 
@@ -329,7 +372,7 @@ function resetPlan(): { paths: string[]; remove: string[]; refused: string[] } {
 /** The menu of the current screen, without repeating its text: what the conductor shows after a question. */
 function menuOf(p: Progress, steps: Step[]): ScreenOutput {
   const out = currentScreen(p, steps, loadAchievements(), note(p));
-  return { screen: out.screen, text: "", menu: out.menu ?? stepMenu(p), panel: out.panel };
+  return { screen: out.screen, text: "", menu: out.menu ?? stepMenu(p, steps), panel: out.panel };
 }
 
 /** The last line of a screen in text form: the menu as one line of JSON. */

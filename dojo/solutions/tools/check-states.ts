@@ -11,12 +11,12 @@ import {
   parseFrontmatter,
   parseReview,
   parseSpecDelta,
-  parseTasks,
   scenarioVerdict,
   unmergedScenarios,
 } from "../../gates/lib/parsers";
 import { walk } from "../../gates/lib/files";
 import { planFindings, planOk } from "../../gates/lib/plan";
+import { acceptanceSuite, implementOk, npmTest, planCommit, workFindings, type WorkFindings } from "../../gates/lib/implement";
 
 export type Check = { id: string; ok: boolean; msg: string };
 
@@ -245,37 +245,18 @@ export function applyState(state: string, sandbox: string): void {
 }
 
 function suite(sandbox: string, name: "t1" | "t3"): Check {
-  const args = ["vitest", "run", "--config", "gates/acceptance/vitest.config.ts", "--reporter=json", name];
-  const result = spawn("npx", args, dojoDir, { SANDBOX_PATH: sandbox });
-  const start = result.stdout.indexOf("{");
-  let report: { numTotalTests?: number; numFailedTests?: number } | undefined;
-  try {
-    report = start >= 0 ? JSON.parse(result.stdout.slice(start)) : undefined;
-  } catch {
-    report = undefined;
-  }
-  const ok = result.status === 0 && (report?.numTotalTests ?? 0) > 0;
-  const msg = report
-    ? `${(report.numTotalTests ?? 0) - (report.numFailedTests ?? 0)}/${report.numTotalTests} passed`
-    : `did not run: ${result.stderr.trim().split("\n").slice(-1)[0]}`;
-  return { id: `${name}-suite`, ok, msg };
+  const r = acceptanceSuite(sandbox, name);
+  const msg = r.ran
+    ? `${r.total - r.failed.length}/${r.total} passed${r.failed.length ? `; failing: ${r.failed.join(" | ")}` : ""}`
+    : `did not run: ${r.error}`;
+  return { id: `${name}-suite`, ok: r.passed, msg };
 }
 
-/** Why a green `npm test` does not count: skipped or todo tests, or a `test` script that changed. */
-export function npmTestProblem(summary: string, testScript: string | undefined, templateScript: string | undefined): string | null {
-  if (/\b(?:skipped|todo)\b/i.test(summary)) return "some tests are skipped or todo";
-  if (testScript !== templateScript) return `the test script is "${testScript}", the template's is "${templateScript}"`;
-  return null;
-}
+export { npmTestProblem } from "../../gates/lib/implement";
 
-const testScript = (dir: string): string | undefined =>
-  existsSync(join(dir, "package.json")) ? JSON.parse(read(join(dir, "package.json"))).scripts?.test : undefined;
-
-function npmTest(sandbox: string): Check {
-  const result = spawn("npm", ["test"], sandbox);
-  const summary = /Tests\s+(.+)/.exec(result.stdout)?.[1]?.trim() ?? result.stderr.trim().split("\n").slice(-1)[0] ?? "";
-  const problem = result.status === 0 ? npmTestProblem(summary, testScript(sandbox), testScript(template)) : null;
-  return { id: "npm-test", ok: result.status === 0 && !problem, msg: problem ? `${summary}: ${problem}` : summary };
+function npmTestCheck(sandbox: string): Check {
+  const r = npmTest(sandbox, template);
+  return { id: "npm-test", ok: r.passed && !r.problem, msg: r.problem ? `${r.summary}: ${r.problem}` : r.summary };
 }
 
 const dirsMatching = (dir: string, re: RegExp) =>
@@ -351,13 +332,16 @@ export function checkPlan(sandbox: string, folder: string, prefix: string, opts:
   return checks;
 }
 
-function checkImplemented(folder: string, prefix: string): Check[] {
-  const tasks = existsSync(join(folder, "tasks.md")) ? parseTasks(read(join(folder, "tasks.md"))) : [];
-  const unticked = tasks.filter((t) => !t.checked).map((t) => `line ${t.line}`);
+/** The implement findings of a change folder, against the commit its implementation started from. */
+const workOf = (sandbox: string, folder: string, ticket: string): WorkFindings =>
+  workFindings(sandbox, folder, planCommit(sandbox, ticket) ?? "HEAD");
+
+function checkImplemented(f: WorkFindings, folder: string, prefix: string): Check[] {
+  const unticked = f.tasks.unticked.map((t) => `line ${t.line}`);
   const notes = join(folder, "notes.md");
   const hasDeviations = existsSync(notes) && /^##\s+Deviations\b/im.test(read(notes));
   return [
-    { id: `${prefix}:ticked`, ok: tasks.length > 0 && !unticked.length, msg: unticked.length ? `unticked at ${unticked.join(", ")}` : `${tasks.length} task(s) ticked` },
+    { id: `${prefix}:ticked`, ok: implementOk.ticked(f), msg: unticked.length ? `unticked at ${unticked.join(", ")}` : `${f.tasks.count} task(s) ticked` },
     { id: `${prefix}:notes`, ok: hasDeviations, msg: hasDeviations ? "notes.md with ## Deviations" : "notes.md missing or without ## Deviations" },
   ];
 }
@@ -503,13 +487,6 @@ export function outOfScope(step: number, changed: string[], t1Domain: string | n
 
 const PLAN_OR_ARCHIVE_STEPS = [1, 4, 5];
 
-function testFilesChanged(sandbox: string): boolean {
-  return walk(join(sandbox, "tests")).some((path) => {
-    const original = join(template, relative(sandbox, path));
-    return !existsSync(original) || read(original) !== read(path);
-  });
-}
-
 /** The step contract (design §8.2, file-level part) on an installed sandbox. */
 export function checkStep(step: number, sandbox: string, previousState?: string): Check[] {
   const checks: Check[] = [];
@@ -522,13 +499,19 @@ export function checkStep(step: number, sandbox: string, previousState?: string)
     if (!t1) return checks;
     checks.push(...checkPlan(sandbox, t1, "t1", { requireNoOpen: true, base: template }));
     if (step >= 2) {
-      checks.push(...checkImplemented(t1, "t1"));
-      checks.push({ id: "tests-changed", ok: testFilesChanged(sandbox), msg: "test files differ from the template" });
+      // The checker's sandbox is a git repo whose root commit is the template (see main).
+      const f = workOf(sandbox, t1, "t1");
+      checks.push(...checkImplemented(f, t1, "t1"));
+      checks.push({
+        id: "tests-changed",
+        ok: implementOk.testsChanged(f),
+        msg: f.testsChanged.length ? `${f.testsChanged.length} test file(s) differ from the template` : "test files are the template's",
+      });
     }
     if (step >= 3) checks.push(...checkReview(sandbox, t1, "t1", { archived: false }));
   } else {
     checks.push(...checkArchived(sandbox, "t1"));
-    if (t1Archived) checks.push(...checkImplemented(t1Archived, "t1-archived"), ...checkReview(sandbox, t1Archived, "t1-archived", { archived: true }));
+    if (t1Archived) checks.push(...checkImplemented(workOf(sandbox, t1Archived, "t1"), t1Archived, "t1-archived"), ...checkReview(sandbox, t1Archived, "t1-archived", { archived: true }));
   }
 
   // Plan and archive steps touch only their own part of `.sdd/`.
@@ -558,7 +541,7 @@ export function checkStep(step: number, sandbox: string, previousState?: string)
     if (t3) {
       checks.push(
         ...checkPlan(sandbox, t3, "t3", { requireNoOpen: true, base: previous ?? sandbox }),
-        ...checkImplemented(t3, "t3"),
+        ...checkImplemented(workOf(sandbox, t3, "t3"), t3, "t3"),
         ...checkReview(sandbox, t3, "t3", { archived: true }),
       );
       const cited = ["proposal.md", "spec-delta.md"].flatMap((n) =>
@@ -573,7 +556,7 @@ export function checkStep(step: number, sandbox: string, previousState?: string)
     }
   }
 
-  if ([2, 3, 6].includes(step)) checks.push(npmTest(sandbox));
+  if ([2, 3, 6].includes(step)) checks.push(npmTestCheck(sandbox));
   if (step >= 2) checks.push(suite(sandbox, "t1"));
   if (step === 6) checks.push(suite(sandbox, "t3"));
   return checks;
@@ -629,6 +612,11 @@ function main(argv: string[]): number {
     if (copy.status !== 0) throw new Error(`template copy failed: ${copy.stderr}`);
     const ci = spawn("npm", ["ci", "--no-audit", "--no-fund"], sandbox);
     if (ci.status !== 0) throw new Error(`npm ci failed: ${ci.stderr}`);
+    // The template is the root commit: the implement findings diff against it.
+    for (const args of [["init", "-q"], ["add", "-A"], ["-c", "user.name=check", "-c", "user.email=check@dojo.local", "commit", "-q", "-m", "template"]]) {
+      const r = spawn("git", args, sandbox);
+      if (r.status !== 0) throw new Error(`git ${args[0]} failed: ${r.stderr}`);
+    }
     for (const step of steps) {
       const state = override ? resolve(override) : join(solutionsDir, `states/step-${step}`);
       if (!existsSync(state)) {

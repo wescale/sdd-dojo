@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSteps } from "../tools/content";
-import { brokenEvals, dojoDir, exitCode, insideRepo, loadStepEvals, makeReport, makeSandbox, table, type EvalResult } from "./lib";
+import { brokenEvals, DEFAULT_EXPECT, dojoDir, expectedStars, expectedText, exitCode, insideRepo, levelsOf, loadStepEvals, makeReport, makeSandbox, table, type EvalResult } from "./lib";
 import { buildPrompt } from "./run";
 
 const result = (ok: boolean, extra: Partial<EvalResult> = {}): EvalResult => ({ kind: "broken", name: "x", expected: "FAIL a", actual: ok ? "FAIL a" : "PASS", ok, ms: 1200, ...extra });
@@ -53,8 +53,8 @@ describe("demo evals", () => {
     expect(seed).not.toContain("Mes ajouts");
     expect(seed).not.toContain("Risques");
     const contract = buildPrompt(step, "contract", input);
-    expect(contract).toContain("Mes ajouts :\n- .claude/skills/ev-note/SKILL.md a un frontmatter");
-    expect(contract).toContain("- une section ## Risques liste au moins 2 risques");
+    expect(contract).toContain("Mes ajouts :\nObjectif : `ev-note` résume un ticket dans une note sur disque.\n- `SKILL.md` : frontmatter avec `name` et `description`");
+    expect(contract).toContain("- une section `## Risques` liste au moins 2 risques");
     expect(contract).not.toContain("Questions ouvertes");
     expect(buildPrompt(step, "own", input)).toContain("Questions ouvertes");
     expect(seed).toContain("Write the skill folder to skill-draft/ev-note/");
@@ -77,7 +77,58 @@ describe("step 1 evals", () => {
     for (const word of ["Needs your call", "OPEN", "DECIDED", "Domain", "WHEN", "THEN", "Scenario", "commande", "backtick", "chemin", "blind", "angle"]) {
       expect(seed.split("You are running without")[0]).not.toContain(word);
     }
-    expect(buildPrompt(step, "contract", input)).toContain("- proposal.md a une section ## Needs your call");
+    expect(buildPrompt(step, "contract", input)).toContain("- `proposal.md` : `## Needs your call`, points `[OPEN]` ou `[DECIDED]`");
     expect(buildPrompt(step, "own", input)).toContain("l'alternative écartée");
+    expect(levelsOf(step)).toEqual(["seed", "contract", "own"]);
+  });
+});
+
+describe("levels and expectations", () => {
+  it("default to FAIL, ⭐ or ⭐⭐, ⭐⭐ and ⭐⭐⭐, narrowed per step", () => {
+    expect(DEFAULT_EXPECT).toEqual({ seed: [0], contract: [1, 2], improve: [2], own: [3] });
+    expect(expectedStars({}, "contract")).toEqual([1, 2]);
+    expect(expectedStars({ expect: { contract: [1] } }, "contract")).toEqual([1]);
+    expect(expectedStars({ expect: { contract: [1] } }, "own")).toEqual([3]);
+    expect(expectedText([0])).toBe("FAIL");
+    expect(expectedText([1, 2])).toBe("⭐ or ⭐⭐");
+  });
+});
+
+describe("step 2 prompts", () => {
+  const step = loadSteps(".").find((s) => s.step === 2)!;
+  const input = { ownRule: "Chaque fichier de src/ modifié a au moins 90 % de lignes couvertes." };
+  const before = (text: string) => text.split("You are running without")[0];
+  const TWO = "Pour ⭐⭐, rends-le fiable";
+  const THREE = "Pour ⭐⭐⭐, rends-le à toi";
+
+  it("play step 2 at four levels", () => {
+    expect(levelsOf(step)).toEqual(["seed", "contract", "improve", "own"]);
+  });
+
+  it("seed: plan and tasks only, nothing of the contract or the stars", () => {
+    const seed = before(buildPrompt(step, "seed", input));
+    expect(seed).toContain('un skill nommé "ev-implement"');
+    for (const word of ["coch", "[x]", "tests/", "npm test", "acceptation", "commit", "git status", "OPEN", "scénario", "notes.md", "Deviations"]) {
+      expect(seed, word).not.toContain(word);
+    }
+  });
+
+  it("contract: the band Brief verbatim, without the Améliorer texts", () => {
+    const contract = before(buildPrompt(step, "contract", input));
+    expect(contract).toContain("Mes ajouts :\nObjectif : `ev-implement` réalise le plan de T1 et le commite.\n- `SKILL.md` : `name: ev-implement` et une `description`");
+    expect(contract).toContain("- au moins un commit après le plan, et `git status` propre");
+    expect(contract).not.toContain("[OPEN]");
+    expect(contract).not.toContain(TWO);
+  });
+
+  it("improve adds the ⭐⭐ text; own adds the ⭐⭐⭐ text and the own rule", () => {
+    const improve = before(buildPrompt(step, "improve", input));
+    expect(improve).toContain(TWO);
+    expect(improve).toContain("`[OPEN]`, et il liste les questions à trancher ;");
+    expect(improve).not.toContain(THREE);
+    const own = before(buildPrompt(step, "own", input));
+    expect(own.indexOf(TWO)).toBeGreaterThan(own.indexOf("git status"));
+    expect(own.indexOf(THREE)).toBeGreaterThan(own.indexOf(TWO));
+    expect(own.trimEnd().endsWith(`- ${input.ownRule}`)).toBe(true);
   });
 });

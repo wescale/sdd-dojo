@@ -31,6 +31,9 @@ describe("buttonOf", () => {
     ["back", { tool: ["screen", "current"] }],
     ["brief", { tool: ["screen", "brief"] }],
     ["compare", { conductor: "compare" }],
+    ["freeze-apply", { tool: ["freeze-apply"] }],
+    ["replay-plan", { tool: ["replay-plan"] }],
+    ["replay-apply", { tool: ["replay-apply"] }],
   ];
 
   it.each(cases)("%s", (action, run) => {
@@ -156,8 +159,8 @@ describe("the band's test fixtures", () => {
   });
 });
 
-describe("every panel of steps 0 and 1", () => {
-  const all = [...shots, ...gallery("fixtures/demo")];
+describe("every panel of steps 0, 1 and 2", () => {
+  const all = [...shots, ...gallery(".", 2), ...gallery("fixtures/demo")];
   const tabs: Tab[] = ["flow", "brief", "progress"];
 
   it.each(all.map((s) => [s.name, s.out.panel] as const))("%s: lines of at most 72 columns on every tab", (_, p) => {

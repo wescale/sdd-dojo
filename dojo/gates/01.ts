@@ -1,9 +1,9 @@
 // Gate 01, plan (design D6, §8.2): the `<p>-plan` skill and the T1 change folder it wrote. The
 // plan checks are the reference checker's, from `lib/plan.ts`, worded in French.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { parseFrontmatter } from "./lib/parsers";
 import { planFindings, planOk } from "./lib/plan";
+import { skillCheck } from "./lib/skill";
 import type { Check, GateContext } from "./lib/types";
 
 const TICKET = "T1";
@@ -13,21 +13,8 @@ const folders = (dir: string, re: RegExp) =>
   existsSync(dir) ? readdirSync(dir).filter((n) => re.test(n) && statSync(join(dir, n)).isDirectory()) : [];
 const cut = (text: string, n = 60) => (text.length > n ? `${text.slice(0, n)}…` : text);
 
-function skillCheck(sandbox: string, prefix: string): Check {
-  const skill = `.claude/skills/${prefix}-plan/SKILL.md`;
-  const fm = existsSync(join(sandbox, skill)) ? parseFrontmatter(readFileSync(join(sandbox, skill), "utf8"))?.data : undefined;
-  const problem = !fm
-    ? `${skill} est introuvable ou n'a pas de frontmatter`
-    : fm.name !== `${prefix}-plan`
-      ? `le frontmatter dit name: ${fm.name || "(vide)"}, attendu ${prefix}-plan`
-      : !fm.description
-        ? "le frontmatter n'a pas de description"
-        : null;
-  return { id: "skill", ok: !problem, msg: problem ?? `${skill} : name et description` };
-}
-
 export function gate({ sandbox, prefix }: GateContext): Check[] {
-  const checks: Check[] = [skillCheck(sandbox, prefix)];
+  const checks: Check[] = [skillCheck(sandbox, prefix, "plan")];
   const add = (id: string, ok: boolean, msg: string) => checks.push({ id, ok, msg });
 
   const changes = join(sandbox, ".sdd/changes");

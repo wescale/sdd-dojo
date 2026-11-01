@@ -100,6 +100,7 @@ const SHORT: Record<string, string> = {
   "📋 Mon parcours détaillé": "📋 Progression",
   "🚀 Étape suivante": "➡️ Étape suivante",
   "⭐ Améliorer pour la 3ᵉ étoile": "⭐ Améliorer",
+  "⭐ Améliorer pour la 2ᵉ étoile": "⭐ Améliorer",
   "🔍 Compare ma version et la référence": "🔍 Comparer",
   "📜 Revoir la consigne": "📜 Consigne",
 };
@@ -123,6 +124,9 @@ const HOTKEY: Record<string, string> = {
   back: "r",
   brief: "b",
   compare: "d",
+  "freeze-apply": "o",
+  "replay-plan": "j",
+  "replay-apply": "o",
 };
 
 /** The tool's argv for an action: what the button runs, without the model. */
@@ -146,6 +150,9 @@ export function argvOf(action: Action): string[] | null {
     case "rescue-apply":
     case "progress":
     case "advance":
+    case "freeze-apply":
+    case "replay-plan":
+    case "replay-apply":
       return [name];
     default:
       return null;
@@ -308,6 +315,11 @@ export function briefPanel(base: Base & { p: Progress }): Panel {
   const step = stepOf(steps, p.current.step);
   const flow = lines([...(step.band?.flow ?? []).map((l) => fill(l, p.prefix, step)), "", QUESTION]);
   return make(base, flow, { prompt: promptOf(p, steps) });
+}
+
+/** The freeze confirmation: no prompt yet, the brief comes once the plan is committed. */
+export function freezePanel(base: Base & { p: Progress }, body: string[]): Panel {
+  return make(base, lines(body));
 }
 
 /** Any other screen of a phase step: its own Déroulement, the prompt still at hand. */

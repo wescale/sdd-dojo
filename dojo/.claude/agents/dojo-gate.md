@@ -48,7 +48,8 @@ Read:
    `<prefix>-<skill>`), and its `## Prompt` (the seed prompt) and `## Contrat` sections;
 3. the participant's skill: `<sandboxPath>/.claude/skills/<prefix>-<skill>/` (every file), and
    any `<sandboxPath>/.claude/agents/<prefix>-*.md` it dispatches;
-4. the artifacts the checks name, in the sandbox.
+4. the artifacts the checks name, in the sandbox, and, when the rubric asks for the code, the
+   commits with `git -C <sandboxPath> log …` and `git -C <sandboxPath> show …` (read only).
 
 Then decide:
 

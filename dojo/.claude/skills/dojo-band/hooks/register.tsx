@@ -63,6 +63,8 @@ const BUSY_LABEL: Record<string, string> = {
   'setup-apply': "⏳ J'installe ton sandbox… (≈ 1 min)",
   'setup-check': '⏳ Je revérifie ton installation…',
   'rescue-apply': "⏳ J'installe la référence…",
+  'freeze-apply': '⏳ Je commite ton plan…',
+  'replay-apply': '⏳ Je remets le sandbox au commit du plan…',
 }
 
 /** Runs the dojo tool without the model, then redraws. */

@@ -1,0 +1,50 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Simulated participants at three levels
+For a step, the harness SHALL build a skill headlessly with Opus from the brief's seed prompt at
+each of the step's levels, run it on the step's ticket in a fresh sandbox, and gate the result.
+The default levels are seed only (FAIL), seed plus the band Brief pasted verbatim (`contract`,
+⭐ or ⭐⭐), and seed plus Brief plus one own rule (`own`, ⭐⭐⭐). A step MAY add an `improve`
+level and narrow each level's expected stars.
+
+#### Scenario: Seed-only factory passes
+- **WHEN** the seed-only level passes the gate
+- **THEN** the report marks it as a failed expectation (the seed gives too much away) and the harness exits 1
+
+#### Scenario: Pasted Brief earns two stars on step 2
+- **WHEN** step 2 expects exactly ⭐ at the contract level and the contract-level skill scores ⭐⭐
+- **THEN** the report marks the contract level as failed and the harness exits 1
+
+#### Scenario: Improve level
+- **WHEN** a step declares an `improve` addition
+- **THEN** the harness builds a fourth participant from seed, Brief and that addition, and checks it against the step's expected stars for `improve`
+
+### Requirement: Step-agnostic
+Adding evals for a step SHALL only require a per-step input file (base state, ticket, level
+additions, expected stars, mutations, optional extra checks). The harness itself SHALL not
+change.
+
+#### Scenario: Demo step
+- **WHEN** the harness runs on the demo fixture step
+- **THEN** all three eval kinds run from the demo's input file alone
+
+## ADDED Requirements
+
+### Requirement: Level texts from the step file
+The contract level SHALL paste the step's band Brief (goal line and contract lines) verbatim, as
+a participant copies it. The `improve` and `own` levels SHALL paste the step's Améliorer texts
+verbatim when the step has them, so the evals test what the participant reads.
+
+#### Scenario: Step 2 own level
+- **WHEN** the own level is built for step 2
+- **THEN** its prompt holds the seed, the band Brief, the ⭐⭐ and ⭐⭐⭐ Améliorer texts and the step's own coding rule
+
+### Requirement: Behaviour check on a variant sandbox
+A step's input MAY declare a run of one level's skill on a mutated copy of its base, with a
+check on the result. The harness SHALL report it as its own eval.
+
+#### Scenario: Stop on an open item
+- **WHEN** the step 2 improve-level skill runs on a plan where one item is `[OPEN]`
+- **THEN** the eval passes only if `src/` and `tests/` are unchanged and no box is ticked

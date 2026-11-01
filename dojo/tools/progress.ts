@@ -11,7 +11,7 @@ export const stateDir = () => process.env.DOJO_STATE_DIR ?? join(dojoDir, ".dojo
 export const progressFile = () => join(stateDir(), "progress.json");
 
 /** `setup`, `big-picture` and `how-it-works` are step 0's screens (design D3). */
-export type Screen = "brief" | "menu" | "gate-result" | "rescue-done" | "end" | "setup" | "big-picture" | "how-it-works";
+export type Screen = "brief" | "menu" | "gate-result" | "rescue-done" | "end" | "setup" | "big-picture" | "how-it-works" | "freeze" | "replay";
 
 export type StepRecord = {
   status: "open" | "passed";
@@ -25,6 +25,8 @@ export type StepRecord = {
   touch: string | null;
   /** When the step became current (absent in journeys written before the band). */
   openedAt?: string;
+  /** The `dojo: plan <ticket>` commit of a `freeze` step, once the participant confirmed it. */
+  planCommit?: string;
 };
 
 export type Judge = { quality: boolean; touch: string | null; good: string[]; missing: string[]; tip: string };

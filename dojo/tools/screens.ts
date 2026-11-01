@@ -5,11 +5,13 @@ import { fileURLToPath } from "node:url";
 import { fill, position, type Step } from "./content";
 import type { Progress } from "./progress";
 import type { RescuePlan } from "./rescue";
+import { planFreeze, planReplay, type FreezePlan, type ReplayPlan } from "./checkpoint";
 import { BELT_NAMES, beltOf, totalStars, type Achievement } from "./scoring";
 import { planSetup, type SetupPlan } from "./setup";
 import {
   bigPicturePanel,
   briefPanel,
+  freezePanel,
   howItWorksPanel,
   prefixPanel,
   setupPlanPanel,
@@ -36,7 +38,10 @@ export type Action =
   | "pause"
   | "back"
   | "brief"
-  | "compare";
+  | "compare"
+  | "freeze-apply"
+  | "replay-plan"
+  | "replay-apply";
 export type Option = { key: string; label: string; description: string; action: Action };
 export type Menu = { question: string; options: Option[] };
 export type ScreenOutput = { screen: string; text: string; menu: Menu | null; panel: Panel };
@@ -85,6 +90,9 @@ const DESCRIPTIONS: Record<string, string> = {
   back: "Revenir où tu en étais",
   brief: "Réafficher la consigne de l'étape",
   compare: "Le tuteur t'explique ce que la référence fait autrement",
+  "freeze-apply": "Je commite ton plan : c'est le point de départ de l'étape",
+  "replay-plan": "Je te montre d'abord ce que je remets au commit du plan",
+  "replay-apply": "Code, tests et cases reviennent au plan ; ton skill reste",
 };
 
 /** Exported for the conductor's context and the tests. A third item overrides the description. */
@@ -114,8 +122,15 @@ function paragraph(lead: string, text: string): string {
     .join("\n");
 }
 
+/** 🔄 Rejouer, once the step's plan is frozen and while the step is the participant's own work. */
+function replayOption(p: Progress, steps: Step[]): [string, Action][] {
+  const r = p.steps[p.current.step];
+  const ticket = steps.find((s) => s.step === p.current.step)?.ticket;
+  return r?.planCommit && ticket && !r.rescued && !p.finished ? [[`🔄 Rejouer ${ticket}`, "replay-plan"]] : [];
+}
+
 /** The step menu: gate, hint and rescue (progress is a tab of the band), adapted once the step is passed or rescued. */
-export function stepMenu(p: Progress): Menu {
+export function stepMenu(p: Progress, steps: Step[]): Menu {
   const r = p.steps[p.current.step];
   if (r?.rescued) return menu("Que veux-tu faire ?", [["🚀 Étape suivante", "advance"], ["☕ Pause", "pause"]]);
   if (r?.status === "passed")
@@ -123,11 +138,13 @@ export function stepMenu(p: Progress): Menu {
       ["✅ J'ai amélioré mon skill, revalide", "gate"],
       ["🚀 Étape suivante", "advance"],
       ["🤔 Un indice", "hint"],
+      ...replayOption(p, steps),
     ]);
   return menu("Que veux-tu faire ?", [
     ["✅ J'ai terminé, valide mon étape", "gate"],
     ["🤔 Je suis bloqué, un indice", "hint"],
     ["🛟 Sauve-moi (solution de référence, ⭐ fixe)", "rescue-plan"],
+    ...replayOption(p, steps),
   ]);
 }
 
@@ -151,7 +168,7 @@ export function briefScreen(p: Progress, steps: Step[]): ScreenOutput {
     " 👉 À faire",
     ...todo,
   ].join("\n");
-  const m = stepMenu(p);
+  const m = stepMenu(p, steps);
   return { screen: "brief", text, menu: m, panel: briefPanel({ p, steps, menu: m }) };
 }
 
@@ -162,7 +179,7 @@ export function menuScreen(p: Progress, steps: Step[], lead?: string): ScreenOut
     ` ${step.belt} ÉTAPE ${position(steps, step)} — ${step.title.toUpperCase()}`,
     lead ?? " Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.",
   ].join("\n");
-  const m = stepMenu(p);
+  const m = stepMenu(p, steps);
   return { screen: "menu", text, menu: m, panel: lead ? stepPanel({ p, steps, menu: m }, body(lead)) : briefPanel({ p, steps, menu: m }) };
 }
 
@@ -170,12 +187,39 @@ export function hintScreen(p: Progress, steps: Step[], level: number, hint: stri
   const step = stepOf(steps, p.current.step);
   const again = p.steps[step.step].hints > 3 ? "  (c'est le dernier indice : tu l'as déjà vu)" : "";
   const text = [` 🤔 Indice ${level}/3${again}`, "", paragraph("    ", stripTicks(fill(hint, p.prefix, step)))].join("\n");
-  const m = stepMenu(p);
+  const m = stepMenu(p, steps);
   const flow = [`🤔 Indice ${level}/3${again}`, "", ...reflow(fill(hint, p.prefix, step))];
   return { screen: "menu", text, menu: m, panel: stepPanel({ p, steps, menu: m }, flow) };
 }
 
+/** The `## Améliorer` texts from the star after `best` on, each a paragraph of its own. */
+function ameliorerFrom(step: Step, best: number, prefix: string): string[][] {
+  if (!step.ameliorer) return [];
+  const texts = [...(best < 2 ? [step.ameliorer.two] : []), ...(best < 3 ? [step.ameliorer.three] : [])];
+  return texts.map((t) => t.map((l) => fill(l, prefix, step)));
+}
+
 export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
+  const step = stepOf(steps, p.current.step);
+  if (step.ameliorer) {
+    const texts = ameliorerFrom(step, p.steps[step.step]?.stars ?? 0, p.prefix);
+    const how =
+      step.freeze && step.ticket
+        ? [` Fais améliorer ton skill par skill-creator, puis 🔄 Rejouer ${step.ticket} :`, " ton skill reste. Relance-le dans une session neuve et revalide."]
+        : [" Fais améliorer ton skill par skill-creator, relance-le dans une", " session neuve, relis le résultat et revalide."];
+    return menuScreen(
+      p,
+      steps,
+      [
+        " ⭐ Pour aller plus loin",
+        "",
+        ...texts.flatMap((t, i) => [...(i ? [""] : []), ...t.map((l) => ` ${l}`)]),
+        "",
+        ...how,
+        " Ton meilleur résultat est gardé : tu ne peux rien perdre.",
+      ].join("\n"),
+    );
+  }
   return menuScreen(
     p,
     steps,
@@ -187,6 +231,12 @@ export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
       "    Ton meilleur résultat est gardé : tu ne peux rien perdre.",
     ].join("\n"),
   );
+}
+
+/** ⭐ Améliorer: for the 2nd star when the step's `## Améliorer` asks for it, else for the 3rd. */
+function improveOption(step: Step, best: number): [string, Action] | [string, Action, string] {
+  if (step.ameliorer && best < 2) return ["⭐ Améliorer pour la 2ᵉ étoile", "improve", "Ce que demandent ⭐⭐ puis ⭐⭐⭐. Ton meilleur résultat est gardé"];
+  return ["⭐ Améliorer pour la 3ᵉ étoile", "improve"];
 }
 
 const achievementLines = (ids: string[], defs: Achievement[]) =>
@@ -216,10 +266,13 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
     lines.push(`  💡 ${g.tip}`, "");
   }
 
+  const step = stepOf(steps, g.step);
   if (g.verdict === "PASS") {
     lines.push(`  ${stars(g.best)}${g.newBelt ? `   ${g.newBelt} CEINTURE ${BELT_NAMES[g.newBelt] ?? ""}` : ""}`);
     if (g.stars < g.best) lines.push(`  Cette fois : ${stars(g.stars)}. Ton meilleur résultat est gardé.`);
-    if (g.best === 2 && !g.judgeDropped)
+    // A step with `## Améliorer` says what the next star needs (below the achievements); the
+    // others keep the generic nudge.
+    if (!step.ameliorer && g.best === 2 && !g.judgeDropped)
       lines.push(
         "  Ton skill fait le job, mais il ressemble à tout le monde.",
         "  Qu'est-ce que TOI tu veux de plus ? Ta façon de travailler, tes exigences.",
@@ -228,6 +281,8 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
     lines.push(g.best > 0 ? `  ✗ Pas cette fois. Ton meilleur résultat reste ${stars(g.best)}.` : "  ✗ Pas encore : corrige ton skill, relance-le, puis revalide.");
   }
   lines.push(...achievementLines(g.newAchievements, defs));
+  const better = g.verdict === "PASS" ? ameliorerFrom(step, g.best, p.prefix)[0] : undefined;
+  if (better) lines.push("", ...better.map((l) => `  ${l}`));
 
   const next = nextStep(steps, g.step);
   const r = p.steps[g.step];
@@ -235,14 +290,16 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
     g.verdict === "PASS" || r.status === "passed"
       ? menu(next ? `Prêt pour l'étape suivante — ${next.title} ?` : "Et maintenant ?", [
           ["🚀 Étape suivante", "advance"],
-          ...(r.stars < 3 ? ([["⭐ Améliorer pour la 3ᵉ étoile", "improve"]] as [string, Action][]) : []),
+          ...(r.stars < 3 ? [improveOption(step, r.stars)] : []),
           ...(g.verdict === "FAIL" ? ([["🔁 J'ai corrigé, revalide", "gate"]] as [string, Action][]) : []),
+          ...replayOption(p, steps),
           ["☕ Pause", "pause"],
         ])
       : menu("Que veux-tu faire ?", [
           ["🔁 J'ai corrigé, revalide", "gate"],
           ["🤔 Un indice", "hint"],
           ["🛟 Sauve-moi (solution de référence, ⭐ fixe)", "rescue-plan"],
+          ...replayOption(p, steps),
         ]);
   // After a FAIL the brief is far up the conversation: show it again above the result.
   const panel = stepPanel({ p, steps, menu: result }, body(lines));
@@ -360,6 +417,77 @@ export function rescueDoneScreen(p: Progress, steps: Step[], defs: Achievement[]
   ];
   const m = menu("Et maintenant ?", options);
   return { screen: "rescue-done", text: lines.join("\n"), menu: m, panel: stepPanel({ p, steps, menu: m }, body(lines)) };
+}
+
+// -------------------------------------------------------------------------------------------
+// Freeze and replay (D4 of add-step-2-implement)
+
+const sandboxOf = (p: Progress) => resolve(dojoDir, p.sandboxPath);
+
+/** Before a `freeze` step's brief: the commit of the plan, shown before it runs. */
+export function freezeScreen(p: Progress, steps: Step[], plan: FreezePlan): ScreenOutput {
+  const step = stepOf(steps, p.current.step);
+  const what = plan.changes.length
+    ? [` Ce commit contiendra :`, ...capped(plan.changes.map((c) => c.slice(3))).map((f) => `   ${f}`)]
+    : [" Tout est déjà commité : le commit sera vide, il marque juste le départ."];
+  const text = [
+    ` 📌 Étape ${position(steps, step)} : d'abord, je fige ton plan ${plan.ticket}`,
+    `    Je commite ton sandbox tel qu'il est, plan compris. Ce commit est`,
+    `    le départ de ${plan.ticket} : le gate compte les commits faits après, et`,
+    `    🔄 Rejouer ${plan.ticket} y revient. Ton usine (.claude/) n'est pas commitée.`,
+    "",
+    " Commandes exécutées (depuis sandbox/) :",
+    ...plan.commands.map((c, i) => `   ${i + 1}. ${c}`),
+    "",
+    ...what,
+  ].join("\n");
+  const m = menu("On commite ?", [
+    ["✅ Vas-y", "freeze-apply"],
+    ["☕ Pause", "pause"],
+  ]);
+  return { screen: "freeze", text, menu: m, panel: freezePanel({ p, steps, menu: m }, body(text)) };
+}
+
+/** 🔄 Rejouer: what goes back to the plan commit, before it happens. */
+export function replayScreen(p: Progress, steps: Step[], plan: ReplayPlan): ScreenOutput {
+  const short = plan.commit.slice(0, 7);
+  const text = [
+    ` 🔄 Rejouer ${plan.ticket} : je remets ton sandbox au commit du plan (${short})`,
+    "    src/, tests/ et .sdd/ reviennent à l'état du plan, cases décochées.",
+    "    Ton skill reste : git ignore .claude/, je n'y touche pas.",
+    "",
+    " Commandes exécutées (depuis sandbox/) :",
+    ...plan.commands.map((c, i) => `   ${i + 1}. ${c}`),
+    "",
+    plan.dropped ? ` ${plan.dropped} commit(s) après le plan quittent l'historique.` : " Aucun commit après le plan.",
+    ...(plan.reverted.length ? [` ${plan.reverted.length} fichier(s) suivi(s) reviennent au plan.`] : []),
+    ...(plan.deleted.length
+      ? [" ⚠ Fichiers non suivis supprimés :", ...capped(plan.deleted).map((f) => `   ${f}`)]
+      : [" Aucun fichier non suivi n'est supprimé."]),
+  ].join("\n");
+  const m = menu("On rejoue ?", [
+    ["✅ Vas-y", "replay-apply"],
+    ["↩️ Retour", "brief", "Revenir à la consigne, sans rien changer"],
+  ]);
+  return { screen: "replay", text, menu: m, panel: stepPanel({ p, steps, menu: m }, body(text)) };
+}
+
+export const freezePlanOf = (p: Progress, steps: Step[]) =>
+  planFreeze({ sandbox: sandboxOf(p), ticket: stepOf(steps, p.current.step).ticket!, prefix: p.prefix });
+
+export function replayPlanOf(p: Progress, steps: Step[]): ReplayPlan {
+  const commit = p.steps[p.current.step]?.planCommit;
+  if (!commit) throw new Error("le plan de cette étape n'est pas encore figé");
+  return planReplay({ sandbox: sandboxOf(p), ticket: stepOf(steps, p.current.step).ticket!, commit });
+}
+
+/** A screen that reads git, or the menu with the reason when the sandbox cannot be read. */
+function orMenu(p: Progress, steps: Step[], screen: () => ScreenOutput): ScreenOutput {
+  try {
+    return screen();
+  } catch (err) {
+    return menuScreen(p, steps, ` ⚠ ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 export function endScreen(p: Progress, steps: Step[], defs: Achievement[]): ScreenOutput {
@@ -524,6 +652,10 @@ export function currentScreen(p: Progress, steps: Step[], defs: Achievement[], n
       return gateResultScreen(p, steps, defs);
     case "rescue-done":
       return rescueDoneScreen(p, steps, defs, p.lastRescue ? note(p.lastRescue.step) : null);
+    case "freeze":
+      return orMenu(p, steps, () => freezeScreen(p, steps, freezePlanOf(p, steps)));
+    case "replay":
+      return orMenu(p, steps, () => replayScreen(p, steps, replayPlanOf(p, steps)));
     default:
       return menuScreen(p, steps);
   }
