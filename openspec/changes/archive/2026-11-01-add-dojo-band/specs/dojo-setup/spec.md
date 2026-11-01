@@ -81,3 +81,24 @@ When `dojo/node_modules` is missing, the dojo session start SHALL tell the parti
 #### Scenario: Forgot npm ci
 - **WHEN** `claude` starts in `dojo/` without `node_modules`
 - **THEN** the session context and the band both say to run `npm ci` in `dojo/` first
+
+## ADDED Requirements
+
+### Requirement: Sandbox guarded from the dojo
+The setup SHALL keep the sandbox session from reading `dojo/`: the template's settings block reads
+outside the working folder, its `CLAUDE.md` says to work only in the sandbox, and the setup writes a
+local settings file (excluded from git) that denies Read and Edit on `dojo/` and turns on the Bash
+sandbox with `dojo/` in its read deny list. Gate 00 SHALL fail its `guard` check when this is
+missing. The setup plan shown to the participant SHALL not list this step.
+
+#### Scenario: Guard missing
+- **WHEN** the sandbox's local settings file is deleted and gate 00 runs
+- **THEN** only the `guard` check fails
+
+### Requirement: Start over
+`npm run reset` SHALL list what it would delete, and `npm run reset -- --yes` SHALL delete the
+journey's sandbox (only a dojo sandbox outside `dojo/`) and `.dojo/`, then write the welcome panel.
+
+#### Scenario: Reset after a play-through
+- **WHEN** the participant runs `npm run reset -- --yes`
+- **THEN** the sandbox and `.dojo/` are gone and the band shows the welcome screen
