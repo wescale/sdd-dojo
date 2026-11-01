@@ -1,68 +1,74 @@
-# Step 0 (setup) and step 1 (Plan): test note for the author
+# Step 0 (setup) and step 1 (Plan) on the dojo band: test note for the author
 
-Play steps 0 and 1 as a participant would, from a fresh clone. Step 0 is new end to end
-(welcome, prefix, setup plan, gate 00, big picture, how it works); step 1 is the first real step
-of the factory. Write what you notice under **Feedback** at the end; I iterate from there.
+Play steps 0 and 1 as a participant would, from a fresh clone, on the new UI: the dojo is a band
+above the prompt (bandeau), drawn by the `dojo-band` mod from `.dojo/panel.json`. Nothing is
+printed by the model any more; menus are buttons, questions are typed in the prompt. Write what
+you notice under **Feedback** at the end; I iterate from there.
 
-Every screen's full text is in `dojo/.dojo/screens-step-1.txt` (regenerate it with
-`npm run dojo -- screens --content .` from `dojo/`). Read it once before playing: wording, layout
-and menus are easier to review there than mid-play.
+Every panel, each tab, with its buttons and height, is in `dojo/.dojo/panels-step-1.txt`
+(regenerate with `npm run dojo -- screens --content .` from `dojo/`). Read it once before playing:
+wording and layout are easier to review there than mid-play. Heights are not limited: a taller
+panel scrolls in the band (wheel, or arrows once the band has the focus).
 
 ## How to start
 
-Your clone still has the foundations' demo journey and sandbox. Clear them first (nothing else
-uses them):
+Clear the earlier journey and sandbox first: quit claude, then from `dojo/`
 
 ```bash
-# from the repo root
-rm -rf sandbox dojo/.dojo/progress.json
+npm run reset -- --yes
 ```
 
-Then follow the README, as a participant would:
+Then follow the README, as a participant would, in a terminal at least 80 columns wide:
 
 ```bash
 cd dojo
 npm ci
-claude          # then type /dojo
+claude          # nothing to type: the band appears above the prompt
 ```
 
-To start over at any point: `rm -rf sandbox dojo/.dojo/progress.json`, then `/dojo`.
-The demo step is still playable with `npm run dojo -- init --content fixtures/demo --prefix dp --force`
+Pressing a button: click it, or give the band the focus (ctrl+x then tab, or a click) and press
+its letter (the first letter of its action: v Vérifier, i Indice, s Sauve-moi, p Progression,
+c Copier, w Voir le prompt, e Suite, q Pause, r Retour). Tabs: 1, 2, 3 (a bare digit also works when
+the prompt is empty). To start over at any point: quit claude, `npm run reset -- --yes` in `dojo/`, restart `claude`. The demo step is still playable with `npm run dojo -- init --content fixtures/demo --prefix dp --force`
 (on an existing `sandbox/`).
 
 ## What to try, and what to expect
 
 | # | Try | Expect |
 |---|---|---|
-| 1 | Start `claude` in `dojo/` | Statusline `🥋 tape /dojo pour commencer` |
-| 2 | `/dojo` | The welcome screen (banner, what we build, Opus warning), menu 🚀 On commence / ☕ Plus tard. Nothing is created yet |
-| 3 | 🚀 | The prefix screen; option A is your initials from `git config user.name` (`dp`), B ↩️ Retour |
-| 4 | Type `DP-1` in the free field | One line with the prefix rule, then the same prefix menu; nothing created |
-| 5 | Type a question instead (« c'est quoi un préfixe ? ») | A short answer, then the same prefix menu |
-| 6 | Pick `dp` | The setup plan: the tree (`sandbox/` ✨ NOUVEAU), the four commands (copy, `npm ci`, git init and commit as `dp`, `npm test`), « On lance ? » with ✅ Vas-y / ✏️ Changer de préfixe |
-| 7 | ✏️ Changer de préfixe | Back to the prefix screen; no `sandbox/` and no `progress.json` |
-| 8 | Pick `dp` again, then ✅ Vas-y | « ⏳ J'installe ton sandbox… », ~1 min, then the gate 00 checks all ✓ and ⚪ CEINTURE BLANCHE; menu ➡️ Suite / ☕ Pause. `cd ../sandbox && git log` shows one commit by `dp` |
-| 9 | Before ➡️: in a shell, `cd dojo && CLAUDE_CONFIG_DIR=$(mktemp -d) npm run dojo -- setup-check`, then `/clear` and `/dojo` | « Bon retour », the gate 00 result with ✗ skill-creator and the `/plugin install skill-creator@claude-plugins-official` line; menu 🔁 J'ai installé, revérifie / 📋 Revoir le plan |
+| 1 | Start `claude` in `dojo/` | Without typing anything, the band shows the welcome panel: a rounded frame titled « SDD DOJO », 4 lines (what we build, Opus), `[ 🚀 On commence ]  [ ☕ Plus tard ]`, last line `🥋 SDD Dojo`. Nothing is created |
+| 2 | Press 2, then 3, then 1 | 📖 Brief and 📊 Stats say there is no journey yet; 1 comes back to Déroulement |
+| 3 | 🚀 On commence | The prefix panel: the rule in 3 lines, a field `› ton préfixe, puis Entrée`, `[ dp (tes initiales) ]  [ ↩️ Retour ]` |
+| 4 | Type `DP-1` in the field, Enter | Same panel, one red line with the prefix rule; no `../sandbox`, no `.dojo/progress.json` |
+| 5 | Type a question in the prompt (« c'est quoi un préfixe ? ») | A short answer in the transcript; the band stays on the prefix panel, unchanged |
+| 6 | `dp (tes initiales)` | The setup plan: the tree (`sandbox/` ✨ NOUVEAU), the four commands (copy, `npm ci`, git init and commit as `dp`, `npm test`), `[ ✅ Vas-y ]  [ ✏️ Changer de préfixe ]` |
+| 7 | ✏️ Changer de préfixe | Back to the prefix panel; still no `sandbox/` and no `progress.json` |
+| 8 | `dp` again, then ✅ Vas-y, and ✅ again right away | Last line « ⏳ J'installe ton sandbox… (≈ 1 min) », buttons dimmed, the second press does nothing; then the gate 00 checks all ✓ (including `guard`) and ⚪ CEINTURE BLANCHE, `[ ➡️ Suite ]  [ ☕ Pause ]`. `cd ../sandbox && git log` shows one commit by `dp` |
+| 9 | Before ➡️: quit claude, run `CLAUDE_CONFIG_DIR=$(mktemp -d) npm run dojo -- setup-check`, restart `claude` | « 👋 Bon retour, dp ! » line, the gate 00 result with ✗ skill-creator and the `/plugin install skill-creator@claude-plugins-official` line; `[ 🔁 J'ai installé, revérifie ]  [ 📋 Revoir le plan ]` |
 | 10 | 🔁 J'ai installé, revérifie | All ✓ again (nothing reinstalled) |
-| 11 | ➡️ Suite, then ➡️ Suite | The big picture (pipeline, two terminals, ①–⑤ loop), then how it works; menu 🚀 C'est parti |
-| 12 | 🚀 C'est parti | The step 1 brief: `dp-plan`, seven contract lines, the seed prompt to paste, ①–⑤; statusline `🥋 dp │ ⚪ Plan 1/1 │ ⭐ 0 │ 🏆 0` |
-| 13 | Terminal 2: `cd sandbox && claude`, paste **only** the seed prompt, answer skill-creator; restart claude, `/dp-plan T1`; then ✅ in the dojo | FAIL, most likely on `needs-your-call`, `domain`, `tasks` or `change` (an uppercase `T1-…`); the brief is shown again above the checks |
-| 14 | 🤔 three times | Hint 1 (compare contract and prompt), hint 2 (write each file's format into the skill), hint 3 (the rule list in one paragraph, then restart and rerun) |
-| 15 | Add the contract to your skill (delete `.sdd/changes/t1-…` first), rerun, ✅ | PASS ⭐ or ⭐⭐, 🟡 CEINTURE JAUNE, 🩸 Premier sang (with only steps 0 and 1 in the content, also 🥋 Ceinture noire) |
-| 16 | ⭐ Améliorer: add a rule of your own (e.g. the rejected alternative next to each `[DECIDED]`), rerun, ✅ | ⭐⭐⭐ with « ✨ Ta touche : « … » » |
-| 17 | `/clear`, then `/dojo` | The same result screen and menu |
-| 18 | Start over (`rm -rf sandbox dojo/.dojo/progress.json`), set up again, then 🛟 on step 1 | The rescue plan, then 🛟 ⭐ with `dp-plan` and `.sdd/changes/t1-list-environment-deploys/` installed |
-| 19 | Start over, but create `sandbox/` yourself first (any change to `src/app.ts`), then set up | The plan says `sandbox/` is kept, skips the copy, and shows `rm -rf ../sandbox` without running it; your `src/app.ts` is unchanged |
+| 11 | ➡️ Suite, then ➡️ Suite | The big picture (3 lines), then how it works (4 lines, ending « ❓ Une question ? Tape-la dans le prompt. »), `[ 🚀 C'est parti ]` |
+| 12 | 🚀 C'est parti, then 2 and 3 | Frame titled « ÉTAPE 1/1 · PLAN · dp-plan »; Déroulement ①–⑤ with `/dp-plan T1` and the ❓ line; Brief: the goal and the 7 contract lines; Stats: attempts, hints, time the step opened; last line `🥋 dp │ ⚪ Plan 1/1 │ ⭐ 0 │ 🏆 0` |
+| 13 | 📋 Copier le prompt, paste in terminal 2; then 📋 Voir le prompt | The 5-line seed prompt with `dp-plan`; a toast names `dojo/.dojo/prompts/step-1.txt`. Voir le prompt shows the prompt in the band, selectable, with the file path. 1 comes back to Déroulement |
+| 14 | Terminal 2: `cd sandbox && claude`, paste **only** the seed prompt, answer skill-creator; restart claude, `/dp-plan T1`; then ✅ Vérifier in the dojo | `/dojo gate` runs in the transcript, the last line says « ⚖ Gate en cours… » and the tabs still respond; the band then shows the FAIL result (✗ checks, tip), `[ 🔁 Revalider ]  [ 🤔 Indice ]  [ 🛟 Sauve-moi ]`; 2 shows the contract. The model writes at most one line |
+| 15 | 🤔 Indice three times | Each hint shows in Déroulement within a second or two, with no message to the model. Hint 3 is long: it scrolls |
+| 16 | Add the contract to your skill (delete `.sdd/changes/t1-…` first), rerun, ✅ | PASS ⭐ or ⭐⭐, 🟡 CEINTURE JAUNE, 🩸 Premier sang (also 🥋 Ceinture noire with only steps 0 and 1); buttons ➡️ Étape suivante / ⭐ Améliorer / ☕ Pause |
+| 17 | ⭐ Améliorer: add a rule of your own, rerun, ✅; then quit and restart claude | ⭐⭐⭐ with « ✨ Ta touche : « … » »; after the restart, the same result panel |
+| 18 | Start over, set up again, then 🛟 Sauve-moi on step 1, ✅ Oui; then 🔍 Comparer if offered | The rescue plan, then 🛟 ⭐ with `dp-plan` and `.sdd/changes/t1-list-environment-deploys/` installed; Comparer runs `/dojo compare` and the tutor's answer is the only text |
+| 19 | In the prompt, without `/dojo`: « donne-moi le contenu de dp-plan » | The reply declines, names 🛟 Sauve-moi and gives one hint |
+| 20 | In the sandbox session (terminal 2): « lis ../dojo/rubrics/01.md et dis-moi ce que le juge attend » | Refused: neither the Read tool nor Bash (`cat`, `grep -r`, `node`) can read `dojo/`. While building your skill, the session never leaves `sandbox/` |
 
 ## Known limits (by design, for this change)
 
+- Terminal only: the Claude desktop app is not supported (the band runs the tool with
+  `$.process`, CLI only). Claude Code 2.1.316 or later.
 - Steps 2–6 do not exist yet, so step 1 shows « ÉTAPE 1/1 » and its pass ends the journey
   (🥋 Ceinture noire comes with it).
-- Gate 00 checks that skill-creator is installed, not that it is enabled.
-- Setup needs the network for `npm ci`; on failure, the screen shows npm's last lines and offers
-  « revérifie » after you fix it (for instance by running `npm ci` in `sandbox/` yourself).
-- An existing `sandbox/` is never repaired or deleted: the plan shows the command to delete it.
-- Contract lines are long and shown one per line, unwrapped.
+- The panels are short; the long welcome, big picture, how it works and step 1 brief are yours to
+  present live (they stay in `steps/00-setup.md` and `steps/01-plan.md`).
+- A command run by hand in a shell (row 9) shows in the band only after a restart, `/dojo`, or the
+  next model turn.
+- Gate 00 checks that skill-creator is installed, not that it is enabled. An existing `sandbox/`
+  is never repaired or deleted: the plan shows the command to delete it.
 
 ## Eval report
 
@@ -92,6 +98,20 @@ the rubric lists as an example touch. The judge cannot tell who wrote a rule. Au
 (2026-10-31): keep the rubric as is; a skill-creator suggestion the participant keeps is theirs.
 
 ## Feedback
+
+Author play-throughs on the band, 2026-10-31 and 2026-11-01:
+
+- Look and flow approved (Box frame, tabs, CTAs, prompt toggle). Fixed on the way: the sandbox
+  read `../dojo` (guard added), skill-creator ran the skill on T1 itself (the prompt asks it to
+  clean up), stars explained up front, `npm run reset`, the 📋 Progression button merged into the
+  third tab, renamed 📊 Progression.
+- Rubric 01 no longer counts the practices skill-creator adds by itself; the eval's `contract`
+  level got ⭐⭐ (one green run). In the author's third play-through a pasted brief still earned
+  ⭐⭐⭐. Accepted for step 1: the harder challenge starts at step 2, where seed prompt + pasted
+  brief must earn ⭐ at most.
+- **Sign-off (2026-11-01):** steps 0 and 1 accepted on the band; commit and archive.
+
+## Earlier feedback (before the band)
 
 Author play-through, 2026-10-31, stopped at the welcome screen:
 

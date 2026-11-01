@@ -78,12 +78,33 @@ describe("setup step", () => {
     "## Comment ça marche",
     "Aucune commande à retenir.",
     "",
+    "## Bandeau",
+    "",
+    "### Bienvenue",
+    "",
+    "Salut, court.",
+    "",
+    "### Vue d'ensemble",
+    "plan, court",
+    "### Comment ça marche",
+    "boutons",
+    "",
   ].join("\n");
 
   it("parses its four sections, without Contrat, Prompt or Indices", () => {
     const step = parseStep(setup, "steps/00-setup.md");
     expect(step).toMatchObject({ step: 0, kind: "setup", title: "Installation", belt: "⚪", contrat: [], prompt: "" });
-    expect(step.setup).toEqual({ bienvenue: "Salut.", installation: "Voici ce que je vais faire.", vueEnsemble: "plan → implement", commentCaMarche: "Aucune commande à retenir." });
+    expect(step.setup).toEqual({
+      bienvenue: "Salut.",
+      installation: "Voici ce que je vais faire.",
+      vueEnsemble: "plan → implement",
+      commentCaMarche: "Aucune commande à retenir.",
+      band: { bienvenue: ["Salut, court."], vueEnsemble: ["plan, court"], commentCaMarche: ["boutons"] },
+    });
+  });
+
+  it("reports a missing ### of ## Bandeau", () => {
+    expect(() => parseStep(setup.replace("### Vue d'ensemble", "### Vue"), "steps/00-setup.md")).toThrow("steps/00-setup.md: ## Bandeau has no ### Vue d'ensemble");
   });
 
   it("reports a missing Vue d'ensemble", () => {
@@ -92,6 +113,18 @@ describe("setup step", () => {
 
   it("reads a phase step as kind phase", () => {
     expect(parseStep(demo, demoFile)).toMatchObject({ kind: "phase", setup: null });
+  });
+
+  it("reads a phase step's ## Bandeau: the ①–⑤ lines, the goal and the contract", () => {
+    const { band } = parseStep(demo, demoFile);
+    expect(band!.flow[0]).toMatch(/^① /);
+    expect(band!.flow.at(-1)).toMatch(/^⑤ /);
+    expect(band!.goal).toMatch(/^Objectif : /);
+    expect(band!.contract).toHaveLength(4);
+  });
+
+  it("requires ## Bandeau in a phase step", () => {
+    expect(() => parseStep(demo.replace("## Bandeau", "## Band"), demoFile)).toThrow(/missing section ## Bandeau/);
   });
 });
 

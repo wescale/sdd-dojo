@@ -18,7 +18,6 @@ describe("demo screens", () => {
       "✅ J'ai terminé, valide mon étape",
       "🤔 Je suis bloqué, un indice",
       "🛟 Sauve-moi (solution de référence, ⭐ fixe)",
-      "📋 Ma progression",
     ]);
     for (const { out } of shots) if (out.menu) expect(out.menu.question).toMatch(/\(…ou pose-moi une question\)$/);
   });

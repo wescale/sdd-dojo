@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prefixProblem } from "./lib/prefix";
+import { GUARD_FILE, hasGuard } from "../tools/setup";
 import type { Check, GateContext } from "./lib/types";
 
 const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -42,6 +43,14 @@ export function hasSkillCreator(configDir = process.env.CLAUDE_CONFIG_DIR || joi
     }
   }
   return existsSync(join(configDir, "skills/skill-creator/SKILL.md"));
+}
+
+function blocksOutsideReads(sandbox: string): boolean {
+  try {
+    return JSON.parse(readFileSync(join(sandbox, ".claude/settings.json"), "utf8")).permissions?.blockReadsOutsideWorkingDirectories === true;
+  } catch {
+    return false;
+  }
 }
 
 function pinsOpus(sandbox: string): boolean {
@@ -99,6 +108,8 @@ export function gate({ sandbox, prefix }: GateContext): Check[] {
   }
 
   independent();
+  const guard = hasGuard(sandbox) && blocksOutsideReads(sandbox);
+  add("guard", guard, guard ? "le sandbox ne peut pas lire dojo/ (garde-fou en place)" : `le garde-fou manque (${GUARD_FILE}) : relance l'installation`);
   const opus = pinsOpus(sandbox);
   add("opus", opus, opus ? ".claude/settings.json fixe le modèle Opus" : '.claude/settings.json ne fixe pas "model": "opus"');
   skillCreator();

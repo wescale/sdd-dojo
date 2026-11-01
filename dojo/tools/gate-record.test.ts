@@ -1,10 +1,12 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runGate } from "../gates/run";
 import type { GateResult } from "../gates/lib/types";
 import { loadSteps } from "./content";
 import { run } from "./dojo";
+import { panelFile } from "./panel";
 import { loadProgress } from "./progress";
 import { initProgress, loadAchievements, recordGate, starsFor, validateGateReply } from "./scoring";
 import { dojoDir, freshStateDir, gitSandbox, passingDemoSandbox } from "./testkit";
@@ -92,6 +94,10 @@ describe("record-gate and validate-gate commands", () => {
     expect(out.status).toBe(0);
     expect(JSON.parse(out.stdout)).toMatchObject({ screen: "gate-result" });
     expect(loadProgress()?.steps[99]).toMatchObject({ status: "passed", stars: 2 });
+    // The band shows the result: record-gate writes the panel like every other command.
+    const panel = JSON.parse(readFileSync(panelFile(), "utf8"));
+    expect(panel.buttons.map((b: { label: string }) => b.label)).toContain("➡️ Étape suivante");
+    expect(panel.tabs.flow.map((l: string | { text: string }) => (typeof l === "string" ? l : l.text)).join("\n")).toMatch(/✓ /);
   });
 
   it("records the reply that dojo-gate saved, then forgets it", async () => {
@@ -110,7 +116,7 @@ describe("record-gate and validate-gate commands", () => {
     const text = spawnSync("npx", ["tsx", "tools/dojo.ts", "state"], { cwd: dojoDir, encoding: "utf8", env: process.env }).stdout.trim().split("\n");
     expect(text[0]).toMatch(/^━+$/);
     expect(text.at(-1)).toMatch(/^§MENU \{"question":"Que veux-tu faire \?/);
-    expect(JSON.parse(text.at(-1)!.slice(6)).options).toHaveLength(4);
+    expect(JSON.parse(text.at(-1)!.slice(6)).options).toHaveLength(3);
     const context = spawnSync("npx", ["tsx", "tools/dojo.ts", "context"], { cwd: dojoDir, encoding: "utf8", env: process.env }).stdout;
     expect(JSON.parse(context)).toMatchObject({ step: 99, prefix: "dp" });
   });

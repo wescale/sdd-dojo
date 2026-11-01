@@ -127,17 +127,34 @@ Design rules:
 
 ## 5. The Dojo (interactive guide)
 
+> **Decided 2026-10-31 (change `add-dojo-band`): the dojo lives in a band above the prompt.** On
+> CLI 2.1.316 the model never printed the screens before its `AskUserQuestion` menus, and a
+> question dialog hides any band. The screens and menus moved into a Claude Code mod
+> (`dojo/.claude/skills/dojo-band/`) that draws a band from the panel the dojo tool writes
+> (`.dojo/panel.json`). The model keeps the gate, the rescue comparison and questions. Terminal
+> only: the desktop app is not supported for now.
+
 ### 5.1 Principles
 
-- **One entry point: `/dojo`**, typed once. Everything else is offered as clickable menus
-  (`AskUserQuestion`). Participants never need to learn commands. Re-typing `/dojo` (e.g. after
-  `/clear` or a restart) resumes from `.dojo/progress.json`.
-- **Free questions anytime**: every menu's free-text "Other" field is labelled
-  *« …ou pose-moi une question »*. After answering, the dojo re-displays **the same menu**
-  (current screen is persisted: `step` + `screen: brief | menu | gate-result`).
+- **No command to learn.** `claude` started in `dojo/` shows the dojo in a band above the prompt
+  (bandeau): the step title, three tabs (🧭 Déroulement, 📖 Brief, 📊 Progression), the next actions as
+  buttons with hotkeys, and a last line with prefix, belt, step, stars and achievements. A restart
+  or `/clear` resumes from `.dojo/progress.json`. `/dojo` is only a refresh; `/dojo gate` and
+  `/dojo compare` are what the ✅ Vérifier and 🔍 Comparer buttons run.
+- **Screens are panels**, written by the dojo tool, drawn by the band as is: the model never prints
+  or rewords one. Panels are short; the long texts (welcome, big picture, how it works, the step 1
+  brief) are presented live by the facilitator. Each step file has a `## Bandeau` section with the
+  band's short versions.
+- **Menus are band buttons.** Deterministic actions (setup, hint, advance, progress, rescue…) run
+  the tool without a model turn; the gate and the rescue comparison go through `/dojo`.
+- **Free questions anytime, typed in the prompt.** The band stays on the same screen while the
+  model answers; the brief's Déroulement says *« ❓ Une question ? Tape-la dans le prompt. »*. The
+  rules for answers (below, and the tutor) live in `dojo/CLAUDE.md`, so they apply without `/dojo`.
 - **Solution policy**: concepts, hints, pointers to docs, and explanations of the participant's
   own gate feedback are fine. A request for the solution is gently declined:
-  *« Je ne peux pas te donner la solution — c'est l'option 🛟 Sauve-moi. Mais voici une piste : … »*
+  *« Je ne peux pas te donner la solution — c'est le bouton 🛟 Sauve-moi. Mais voici une piste : … »*
+- **📋 Copier le prompt** puts the step's prompt (prefix filled in) on the clipboard; when the copy
+  fails, a 📋 Prompt view shows it in the band, and it is always in `dojo/.dojo/prompts/step-N.txt`.
 - **Transparency**: before doing anything on the filesystem (setup, rescue) the dojo shows what it
   will create (tree view) and the exact commands, and asks for confirmation.
 - **Context hygiene** — isolate anything that reads files, keep conversation inline:
@@ -151,8 +168,10 @@ Design rules:
 
 ### 5.2 Flow
 
+Each box below is a panel in the band; the lettered options are its buttons.
+
 ```
- /dojo
+ claude (in dojo/)
    │
    ├─ progress.json exists? ──yes──► "Bon retour ! Tu en étais à …" ──► [current screen]
    │ no
@@ -167,7 +186,7 @@ Design rules:
                 B 🤔 Je suis bloqué, un indice (3 niveaux)        │
                 C 🛟 Sauve-moi (solution de référence, ⭐ fixe)   │
                 D 📋 Revoir la consigne / ma progression         │
-                (…ou pose-moi une question)                      │
+                (a question: typed in the prompt)                │
                    │ A                                           │
                    ▼                                             │
  ⑦ GATE         dojo-gate subagent: script ✓ → judge ⚖ (≈30–60s) │
@@ -193,6 +212,36 @@ Every phase step follows the same participant loop, rendered in the brief:
 ```
 
 ### 5.3 Screen mockups
+
+In the band (mockups: https://claude.ai/artifact/TG994fq23nj5GEhhNVjxns), the step 1 brief:
+
+```
+╭────────────────────────────────────────────────────────────────────────╮
+│ ÉTAPE 1/5 · PLAN · dp-plan                                             │
+│                                                                        │
+│ 1: 🧭 Déroulement    2: 📖 Brief    3: 📊 Progression                  │
+│ ━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────── │
+│                                                                        │
+│ ① Ouvre le terminal 2 : cd sandbox && claude                           │
+│ ② Colle le prompt (📋), complète-le : le contrat, puis ta touche perso │
+│ ③ Session neuve : /exit, claude, puis /dp-plan T1                      │
+│ ④ Relis .sdd/changes/t1-…/ : c'est le plan que TU voulais ?            │
+│    Sinon, améliore le skill, supprime t1-… et refais ③                 │
+│ ⑤ Reviens ici : ✅ Vérifier                                            │
+│                                                                        │
+│ ❓ Une question ? Tape-la dans le prompt.                              │
+│                                                                        │
+│ [ ✅ Vérifier ]  [ 🤔 Indice ]  [ 🛟 Sauve-moi ]                       │
+│ [ 📋 Copier le prompt ]  [ 📋 Voir le prompt ]                         │
+│                                                                        │
+│ 🥋 dp │ ⚪ Plan 1/5 │ ⭐ 0 │ 🏆 0                                      │
+╰────────────────────────────────────────────────────────────────────────╯
+```
+
+The mockups below are the long text screens of the first design. Their content now sits in the
+panels' Déroulement and Brief tabs, in short form, and their `❯` menus are band buttons; the long
+versions are the facilitator's. `npm run dojo -- screens --content .` writes every panel of the
+real steps to `.dojo/panels-step-N.txt` for review.
 
 **Setup**
 

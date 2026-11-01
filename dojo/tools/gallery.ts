@@ -9,8 +9,9 @@ import type { Check, GateResult } from "../gates/lib/types";
 import { fill, loadSteps, type Step } from "./content";
 import { newRecord, stateDir, type Progress } from "./progress";
 import { planRescue, readNote } from "./rescue";
-import { advance, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint } from "./scoring";
+import { advance, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, summarize } from "./scoring";
 import { planSetup } from "./setup";
+import { drawPanel, panelRows, type Tab } from "./panel";
 import {
   bigPictureScreen,
   briefScreen,
@@ -79,6 +80,7 @@ function setupChecks(fail: "skill-creator" | "deps" | null): Check[] {
     fail === "deps" ? { id: "deps", ok: false, msg: "node_modules manque : lance npm ci dans sandbox/" } : { id: "deps", ok: true, msg: "node_modules est installé" },
     ...(fail === "deps" ? [] : [{ id: "tests", ok: true, msg: "npm test est vert (83 passed (83))" }]),
     { id: "prefix", ok: true, msg: "préfixe dp : tes skills s'appelleront dp-plan, dp-implement…" },
+    { id: "guard", ok: true, msg: "le sandbox ne peut pas lire dojo/ (garde-fou en place)" },
     { id: "opus", ok: true, msg: ".claude/settings.json fixe le modèle Opus" },
     fail === "skill-creator"
       ? { id: "skill-creator", ok: false, msg: "skill-creator est introuvable. Dans le terminal 2 (claude), tape :\n  /plugin install skill-creator@claude-plugins-official" }
@@ -144,7 +146,8 @@ export function gallery(contentRoot: string): Shot[] {
     const p = initProgress({ prefix, sandboxPath: "../sandbox", contentRoot, now: NOW }, steps);
     if (steps[0].step !== step.step) p.steps[steps[0].step] = { ...newRecord(), status: "passed", attempts: 1 };
     p.current = { step: step.step, screen: "brief" };
-    p.steps[step.step] = newRecord();
+    p.steps[step.step] = { ...newRecord(), openedAt: NOW };
+    p.summary = summarize(p, steps);
     return p;
   };
   const r = results(step, prefix);
@@ -204,12 +207,37 @@ export function galleryText(contentRoot: string): string {
     .join("\n");
 }
 
-/** Writes `.dojo/screens-<content>.txt` (`screens-step-<last>.txt` for the real steps) and returns its path. */
+const TABS: [Tab, string][] = [
+  ["flow", "🧭 Déroulement"],
+  ["brief", "📖 Brief"],
+  ["progress", "📊 Progression"],
+];
+
+/** Every panel drawn as the band would, each tab in turn, with its height in rows. */
+export function panelGalleryText(contentRoot: string): string {
+  return gallery(contentRoot)
+    .map(({ name, out }) => {
+      const heights = TABS.map(([tab, label]) => `${label} ${panelRows(out.panel, tab).length + 2}`).join(" · ");
+      const extra = [
+        ...(out.panel.prompt ? [`📋 Prompt (${out.panel.prompt.file}) :`, ...out.panel.prompt.text.split("\n").map((l) => `   ${l}`)] : []),
+        ...out.panel.buttons.map((b) => `   ${b.hotkey}: ${b.label}  →  ${JSON.stringify(b.run)}`),
+        ...(out.panel.input ? [`   champ : « ${out.panel.input.placeholder} »  →  ${JSON.stringify(out.panel.input.tool)} + valeur`] : []),
+      ];
+      return [`${"=".repeat(20)} ${name} ${"=".repeat(Math.max(3, 40 - name.length))}`, `hauteur (lignes, cadre compris) : ${heights}`, "", ...TABS.flatMap(([tab]) => [drawPanel(out.panel, tab), ""]), ...extra, ""].join("\n");
+    })
+    .join("\n");
+}
+
+/**
+ * Writes `.dojo/screens-<content>.txt` (`screens-step-<last>.txt` for the real steps) and
+ * `.dojo/panels-<content>.txt`, every panel as the band draws it, and returns the first path.
+ */
 export function writeGallery(contentRoot: string): string {
   const name = contentRoot === "." ? `step-${loadSteps(contentRoot).at(-1)?.step ?? 0}` : basename(contentRoot);
   const file = join(stateDir(), `screens-${name}.txt`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, galleryText(contentRoot));
+  writeFileSync(join(stateDir(), `panels-${name}.txt`), panelGalleryText(contentRoot));
   return file;
 }
 

@@ -1,0 +1,292 @@
+// The SDD Dojo band (design D2): a thin view of dojo/.dojo/panel.json. The dojo tool decides
+// everything shown, including the command each button runs; this module only draws and runs.
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register, RenderSurface } from 'claude-code'
+
+import type { Busy, Line, Panel, PanelButton, Tab, View } from '../types'
+
+const view = atom({ plugin: 'dojo-band', key: 'view' } as const, null as View | null)
+const tab = atom({ plugin: 'dojo-band', key: 'tab' } as const, 'flow' as Tab)
+const busy = atom({ plugin: 'dojo-band', key: 'busy' } as const, null as Busy | null)
+const note = atom({ plugin: 'dojo-band', key: 'note' } as const, null as string | null)
+
+const TOOL = ['npx', 'tsx', 'tools/dojo.ts']
+const PANEL = '.dojo/panel.json'
+const TABS: [Exclude<Tab, 'prompt'>, string, string][] = [
+  ['flow', '1', '🧭 Déroulement'],
+  ['brief', '2', '📖 Brief'],
+  ['progress', '3', '📊 Progression'],
+]
+
+export const MESSAGES = {
+  notDojo: 'Lance claude dans le dossier dojo/ pour voir le dojo.',
+  noDeps: 'Lance npm ci dans dojo/, puis relance claude.',
+  unreadable: 'Tape /dojo pour afficher le dojo.',
+}
+
+type $ = EngineInterface
+
+/** The band's content from disk: the panel, or the one line saying what to do. */
+async function load($: $): Promise<View> {
+  if (!(await $.fs.exists('tools/dojo.ts'))) return { kind: 'message', text: MESSAGES.notDojo }
+  if (!(await $.fs.exists('node_modules'))) return { kind: 'message', text: MESSAGES.noDeps }
+  try {
+    const panel = JSON.parse(await $.fs.read(PANEL)) as Panel
+    if (typeof panel?.title !== 'string' || !panel.tabs || !Array.isArray(panel.buttons)) throw new Error('not a panel')
+    return { kind: 'panel', panel }
+  } catch {
+    return { kind: 'message', text: MESSAGES.unreadable }
+  }
+}
+
+/** Re-reads the panel; a new screen opens on Déroulement. */
+async function refresh($: $, isNewScreen = false): Promise<void> {
+  const next = await load($)
+  const before = await read($, view)
+  const changed = JSON.stringify(before) !== JSON.stringify(next)
+  await update($, view, () => next)
+  if (isNewScreen || changed) await update($, tab, () => 'flow' as Tab)
+}
+
+/** Takes the busy slot, or answers false when an action already holds it. */
+async function claim($: $, b: Busy): Promise<boolean> {
+  let took = false
+  await update($, busy, current => {
+    if (current) return current
+    took = true
+    return b
+  })
+  return took
+}
+
+const BUSY_LABEL: Record<string, string> = {
+  'setup-apply': "⏳ J'installe ton sandbox… (≈ 1 min)",
+  'setup-check': '⏳ Je revérifie ton installation…',
+  'rescue-apply': "⏳ J'installe la référence…",
+}
+
+/** Runs the dojo tool without the model, then redraws. */
+async function runTool($: $, argv: string[]): Promise<void> {
+  const label = BUSY_LABEL[argv[0] ?? ''] ?? '⏳ Un instant…'
+  if (!(await claim($, { label, by: 'tool' }))) return
+  await update($, note, () => null)
+  try {
+    const r = await $.process.run([...TOOL, ...argv], { timeoutMs: argv[0] === 'setup-apply' ? 300_000 : 30_000 })
+    // A refusal is written on the panel by the tool; anything else is said here.
+    if (r.exitCode !== 0 && !/"error"/.test(r.stdout)) {
+      const why = (r.stderr || r.stdout).trim().split('\n').pop() ?? ''
+      await update($, note, () => `✗ La commande a échoué : ${why.slice(0, 120)}`)
+    }
+  } catch (err) {
+    await update($, note, () => `✗ La commande n'a pas abouti : ${String(err).slice(0, 120)}`)
+  } finally {
+    await update($, busy, () => null)
+    await refresh($, true)
+  }
+}
+
+const CONDUCTOR_LABEL = { gate: '⚖ Gate en cours… (≈ 1 min)', compare: '🔍 Le tuteur compare…' }
+
+/** Gate and compare dispatch agents: they go through /dojo, and end with the turn. */
+async function runConductor($: $, what: 'gate' | 'compare'): Promise<void> {
+  if (!(await claim($, { label: CONDUCTOR_LABEL[what], by: 'conductor' }))) return
+  await update($, note, () => null)
+  try {
+    await $.command.run({ command: 'dojo', args: what })
+  } catch (err) {
+    await update($, busy, () => null)
+    await update($, note, () => `✗ /dojo ${what} n'a pas pu partir : ${String(err).slice(0, 120)}`)
+  }
+}
+
+async function copyPrompt($: $, panel: Panel, surface: RenderSurface): Promise<void> {
+  if (!panel.prompt) return
+  const r = await $.ui.copy({ text: panel.prompt.text, surface })
+  if (r.isCopied) {
+    $.ui.toast(`📋 Prompt copié. Rien à coller ? Il est aussi dans ${panel.prompt.file}`)
+  } else {
+    await update($, tab, () => 'prompt' as Tab)
+    $.ui.toast('📋 Copie impossible ici : sélectionne le prompt dans le bandeau')
+  }
+}
+
+async function press($: $, b: PanelButton, panel: Panel, surface: RenderSurface): Promise<void> {
+  const run = b.run
+  if ('tool' in run) return runTool($, run.tool)
+  if ('conductor' in run) return runConductor($, run.conductor)
+  if ((await read($, busy)) !== null) return
+  if (run.local === 'pause') {
+    await update($, note, () => '☕ Pause. Le dojo t\'attend ici : reprends quand tu veux.')
+  } else if (run.local === 'copy') {
+    await copyPrompt($, panel, surface)
+  } else {
+    // 📋 Voir le prompt is a toggle: the prompt in place of the tab, then back.
+    await update($, tab, t => (t === 'prompt' ? 'flow' : 'prompt') as Tab)
+  }
+}
+
+const textOf = (l: Line) => (typeof l === 'string' ? l : l.text)
+
+/** Terminal columns: emoji and a few symbols take two (as dojo/tools/panel.ts counts them). */
+const columns = (text: string) =>
+  [...text].reduce((n, ch) => {
+    const cp = ch.codePointAt(0) ?? 0
+    if (cp === 0xfe0f || cp === 0x200d) return n
+    return n + (cp >= 0x1f000 || '⚪⚫⭐⏱✅❓⚖✨⏳☕'.includes(ch) ? 2 : 1)
+  }, 0)
+
+/** The rule under the tabs, thick under the open one (as dojo/tools/panel.ts draws it). */
+function tabRule(current: Tab, width: number): string {
+  let rule = ''
+  TABS.forEach(([id, key, label], i) => {
+    const gap = i ? 4 : 0
+    rule += '─'.repeat(gap) + (id === current ? '━' : '─').repeat(columns(`${key}: ${label}`))
+  })
+  return rule + '─'.repeat(Math.max(0, width - columns(rule)))
+}
+const COLOR = { ok: 'success', ko: 'error', warn: 'warning', accent: 'claude' } as const
+
+export const register: Register = on => {
+  on('session.start', async ($, e, next) => {
+    const result = await next(e)
+    // Re-render the current screen, so a resumed journey shows where it was left.
+    if ((await $.fs.exists('tools/dojo.ts')) && (await $.fs.exists('node_modules'))) {
+      try {
+        await $.process.run([...TOOL, 'panel'], { timeoutMs: 30_000 })
+      } catch {
+        // The panel on disk, or the one-line message, is shown instead.
+      }
+    }
+    await update($, busy, () => null)
+    await refresh($, true)
+    return result
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const result = await next(e)
+    const b = await read($, busy)
+    if (b?.by === 'conductor') await update($, busy, () => null)
+    await refresh($)
+    return result
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const v = await read($, view)
+    if (e.props.hasSurvey || v === null) return next(e)
+    const elements = $.ui.resolve(e)
+    const { Box, Button, Text } = elements
+    // Not every surface has a text field; the terminal and the desktop do.
+    const Input = 'Input' in elements ? elements.Input : null
+
+    if (v.kind === 'message') {
+      return (
+        <Box flexDirection="column" borderStyle="round" borderColor="warning" paddingX={1}>
+          <Text color="warning">🥋 {v.text}</Text>
+        </Box>
+      )
+    }
+
+    const panel = v.panel
+    const current = await read($, tab)
+    const b = await read($, busy)
+    const local = await read($, note)
+    // Inside the frame: the band's width less the border and the padding.
+    const inner = Math.max(20, e.props.bodyColumns - 4)
+    const body: Line[] =
+      current === 'prompt'
+        ? panel.prompt
+          ? ['📋 Le prompt à coller (sélectionne-le à la souris) :', ' ', ...panel.prompt.text.split('\n'), ' ', `Il est aussi dans ${panel.prompt.file}`]
+          : ['Pas de prompt à coller sur cet écran.']
+        : panel.tabs[current]
+    const shownNote = local ?? (panel.note ? textOf(panel.note) : null)
+    const menu = panel.buttons.filter(btn => !('local' in btn.run) || btn.run.local === 'pause')
+    const promptRow = panel.buttons.filter(btn => 'local' in btn.run && btn.run.local !== 'pause')
+    const cta = (btn: PanelButton) => (
+      <Button
+        key={`b-${btn.hotkey}`}
+        hotkey={btn.hotkey}
+        label={current === 'prompt' && 'local' in btn.run && btn.run.local === 'show-prompt' ? '📋 Masquer le prompt' : btn.label}
+        dimColor={b !== null}
+        onPress={() => press($, btn, panel, e.surface)}
+      />
+    )
+
+    return (
+      <Box flexDirection="column" borderStyle="round" borderColor="claude" paddingX={1}>
+        <Text bold color="claude">
+          {panel.title}
+        </Text>
+        <Box flexDirection="column" marginTop={1}>
+          <Box flexDirection="row" columnGap={4}>
+            {TABS.map(([id, key, label]) => (
+              <Button
+                key={`tab-${id}`}
+                plain
+                hotkey={key}
+                label={label}
+                // The focus ring starts on the open tab, never on a call to action.
+                autoFocus={id === current ? true : undefined}
+                onPress={async () => {
+                  await update($, tab, () => id)
+                  // The focus ring follows the tab, or it stays drawn on the one it was on.
+                  await $.ui.focus({ requestId: e.requestId, key: `tab-${id}` }).catch(() => undefined)
+                }}
+              >
+                {id === current ? (
+                  <Text bold color="claude">
+                    {label}
+                  </Text>
+                ) : (
+                  <Text dimColor>{label}</Text>
+                )}
+              </Button>
+            ))}
+          </Box>
+          <Text color="claude" wrap="truncate">
+            {tabRule(current, inner)}
+          </Text>
+        </Box>
+        <Box flexDirection="column" marginTop={1}>
+          {body.map((line, i) => {
+            const text = textOf(line) || ' '
+            const tone = typeof line === 'string' ? undefined : line.tone
+            return tone === 'dim' ? (
+              <Text key={`l${i}`} dimColor>
+                {text}
+              </Text>
+            ) : (
+              <Text key={`l${i}`} color={tone ? COLOR[tone] : undefined}>
+                {text}
+              </Text>
+            )
+          })}
+        </Box>
+        {Input && panel.input && current === 'flow' ? (
+          <Box marginTop={1}>
+            <Input
+              key="input"
+              label="› "
+              placeholder={panel.input.placeholder}
+              submitLabel="valider"
+              onSubmit={(value: string) => (value.trim() ? runTool($, [...panel.input!.tool, value.trim()]) : undefined)}
+            />
+          </Box>
+        ) : null}
+        {promptRow.length ? (
+          <Box flexDirection="row" flexWrap="wrap" columnGap={2} marginTop={1}>
+            {promptRow.map(cta)}
+          </Box>
+        ) : null}
+        <Box flexDirection="row" flexWrap="wrap" columnGap={2} marginTop={1}>
+          {menu.map(cta)}
+        </Box>
+        <Box flexDirection="column" marginTop={1}>
+          {shownNote ? <Text color={shownNote.startsWith('✗') ? 'error' : undefined}>{shownNote}</Text> : null}
+          <Text dimColor={b === null} color={b ? 'claude' : undefined}>
+            {b ? b.label : panel.status}
+          </Text>
+        </Box>
+      </Box>
+    )
+  })
+}

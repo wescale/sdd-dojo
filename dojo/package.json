@@ -14,7 +14,9 @@
     "acceptance": "vitest run --config gates/acceptance/vitest.config.ts",
     "selftest:acceptance": "tsx gates/acceptance/selftest.ts",
     "solutions:build": "tsx solutions/tools/build-states.ts",
-    "solutions:check": "tsx solutions/tools/check-states.ts"
+    "solutions:check": "tsx solutions/tools/check-states.ts",
+    "band:check": "node tools/band-check.mjs",
+    "reset": "tsx tools/dojo.ts reset"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",

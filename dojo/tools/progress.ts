@@ -23,6 +23,8 @@ export type StepRecord = {
   bestStarsAt: string | null;
   /** The own rule the judge quoted for the best result. */
   touch: string | null;
+  /** When the step became current (absent in journeys written before the band). */
+  openedAt?: string;
 };
 
 export type Judge = { quality: boolean; touch: string | null; good: string[]; missing: string[]; tip: string };

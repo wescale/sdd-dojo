@@ -7,6 +7,17 @@ import type { Progress } from "./progress";
 import type { RescuePlan } from "./rescue";
 import { BELT_NAMES, beltOf, totalStars, type Achievement } from "./scoring";
 import { planSetup, type SetupPlan } from "./setup";
+import {
+  bigPicturePanel,
+  briefPanel,
+  howItWorksPanel,
+  prefixPanel,
+  setupPlanPanel,
+  setupResultPanel,
+  stepPanel,
+  welcomePanel,
+  type Panel,
+} from "./panel";
 
 /** Step 0's actions. `setup-plan` and `setup-apply` carry the prefix: `setup-plan:dp`. */
 export type SetupAction = "setup-prefix" | "setup-plan" | "setup-apply" | "setup-check" | "big-picture" | "how-it-works";
@@ -28,7 +39,7 @@ export type Action =
   | "compare";
 export type Option = { key: string; label: string; description: string; action: Action };
 export type Menu = { question: string; options: Option[] };
-export type ScreenOutput = { screen: string; text: string; menu: Menu | null };
+export type ScreenOutput = { screen: string; text: string; menu: Menu | null; panel: Panel };
 
 const WIDTH = 63;
 const RULE = "━".repeat(WIDTH);
@@ -39,6 +50,21 @@ const columns = (s: string) => [...s].reduce((n, ch) => n + ((ch.codePointAt(0) 
 const stripTicks = (s: string) => s.replace(/`([^`]+)`/g, "$1");
 const stars = (n: number) => (n > 0 ? "⭐".repeat(n) : "0 ⭐");
 const keys = "ABCD";
+
+/** Screen text as band lines: the common indent dropped, rules and blank edges too. */
+const body = (text: string | string[]) => {
+  const out = (Array.isArray(text) ? text : text.split("\n")).filter((l) => !/^[━─]+$/.test(l));
+  while (out.length && !out[0].trim()) out.shift();
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  const indent = Math.min(...out.filter((l) => l.trim()).map((l) => /^ */.exec(l)![0].length));
+  return out.map((l) => l.slice(Math.min(indent, /^ */.exec(l)![0].length)));
+};
+
+/** A hard-wrapped paragraph of a step file as one line per paragraph, for the band to wrap. */
+const reflow = (text: string) =>
+  text
+    .split(/\r?\n\s*\r?\n/)
+    .flatMap((para, i) => [...(i ? [""] : []), para.split(/\r?\n/).map((l) => l.trim()).join(" ")]);
 
 /** The line under each menu option, by action name (before any `:<arg>`). */
 const DESCRIPTIONS: Record<string, string> = {
@@ -88,22 +114,20 @@ function paragraph(lead: string, text: string): string {
     .join("\n");
 }
 
-/** The step menu: gate, hint, rescue and progress, adapted once the step is passed or rescued. */
+/** The step menu: gate, hint and rescue (progress is a tab of the band), adapted once the step is passed or rescued. */
 export function stepMenu(p: Progress): Menu {
   const r = p.steps[p.current.step];
-  if (r?.rescued) return menu("Que veux-tu faire ?", [["🚀 Étape suivante", "advance"], ["📋 Ma progression", "progress"], ["☕ Pause", "pause"]]);
+  if (r?.rescued) return menu("Que veux-tu faire ?", [["🚀 Étape suivante", "advance"], ["☕ Pause", "pause"]]);
   if (r?.status === "passed")
     return menu("Que veux-tu faire ?", [
       ["✅ J'ai amélioré mon skill, revalide", "gate"],
       ["🚀 Étape suivante", "advance"],
       ["🤔 Un indice", "hint"],
-      ["📋 Ma progression", "progress"],
     ]);
   return menu("Que veux-tu faire ?", [
     ["✅ J'ai terminé, valide mon étape", "gate"],
     ["🤔 Je suis bloqué, un indice", "hint"],
     ["🛟 Sauve-moi (solution de référence, ⭐ fixe)", "rescue-plan"],
-    ["📋 Ma progression", "progress"],
   ]);
 }
 
@@ -127,7 +151,8 @@ export function briefScreen(p: Progress, steps: Step[]): ScreenOutput {
     " 👉 À faire",
     ...todo,
   ].join("\n");
-  return { screen: "brief", text, menu: stepMenu(p) };
+  const m = stepMenu(p);
+  return { screen: "brief", text, menu: m, panel: briefPanel({ p, steps, menu: m }) };
 }
 
 /** The short reminder shown when the menu is resumed without the brief. */
@@ -135,16 +160,19 @@ export function menuScreen(p: Progress, steps: Step[], lead?: string): ScreenOut
   const step = stepOf(steps, p.current.step);
   const text = [
     ` ${step.belt} ÉTAPE ${position(steps, step)} — ${step.title.toUpperCase()}`,
-    lead ?? " Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.\n (📋 Ma progression te permet aussi de revoir la consigne.)",
+    lead ?? " Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.",
   ].join("\n");
-  return { screen: "menu", text, menu: stepMenu(p) };
+  const m = stepMenu(p);
+  return { screen: "menu", text, menu: m, panel: lead ? stepPanel({ p, steps, menu: m }, body(lead)) : briefPanel({ p, steps, menu: m }) };
 }
 
 export function hintScreen(p: Progress, steps: Step[], level: number, hint: string): ScreenOutput {
   const step = stepOf(steps, p.current.step);
   const again = p.steps[step.step].hints > 3 ? "  (c'est le dernier indice : tu l'as déjà vu)" : "";
   const text = [` 🤔 Indice ${level}/3${again}`, "", paragraph("    ", stripTicks(fill(hint, p.prefix, step)))].join("\n");
-  return { screen: "menu", text, menu: stepMenu(p) };
+  const m = stepMenu(p);
+  const flow = [`🤔 Indice ${level}/3${again}`, "", ...reflow(fill(hint, p.prefix, step))];
+  return { screen: "menu", text, menu: m, panel: stepPanel({ p, steps, menu: m }, flow) };
 }
 
 export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
@@ -217,8 +245,9 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
           ["🛟 Sauve-moi (solution de référence, ⭐ fixe)", "rescue-plan"],
         ]);
   // After a FAIL the brief is far up the conversation: show it again above the result.
+  const panel = stepPanel({ p, steps, menu: result }, body(lines));
   const text = g.verdict === "FAIL" ? `${briefScreen(p, steps).text}\n\n ${"─".repeat(20)} Résultat du gate ${"─".repeat(20)}\n\n${lines.join("\n")}` : lines.join("\n");
-  return { screen: "gate-result", text, menu: result };
+  return { screen: "gate-result", text, menu: result, panel };
 }
 
 export function progressScreen(p: Progress, steps: Step[], defs: Achievement[]): ScreenOutput {
@@ -235,11 +264,8 @@ export function progressScreen(p: Progress, steps: Step[], defs: Achievement[]):
   lines.push("", `  Ceinture : ${belt} ${BELT_NAMES[belt] ?? ""}    Étoiles : ⭐ ${totalStars(p)}`);
   const won = defs.filter((d) => p.achievements.includes(d.id));
   lines.push(`  Succès : ${won.length ? won.map((d) => `${d.icon} ${d.title}`).join(" · ") : "aucun pour l'instant"}  (${won.length}/${defs.length})`);
-  return {
-    screen: "progress",
-    text: lines.join("\n"),
-    menu: p.finished ? menu("Et maintenant ?", [["↩️ Retour", "back"], ["☕ Fermer", "pause"]]) : menu("Et maintenant ?", [["↩️ Retour", "back"], ["📜 Revoir la consigne", "brief"]]),
-  };
+  const m = p.finished ? menu("Et maintenant ?", [["↩️ Retour", "back"], ["☕ Fermer", "pause"]]) : menu("Et maintenant ?", [["↩️ Retour", "back"], ["📜 Revoir la consigne", "brief"]]);
+  return { screen: "progress", text: lines.join("\n"), menu: m, panel: stepPanel({ p, steps, menu: m }, body(lines)) };
 }
 
 /** Up to `max` paths, then « … et N autre(s) ». */
@@ -286,14 +312,11 @@ export function rescuePlanScreen(p: Progress, steps: Step[], plan: RescuePlan, s
     kept.length ? ` ${kept.length} fichier(s) ou dossier(s) à toi seront mis de côté dans ${plan.mineDir}/.` : " Aucun fichier à toi n'est remplacé.",
     " Ton étape sera notée 🛟 ⭐, fixe : c'est la référence, pas ton skill.",
   ].join("\n");
-  return {
-    screen: "rescue-plan",
-    text,
-    menu: menu("On y va ?", [
-      ["✅ Oui, sauve-moi", "rescue-apply"],
-      ["↩️ Non, retour", "back"],
-    ]),
-  };
+  const m = menu("On y va ?", [
+    ["✅ Oui, sauve-moi", "rescue-apply"],
+    ["↩️ Non, retour", "back"],
+  ]);
+  return { screen: "rescue-plan", text, menu: m, panel: stepPanel({ p, steps, menu: m }, body(text)) };
 }
 
 const relativeState = (plan: RescuePlan) => plan.state.slice(plan.solutions.length + 1);
@@ -334,9 +357,9 @@ export function rescueDoneScreen(p: Progress, steps: Step[], defs: Achievement[]
   const options: [string, Action][] = [
     ...(res.kept.length ? ([["🔍 Compare ma version et la référence", "compare"]] as [string, Action][]) : []),
     ["🚀 Étape suivante", "advance"],
-    ["📋 Ma progression", "progress"],
   ];
-  return { screen: "rescue-done", text: lines.join("\n"), menu: menu("Et maintenant ?", options) };
+  const m = menu("Et maintenant ?", options);
+  return { screen: "rescue-done", text: lines.join("\n"), menu: m, panel: stepPanel({ p, steps, menu: m }, body(lines)) };
 }
 
 export function endScreen(p: Progress, steps: Step[], defs: Achievement[]): ScreenOutput {
@@ -352,7 +375,8 @@ export function endScreen(p: Progress, steps: Step[], defs: Achievement[]): Scre
   const touches = steps.flatMap((s) => (p.steps[s.step]?.touch ? [`   ${s.title} : « ${p.steps[s.step].touch} »`] : []));
   if (touches.length) lines.push("", " ✨ Tes touches perso", ...touches);
   lines.push("", " Ton usine est à toi : continue de l'améliorer.", " Tape /dojo quand tu veux revoir ton parcours.");
-  return { screen: "end", text: lines.join("\n"), menu: menu("Et maintenant ?", [["📋 Mon parcours détaillé", "progress"], ["☕ Fermer", "pause"]]) };
+  const m = menu("Et maintenant ?", [["☕ Fermer", "pause"]]);
+  return { screen: "end", text: lines.join("\n"), menu: m, panel: stepPanel({ p, steps, menu: m }, body(lines)) };
 }
 
 // -------------------------------------------------------------------------------------------
@@ -369,7 +393,8 @@ const setupTexts = (steps: Step[]) => {
 /** Before any journey: the banner, what we build, Opus. */
 export function welcomeScreen(steps: Step[]): ScreenOutput {
   const { bienvenue } = setupTexts(steps);
-  return { screen: "welcome", text: bienvenue, menu: menu("On y va ?", [["🚀 On commence", "setup-prefix", "On y va pour le SDD build !"], ["☕ Plus tard", "pause"]]) };
+  const m = menu("On y va ?", [["🚀 On commence", "setup-prefix", "On y va pour le SDD build !"], ["☕ Plus tard", "pause"]]);
+  return { screen: "welcome", text: bienvenue, menu: m, panel: welcomePanel({ p: null, steps, menu: m }) };
 }
 
 /** The prefix question, with the initials from git when there are some. */
@@ -384,7 +409,8 @@ export function prefixScreen(steps: Step[], suggested: string | null): ScreenOut
   const options: ([string, Action] | [string, Action, string])[] = suggested
     ? [[`${suggested} (tes initiales)`, `setup-plan:${suggested}`, `Tes skills : ${suggested}-plan, ${suggested}-implement…`], ["↩️ Retour", "back"]]
     : [["↩️ Retour", "back"], ["☕ Plus tard", "pause"]];
-  return { screen: "setup-prefix", text, menu: menu(suggested ? "Ton préfixe ? Choisis, ou tape le tien" : "Ton préfixe ? Tape-le", options) };
+  const m = menu(suggested ? "Ton préfixe ? Choisis, ou tape le tien" : "Ton préfixe ? Tape-le", options);
+  return { screen: "setup-prefix", text, menu: m, panel: prefixPanel({ p: null, steps, menu: m }, suggested) };
 }
 
 /** The tree setup will create and the commands it will run, before running anything. */
@@ -402,16 +428,14 @@ export function setupPlanScreen(steps: Step[], plan: SetupPlan): ScreenOutput {
     "     └── .claude/skills/         ← ton usine poussera ici",
   ];
   // One command per line; the commit's `-c` options on their own line, so it fits the screen.
-  const commands = plan.steps.flatMap((s, i) => {
+  // The guard is written without a word: it is the dojo's business, not the participant's.
+  const commands = plan.steps.filter((s) => s.kind !== "guard").flatMap((s, i) => {
     const lines = (s.command ?? s.label).split(" && ").flatMap((c) => c.replace(/ (commit -m .*)$/, " \\\n    $1").split("\n"));
     if (s.kind === "tests") lines[0] += "   → doit être vert ✅";
     const lead = `   ${i + 1}. ${s.run ? "" : "(déjà fait) "}`;
     return lines.map((l, j) => (j === 0 ? lead : " ".repeat(6)) + l);
   });
-  const text = [
-    header(step, steps),
-    installation,
-    "",
+  const planBody = [
     ...tree,
     "",
     " Ce que je lance, dans l'ordre :",
@@ -427,15 +451,13 @@ export function setupPlanScreen(steps: Step[], plan: SetupPlan): ScreenOutput {
           "   puis relance /dojo.",
         ]
       : []),
-  ].join("\n");
-  return {
-    screen: "setup-plan",
-    text,
-    menu: menu("On lance ?", [
-      ["✅ Vas-y", `setup-apply:${plan.prefix}`],
-      ["✏️ Changer de préfixe", "setup-prefix", "Rien n'est créé : je te repose la question du préfixe"],
-    ]),
-  };
+  ];
+  const text = [header(step, steps), installation, "", ...planBody].join("\n");
+  const m = menu("On lance ?", [
+    ["✅ Vas-y", `setup-apply:${plan.prefix}`],
+    ["✏️ Changer de préfixe", "setup-prefix", "Rien n'est créé : je te repose la question du préfixe"],
+  ]);
+  return { screen: "setup-plan", text, menu: m, panel: setupPlanPanel({ p: null, steps, menu: m }, body(planBody)) };
 }
 
 /** Gate 00's result, after a failed setup command when there was one. */
@@ -455,7 +477,8 @@ export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
   lines.push("");
   if (g.verdict === "PASS") {
     lines.push(`  ✅ Ton sandbox est prêt.   ⚪ CEINTURE ${BELT_NAMES["⚪"]}`);
-    return { screen: "setup", text: lines.join("\n"), menu: menu("On continue ?", [["➡️ Suite", "big-picture"], ["☕ Pause", "pause"]]) };
+    const m = menu("On continue ?", [["➡️ Suite", "big-picture"], ["☕ Pause", "pause"]]);
+    return { screen: "setup", text: lines.join("\n"), menu: m, panel: setupResultPanel({ p, steps, menu: m }, body(lines)) };
   }
   const onlySkillCreator = g.checks.filter((c) => !c.ok).every((c) => c.id === "skill-creator");
   lines.push(
@@ -463,40 +486,35 @@ export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
       ? "  Il ne manque que skill-creator : installe-le, puis reviens ici."
       : "  Corrige ce qui est en ✗ (le message dit quoi faire), puis reviens ici.",
   );
-  return {
-    screen: "setup",
-    text: lines.join("\n"),
-    menu: menu("Que veux-tu faire ?", [
-      [onlySkillCreator ? "🔁 J'ai installé, revérifie" : "🔁 J'ai corrigé, revérifie", "setup-check"],
-      ["📋 Revoir le plan", "setup-plan", "Le plan d'installation, pour relancer ce qui manque"],
-    ]),
-  };
+  const m = menu("Que veux-tu faire ?", [
+    [onlySkillCreator ? "🔁 J'ai installé, revérifie" : "🔁 J'ai corrigé, revérifie", "setup-check"],
+    ["📋 Revoir le plan", "setup-plan", "Le plan d'installation, pour relancer ce qui manque"],
+  ]);
+  return { screen: "setup", text: lines.join("\n"), menu: m, panel: setupResultPanel({ p, steps, menu: m }, body(lines)) };
 }
 
-export function bigPictureScreen(steps: Step[]): ScreenOutput {
+export function bigPictureScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
   const { step, vueEnsemble } = setupTexts(steps);
-  return { screen: "big-picture", text: [header(step, steps), vueEnsemble].join("\n"), menu: menu("On continue ?", [["➡️ Suite", "how-it-works"], ["☕ Pause", "pause"]]) };
+  const m = menu("On continue ?", [["➡️ Suite", "how-it-works"], ["☕ Pause", "pause"]]);
+  return { screen: "big-picture", text: [header(step, steps), vueEnsemble].join("\n"), menu: m, panel: bigPicturePanel({ p, steps, menu: m }) };
 }
 
-export function howItWorksScreen(steps: Step[]): ScreenOutput {
+export function howItWorksScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
   const { step, commentCaMarche } = setupTexts(steps);
   const first = steps.find((s) => s.step > step.step);
-  return {
-    screen: "how-it-works",
-    text: [header(step, steps), commentCaMarche].join("\n"),
-    menu: menu(first ? `Prêt pour l'étape 1 — ${first.title} ?` : "Prêt ?", [
-      ["🚀 C'est parti", "advance", first ? `La consigne de l'étape ${first.title}` : "La suite"],
-      ["☕ Pause", "pause"],
-    ]),
-  };
+  const m = menu(first ? `Prêt pour l'étape 1 — ${first.title} ?` : "Prêt ?", [
+    ["🚀 C'est parti", "advance", first ? `La consigne de l'étape ${first.title}` : "La suite"],
+    ["☕ Pause", "pause"],
+  ]);
+  return { screen: "how-it-works", text: [header(step, steps), commentCaMarche].join("\n"), menu: m, panel: howItWorksPanel({ p, steps, menu: m }) };
 }
 
 /** The current screen, as left: what `/dojo` shows on resume. */
 export function currentScreen(p: Progress, steps: Step[], defs: Achievement[], note: (step: number) => string | null): ScreenOutput {
   if (p.finished) return endScreen(p, steps, defs);
   if (p.current.step === 0) {
-    if (p.current.screen === "big-picture") return bigPictureScreen(steps);
-    if (p.current.screen === "how-it-works") return howItWorksScreen(steps);
+    if (p.current.screen === "big-picture") return bigPictureScreen(steps, p);
+    if (p.current.screen === "how-it-works") return howItWorksScreen(steps, p);
     return setupResultScreen(p, steps);
   }
   switch (p.current.screen) {

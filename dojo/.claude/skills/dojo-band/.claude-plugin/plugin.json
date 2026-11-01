@@ -1,0 +1,1 @@
+{ "name": "dojo-band", "version": "0.1.0", "description": "Spike: SDD Dojo band above the prompt (tabs, buttons, status line)", "types": "./types/index.d.ts" }

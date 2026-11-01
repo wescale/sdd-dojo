@@ -19,7 +19,7 @@ expectation fails, 2 on a usage error.
 
 | Kind | What runs | Expected |
 |---|---|---|
-| `participant` | For each level, a fresh sandbox; `claude -p` builds the skill from the brief's seed prompt plus the level's additions; a second `claude -p` runs `/<p>-<skill> <ticket>`; then `dojo-gate` (via `claude -p --agent dojo-gate`) and the same `record-gate` scoring as the conductor | `seed`: FAIL · `contract`: at least ⭐ (⭐⭐ reported) · `own`: ⭐⭐⭐ |
+| `participant` | For each level, a fresh sandbox; `claude -p` builds the skill from the brief's seed prompt plus the level's additions; a second `claude -p` runs `/<p>-<skill> <ticket>`; then `dojo-gate` (via `claude -p --agent dojo-gate`) and the same `record-gate` scoring as the conductor | `seed`: FAIL · `contract`: ⭐ or ⭐⭐, never ⭐⭐⭐ (a copied brief earns no touch) · `own`: ⭐⭐⭐ |
 | `judge` | The contract-level sandbox gated three times | the same stars each time |
 | `broken` | The step's reference (the base, then the step rescued) checked unbroken, then each mutation on its own copy, with the gate runner only | unbroken PASS, each mutation FAIL on its named check |
 

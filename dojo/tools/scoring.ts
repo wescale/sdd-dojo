@@ -67,7 +67,7 @@ export function initProgress(opts: { prefix: string; sandboxPath: string; conten
     contentRoot: opts.contentRoot,
     startedAt: opts.now,
     current: { step: first, screen: opts.screen ?? "brief" },
-    steps: { [first]: newRecord() },
+    steps: { [first]: { ...newRecord(), openedAt: opts.now } },
     achievements: [],
     lastGate: null,
     lastRescue: null,
@@ -250,13 +250,14 @@ export function serveHint(p: Progress, steps: Step[]): { level: number; text: st
 }
 
 /** Leaves the current step, once passed. The next step becomes current; after the last, the end. */
-export function advance(p: Progress, steps: Step[]): void {
+export function advance(p: Progress, steps: Step[], now?: string): void {
   if (p.finished) return;
   if (record(p, p.current.step).status !== "passed") throw new DojoError(`l'étape ${p.current.step} n'est pas encore validée`);
   const next = steps.find((s) => s.step > p.current.step);
   if (next) {
     p.current = { step: next.step, screen: "brief" };
-    record(p, next.step);
+    const r = record(p, next.step);
+    if (now) r.openedAt ??= now;
   } else {
     p.finished = true;
     p.current.screen = "end";

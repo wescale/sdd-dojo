@@ -26,7 +26,7 @@ import {
 } from "./lib";
 
 type Level = "seed" | "contract" | "own";
-const EXPECTED: Record<Level, string> = { seed: "FAIL", contract: "≥ ⭐", own: "⭐⭐⭐" };
+const EXPECTED: Record<Level, string> = { seed: "FAIL", contract: "⭐ or ⭐⭐", own: "⭐⭐⭐" };
 const TIMEOUT = 15 * 60 * 1000;
 
 // What a simulated participant's session may do without a prompt (as in build-states.ts).
@@ -108,13 +108,13 @@ function installDraft(sandbox: string, step: Step): void {
   rmSync(join(sandbox, "skill-draft"), { recursive: true, force: true });
 }
 
-/** The brief's seed prompt with the level's additions in place of « Mes ajouts : …… ». */
+/** The brief's seed prompt with the level's additions in place of the « <Mes ajouts : …> » line. */
 export function buildPrompt(step: Step, level: Level, input: StepEvals): string {
   const additions =
     level === "seed" ? [] : [...step.contrat.map((c) => `- ${fill(c, PREFIX, step).replace(/`/g, "")}`), ...(level === "own" ? [`- ${input.ownRule}`] : [])];
   const seed = fill(step.prompt, PREFIX, step)
     .split(/\r?\n/)
-    .flatMap((line) => (/^(?:Mes ajouts|My additions)\s*:/.test(line) ? (additions.length ? ["Mes ajouts :", ...additions] : []) : [line]));
+    .flatMap((line) => (/^<?(?:Mes ajouts|My additions)\s*:/.test(line) ? (additions.length ? ["Mes ajouts :", ...additions] : []) : [line]));
   return [
     ...seed,
     "",
@@ -162,7 +162,7 @@ async function participant(level: Level, step: Step, steps: Step[], input: StepE
   await claude(sessionArgs(`/${PREFIX}-${step.skill} ${input.ticket}`), sandbox, join(logs, `${level}-run.jsonl`));
   const gate = await gateOnce(step, steps, contentRoot, sandbox, join(logs, `${level}-gate-1.json`));
   const actual = gate.verdict === "FAIL" ? `FAIL ${gate.failed.join(", ")}` : `PASS`;
-  const ok = level === "seed" ? gate.verdict === "FAIL" : level === "contract" ? gate.stars >= 1 : gate.stars === 3;
+  const ok = level === "seed" ? gate.verdict === "FAIL" : level === "contract" ? gate.stars >= 1 && gate.stars < 3 : gate.stars === 3;
   const result: EvalResult = { ...base, actual, ok, stars: [gate.stars], ms: Date.now() - start, detail: gate.judgeDropped ?? undefined };
   return { result, sandbox, gate };
 }

@@ -5,7 +5,11 @@ import { basename, join } from "node:path";
 import { parseFrontmatter, section } from "../gates/lib/parsers";
 import { contentDir } from "../gates/run";
 
-export type SetupTexts = { bienvenue: string; installation: string; vueEnsemble: string; commentCaMarche: string };
+/** The band's short texts of the setup step (`## Bandeau`), one entry per line. */
+export type SetupBand = { bienvenue: string[]; vueEnsemble: string[]; commentCaMarche: string[] };
+export type SetupTexts = { bienvenue: string; installation: string; vueEnsemble: string; commentCaMarche: string; band: SetupBand };
+/** The band's short texts of a phase step (`## Bandeau`): the ①–⑤ lines, the goal, the contract. */
+export type PhaseBand = { flow: string[]; goal: string; contract: string[] };
 
 export type Step = {
   step: number;
@@ -26,6 +30,8 @@ export type Step = {
   hints: [string, string, string];
   /** The setup step's texts; null for a phase step, whose own fields are then empty. */
   setup: SetupTexts | null;
+  /** The band's short texts of a phase step; null for the setup step (see `setup.band`). */
+  band: PhaseBand | null;
   file: string;
 };
 
@@ -35,6 +41,33 @@ export class ContentError extends Error {}
 
 const SECTIONS = ["Objectif", "Contrat", "Prompt", "À faire", "Indices"] as const;
 const SETUP_SECTIONS = ["Bienvenue", "Installation", "Vue d'ensemble", "Comment ça marche"] as const;
+
+/** The `### <title>` subsections of a section, each as its lines without blank edges. */
+function subsections(text: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const part of text.split(/^###\s+/m).slice(1)) {
+    const [title, ...lines] = part.split(/\r?\n/).map((l) => l.trimEnd());
+    while (lines.length && !lines[0]) lines.shift();
+    while (lines.length && !lines[lines.length - 1]) lines.pop();
+    out.set(title.trim(), lines);
+  }
+  return out;
+}
+
+/** Reads `## Bandeau`'s subsections, noting every missing or empty one. */
+function bandeau(body: string, titles: string[], problems: string[]): string[][] {
+  const text = section(body, "Bandeau");
+  if (text === null) {
+    problems.push("missing section ## Bandeau");
+    return titles.map(() => []);
+  }
+  const parts = subsections(text);
+  return titles.map((t) => {
+    const lines = parts.get(t);
+    if (!lines?.length) problems.push(`## Bandeau has no ### ${t}`);
+    return lines ?? [];
+  });
+}
 
 /** Parses one step file, or throws a ContentError naming the file and every problem found. */
 export function parseStep(text: string, file: string): Step {
@@ -71,6 +104,7 @@ export function parseStep(text: string, file: string): Step {
 
   if (kind === "setup") {
     const [bienvenue, installation, vueEnsemble, commentCaMarche] = SETUP_SECTIONS.map(get);
+    const [bandWelcome, bandPicture, bandHow] = bandeau(body, ["Bienvenue", "Vue d'ensemble", "Comment ça marche"], problems);
     if (problems.length) throw new ContentError(`${file}: ${problems.join("; ")}`);
     return {
       ...head,
@@ -80,7 +114,8 @@ export function parseStep(text: string, file: string): Step {
       prompt: "",
       aFaire: "",
       hints: ["", "", ""],
-      setup: { bienvenue, installation, vueEnsemble, commentCaMarche },
+      setup: { bienvenue, installation, vueEnsemble, commentCaMarche, band: { bienvenue: bandWelcome, vueEnsemble: bandPicture, commentCaMarche: bandHow } },
+      band: null,
     };
   }
 
@@ -102,6 +137,11 @@ export function parseStep(text: string, file: string): Step {
   if (indices && hints.length !== 3) problems.push(`## Indices has ${hints.length} ### Indice subsection(s), expected 3`);
   if (hints.some((h) => !h)) problems.push("## Indices has an empty hint");
 
+  const [flow, brief] = bandeau(body, ["Déroulement", "Brief"], problems);
+  const goal = brief.find((l) => l.trim() && !/^-\s/.test(l))?.trim() ?? "";
+  const contract = brief.filter((l) => /^-\s+\S/.test(l)).map((l) => l.replace(/^-\s+/, "").trim());
+  if (brief.length && (!goal || !contract.length)) problems.push("## Bandeau ### Brief needs a goal line and `- ` contract lines");
+
   if (problems.length) throw new ContentError(`${file}: ${problems.join("; ")}`);
   return {
     ...head,
@@ -112,6 +152,7 @@ export function parseStep(text: string, file: string): Step {
     aFaire,
     hints: hints as Step["hints"],
     setup: null,
+    band: { flow, goal, contract },
   };
 }
 

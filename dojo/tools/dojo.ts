@@ -33,6 +33,7 @@ import {
   type ScreenOutput,
 } from "./screens";
 import { writeGallery } from "./gallery";
+import { noteOnPanel, panelFile, writePanel, type Panel } from "./panel";
 
 const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const now = () => new Date().toISOString();
@@ -128,6 +129,11 @@ export async function run(argv: string[]): Promise<Output> {
       const p = initProgress({ prefix, sandboxPath: arg(rest, "--sandbox") ?? DEFAULT_SANDBOX, contentRoot, now: now() }, steps);
       return commit(p, briefScreen(p, steps));
     }
+    case "panel": {
+      // What the band shows at session start and after /dojo: the current screen, as left.
+      const out = await run(["state", ...rest]);
+      return { ...(out as ScreenOutput), text: `panel : ${relative(dojoDir, panelFile())}`, menu: null };
+    }
     case "state": {
       const p = loadProgress();
       if (!p) return welcomeScreen(loadSteps(arg(rest, "--content") ?? "."));
@@ -135,7 +141,8 @@ export async function run(argv: string[]): Promise<Output> {
       const out = currentScreen(p, steps, defs, note(p));
       // A journey that has not moved since init is a first visit, not a return.
       const untouched = p.current.step === steps[0]?.step && p.current.screen === "brief" && Object.values(p.steps).every((r) => !r.attempts && !r.hints && !r.rescued);
-      return untouched ? out : { ...out, text: ` 👋 Bon retour, ${p.prefix} ! On reprend où tu en étais.\n\n${out.text}` };
+      const back = `👋 Bon retour, ${p.prefix} ! On reprend où tu en étais.`;
+      return untouched ? out : { ...out, text: ` ${back}\n\n${out.text}`, panel: { ...out.panel, note: back } };
     }
     case "screen": {
       const name = rest[0];
@@ -149,7 +156,7 @@ export async function run(argv: string[]): Promise<Output> {
       if (name === "big-picture" || name === "how-it-works") {
         if (p.current.step !== 0 || p.steps[0]?.status !== "passed") throw new DojoError("cet écran suit une installation réussie");
         p.current.screen = name;
-        return commit(p, name === "big-picture" ? bigPictureScreen(steps) : howItWorksScreen(steps));
+        return commit(p, name === "big-picture" ? bigPictureScreen(steps, p) : howItWorksScreen(steps, p));
       }
       if (p.current.step === 0 && (name === "brief" || name === "improve")) return currentScreen(p, steps, defs, note(p));
       if (name === "brief") {
@@ -242,7 +249,7 @@ export async function run(argv: string[]): Promise<Output> {
     }
     case "advance": {
       const { p, steps } = journey();
-      advance(p, steps);
+      advance(p, steps, now());
       return commit(p, p.finished ? endScreen(p, steps, defs) : briefScreen(p, steps));
     }
     case "rescue-plan": {
@@ -271,20 +278,58 @@ export async function run(argv: string[]): Promise<Output> {
       if (!note) throw new DojoError(`no reference note for step ${step}`);
       return { screen: "rescue-note", text: plainNote(p ? note.replaceAll("ref-", `${p.prefix}-`) : note).join("\n"), menu: null };
     }
+    case "reset": {
+      // Start the dojo from the beginning: the journey's sandbox and dojo/.dojo/ go, the band shows the welcome.
+      const plan = resetPlan();
+      if (!rest.includes("--yes")) {
+        return { screen: "reset", text: ["Pour repartir de zéro, je supprimerais :", ...plan.remove.map((r) => `  ${r}`), ...plan.refused.map((r) => `  (pas touché : ${r})`), "", "Relance avec --yes pour le faire, puis relance claude dans dojo/."].join("\n"), menu: null };
+      }
+      for (const path of plan.paths) rmSync(path, { recursive: true, force: true });
+      const welcome = welcomeScreen(loadSteps("."));
+      return { ...welcome, text: [`Supprimé :`, ...plan.remove.map((r) => `  ${r}`), ...plan.refused.map((r) => `  (pas touché : ${r})`), "", "Le dojo repart de l'accueil : relance claude dans dojo/."].join("\n"), menu: null };
+    }
     case "screens": {
       const contentRoot = arg(rest, "--content") ?? "fixtures/demo";
       const file = writeGallery(contentRoot);
       return { written: relative(dojoDir, file) };
     }
     default:
-      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, screen, setup-plan, setup-apply, setup-check, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, rescue-plan, rescue-apply, rescue-note, screens`);
+      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, panel, reset, screen, setup-plan, setup-apply, setup-check, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, rescue-plan, rescue-apply, rescue-note, screens`);
   }
+}
+
+/** What `reset` deletes: the journey's sandbox when it looks like one (outside dojo/, the template's backlog in it), and dojo/.dojo/. */
+function resetPlan(): { paths: string[]; remove: string[]; refused: string[] } {
+  let sandboxPath = DEFAULT_SANDBOX;
+  try {
+    sandboxPath = loadProgress()?.sandboxPath ?? DEFAULT_SANDBOX;
+  } catch {
+    // An unreadable progress file goes with .dojo/; the default sandbox is used.
+  }
+  const sandbox = resolve(dojoDir, sandboxPath);
+  const paths: string[] = [];
+  const remove: string[] = [];
+  const refused: string[] = [];
+  const inside = (a: string, b: string) => !relative(b, a).startsWith("..") && relative(b, a) !== "";
+  if (existsSync(sandbox)) {
+    const looksLikeSandbox = existsSync(join(sandbox, "backlog/T1.md")) && !inside(dojoDir, sandbox) && sandbox !== dojoDir && !inside(sandbox, dojoDir);
+    if (looksLikeSandbox) {
+      paths.push(sandbox);
+      remove.push(`${relative(process.cwd(), sandbox) || sandbox}/  (ton sandbox, ses skills et son historique git)`);
+    } else refused.push(`${sandbox} : ne ressemble pas à un sandbox du dojo`);
+  }
+  if (existsSync(stateDir())) {
+    paths.push(stateDir());
+    remove.push(`${relative(process.cwd(), stateDir()) || stateDir()}/  (progression, bandeau, prompts)`);
+  }
+  if (!remove.length) remove.push("rien : le dojo est déjà à zéro");
+  return { paths, remove, refused };
 }
 
 /** The menu of the current screen, without repeating its text: what the conductor shows after a question. */
 function menuOf(p: Progress, steps: Step[]): ScreenOutput {
   const out = currentScreen(p, steps, loadAchievements(), note(p));
-  return { screen: out.screen, text: "", menu: out.menu ?? stepMenu(p) };
+  return { screen: out.screen, text: "", menu: out.menu ?? stepMenu(p), panel: out.panel };
 }
 
 /** The last line of a screen in text form: the menu as one line of JSON. */
@@ -300,20 +345,25 @@ export function format(out: Output, json: boolean): string {
   return [screen.text, ...(screen.menu ? [`${MENU_MARK}${JSON.stringify(screen.menu)}`] : [])].filter(Boolean).join("\n");
 }
 
-/** Where `--file` puts the screen: the conductor reads it, so the raw output never shows. */
-export const screenFile = () => join(stateDir(), "screen.txt");
+/** Runs a command; a screen also becomes the band's panel, a refusal a note on the panel shown. */
+export async function main(argv: string[]): Promise<string> {
+  const json = argv.includes("--json");
+  try {
+    const out = await run(argv.filter((a) => a !== "--json"));
+    if ("panel" in out && out.panel) writePanel(out.panel as Panel);
+    return format(out, json);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (err instanceof DojoError) noteOnPanel(message);
+    throw Object.assign(new Error(message), { output: JSON.stringify({ error: message }) });
+  }
+}
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const argv = process.argv.slice(2);
   try {
-    const text = format(await run(argv.filter((a) => a !== "--json" && a !== "--file")), argv.includes("--json"));
-    if (argv.includes("--file")) {
-      mkdirSync(stateDir(), { recursive: true });
-      writeFileSync(screenFile(), `${text}\n`);
-      console.log(`écran prêt : ${screenFile()}`);
-    } else console.log(text);
+    console.log(await main(process.argv.slice(2)));
   } catch (err) {
-    console.log(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+    console.log((err as { output?: string }).output ?? JSON.stringify({ error: String(err) }));
     process.exit(1);
   }
 }

@@ -17,7 +17,7 @@ describe("init and state", () => {
     expect(out.screen).toBe("brief");
     const p = loadProgress()!;
     expect(p).toMatchObject({ version: 1, prefix: "dp", sandboxPath: "../sandbox", contentRoot: "fixtures/demo", current: { step: 99, screen: "brief" } });
-    expect(p.steps[99]).toEqual({ status: "open", attempts: 0, hints: 0, rescued: false, stars: 0, bestStarsAt: null, touch: null });
+    expect(p.steps[99]).toEqual({ status: "open", attempts: 0, hints: 0, rescued: false, stars: 0, bestStarsAt: null, touch: null, openedAt: expect.any(String) });
     expect(p.summary).toEqual({ belt: "⚪", title: "Note", position: "1/1", stars: 0, achievements: 0, finished: false });
   });
 

@@ -25,7 +25,7 @@ describe("setup plan", () => {
     const sandbox = join(mkdtempSync(join(tmpdir(), "setup-")), "sandbox");
     const plan = planSetup({ prefix: "dp", sandbox });
     expect(plan.exists).toBe(false);
-    expect(plan.steps.map((s) => [s.kind, s.run])).toEqual([["copy", true], ["deps", true], ["git", true], ["tests", true]]);
+    expect(plan.steps.map((s) => [s.kind, s.run])).toEqual([["copy", true], ["deps", true], ["git", true], ["guard", true], ["tests", true]]);
     expect(plan.steps[0]).toMatchObject({ command: null, label: expect.stringContaining("(sans node_modules)") });
     expect(plan.steps[2].command).toBe('git init && git add -A && git -c user.name=dp -c user.email=dp@dojo.local commit -m "initial catalog app"');
   });
@@ -34,7 +34,7 @@ describe("setup plan", () => {
     const sandbox = gitSandbox();
     const plan = planSetup({ prefix: "dp", sandbox });
     expect(plan.exists).toBe(true);
-    expect(plan.steps.map((s) => [s.kind, s.run])).toEqual([["copy", false], ["deps", true], ["git", false], ["tests", true]]);
+    expect(plan.steps.map((s) => [s.kind, s.run])).toEqual([["copy", false], ["deps", true], ["git", false], ["guard", true], ["tests", true]]);
   });
 
   it("leaves a modified file of an existing sandbox unchanged", () => {
@@ -68,4 +68,21 @@ describe.skipIf(process.env.DOJO_OFFLINE === "1")("setup apply (network)", () =>
     // node_modules is not committed.
     expect(spawnSync("git", ["ls-files", "node_modules"], { cwd: sandbox, encoding: "utf8" }).stdout).toBe("");
   }, 180_000);
+});
+
+describe("the guard", () => {
+  it("denies dojo/ to the Read tool and to Bash, out of git", async () => {
+    const { guardSettings, writeGuard, hasGuard, GUARD_FILE } = await import("./setup");
+    const sandbox = gitSandbox();
+    expect(hasGuard(sandbox)).toBe(false);
+    writeGuard(sandbox);
+    writeGuard(sandbox);
+    expect(hasGuard(sandbox)).toBe(true);
+    const g = guardSettings();
+    expect(g.permissions.deny[0]).toMatch(/^Read\(\/\/.+\/dojo\/\*\*\)$/);
+    expect(g.sandbox).toMatchObject({ enabled: true, filesystem: { denyRead: [expect.stringMatching(/\/dojo$/)] } });
+    expect(readFileSync(join(sandbox, ".git/info/exclude"), "utf8").match(/settings\.local\.json/g)).toHaveLength(1);
+    const status = spawnSync("git", ["status", "--porcelain"], { cwd: sandbox, encoding: "utf8" }).stdout;
+    expect(status).not.toContain(GUARD_FILE.split("/").pop());
+  });
 });

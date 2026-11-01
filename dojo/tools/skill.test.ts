@@ -5,17 +5,24 @@ import { gallery } from "./gallery";
 import { dojoDir } from "./testkit";
 
 const skill = readFileSync(join(dojoDir, ".claude/skills/dojo/SKILL.md"), "utf8");
-/** The action names in the first column of the skill's action table. */
-const table = new Set(
-  [...skill.matchAll(/^\| (`[^|]+`(?: \/ `[^|]+`)*) \|/gm)].flatMap((m) => [...m[1].matchAll(/`([^`:]+)(?::<\w+>)?`/g)].map((a) => a[1])),
-);
 
 describe("the /dojo skill", () => {
-  it("maps every action the tool's menus emit", () => {
-    const emitted = new Set(
-      [".", "fixtures/demo"].flatMap((root) => gallery(root).flatMap(({ out }) => out.menu?.options.map((o) => o.action.split(":")[0]) ?? [])),
+  it("has exactly three entries: /dojo, /dojo gate, /dojo compare", () => {
+    const entries = [...skill.matchAll(/^## `(\/dojo[^`]*)`/gm)].map((m) => m[1]);
+    expect(entries).toEqual(["/dojo", "/dojo gate", "/dojo compare"]);
+  });
+
+  it("never asks a question dialog and never prints a screen", () => {
+    expect(skill).not.toMatch(/AskUserQuestion/);
+    expect(skill).not.toMatch(/§MENU|```text/);
+  });
+
+  it("covers the only actions the band sends to the conductor", () => {
+    const sent = new Set(
+      [".", "fixtures/demo"].flatMap((root) =>
+        gallery(root).flatMap(({ out }) => out.panel.buttons.flatMap((b) => ("conductor" in b.run ? [b.run.conductor] : []))),
+      ),
     );
-    expect(emitted.size).toBeGreaterThan(10);
-    expect([...emitted].filter((a) => !table.has(a))).toEqual([]);
+    expect([...sent].sort()).toEqual(["compare", "gate"]);
   });
 });

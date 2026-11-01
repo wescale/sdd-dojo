@@ -13,7 +13,7 @@ try {
   // No usable input: show the line without the model check.
 }
 
-let line = "🥋 tape /dojo pour commencer";
+let line = "🥋 SDD Dojo";
 try {
   if (existsSync(progressFile)) {
     const p = JSON.parse(readFileSync(progressFile, "utf8"));

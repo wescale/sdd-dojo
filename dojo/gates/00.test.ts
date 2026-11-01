@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gate, hasSkillCreator } from "./00";
+import { GUARD_FILE, writeGuard } from "../tools/setup";
 
 const dojo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const template = join(dojo, "sandbox-template");
@@ -32,6 +33,7 @@ function sandbox(): string {
   git("init", "-q");
   git("add", "-A");
   git("commit", "-q", "-m", "initial catalog app");
+  writeGuard(dir);
   return dir;
 }
 
@@ -74,7 +76,7 @@ describe("gate 00 without a sandbox", () => {
 describe.skipIf(!existsSync(templateDeps))("gate 00 on a set-up sandbox", { timeout: 60_000 }, () => {
   it("passes", () => {
     const checks = gate({ sandbox: sandbox(), prefix: "dp" });
-    expect(checks.map((c) => c.id)).toEqual(["sandbox", "template", "git", "deps", "tests", "prefix", "opus", "skill-creator"]);
+    expect(checks.map((c) => c.id)).toEqual(["sandbox", "template", "git", "deps", "tests", "prefix", "guard", "opus", "skill-creator"]);
     expect(checks.filter((c) => !c.ok)).toEqual([]);
   });
 
@@ -82,6 +84,9 @@ describe.skipIf(!existsSync(templateDeps))("gate 00 on a set-up sandbox", { time
     const noTemplate = sandbox();
     rmSync(join(noTemplate, "backlog/T1.md"));
     expect(failed(noTemplate)).toEqual(["template"]);
+    const noGuard = sandbox();
+    rmSync(join(noGuard, GUARD_FILE));
+    expect(failed(noGuard)).toEqual(["guard"]);
 
     const noGit = sandbox();
     rmSync(join(noGit, ".git"), { recursive: true });
@@ -97,7 +102,7 @@ describe.skipIf(!existsSync(templateDeps))("gate 00 on a set-up sandbox", { time
     expect(failed(noDeps)).toEqual(["deps"]);
 
     const noOpus = sandbox();
-    writeFileSync(join(noOpus, ".claude/settings.json"), '{ "model": "sonnet" }');
+    writeFileSync(join(noOpus, ".claude/settings.json"), '{ "model": "sonnet", "permissions": { "blockReadsOutsideWorkingDirectories": true } }');
     expect(failed(noOpus)).toEqual(["opus"]);
 
     expect(failed(sandbox(), "DP-1")).toEqual(["prefix"]);

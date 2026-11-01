@@ -18,12 +18,14 @@
    ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
    ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
       message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
-──── à coller ──────────────────────────────────────────────────────────
+──── à coller ───────────────────────────────────────────────────────────
 Utilise skill-creator pour créer un skill nommé "dp-note".
 À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
 un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
-Mes ajouts : ……
-────────────────────────────────────────────────────────────────────────
+Si tu le testes, efface ensuite ce qu'il a écrit dans .sdd/notes/ : je le
+lancerai moi-même dans une session neuve.
+<Mes ajouts : remplace cette ligne par le contrat et ta touche perso>
+─────────────────────────────────────────────────────────────────────────
    ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
       /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
    ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
@@ -34,19 +36,16 @@ Mes ajouts : ……
   A ✅ J'ai terminé, valide mon étape
   B 🤔 Je suis bloqué, un indice
   C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
-  D 📋 Ma progression
 
 ==================== menu (reprise) ==========================
 
  🟡 ÉTAPE 1/1 — NOTE
  Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.
- (📋 Ma progression te permet aussi de revoir la consigne.)
 
 ❯ Que veux-tu faire ?   (…ou pose-moi une question)
   A ✅ J'ai terminé, valide mon étape
   B 🤔 Je suis bloqué, un indice
   C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
-  D 📋 Ma progression
 
 ==================== indice 1 ================================
 
@@ -59,7 +58,6 @@ Mes ajouts : ……
   A ✅ J'ai terminé, valide mon étape
   B 🤔 Je suis bloqué, un indice
   C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
-  D 📋 Ma progression
 
 ==================== indice 2 ================================
 
@@ -72,7 +70,6 @@ Mes ajouts : ……
   A ✅ J'ai terminé, valide mon étape
   B 🤔 Je suis bloqué, un indice
   C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
-  D 📋 Ma progression
 
 ==================== indice 3 ================================
 
@@ -86,7 +83,6 @@ Mes ajouts : ……
   A ✅ J'ai terminé, valide mon étape
   B 🤔 Je suis bloqué, un indice
   C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
-  D 📋 Ma progression
 
 ==================== indice 4 ================================
 
@@ -100,7 +96,6 @@ Mes ajouts : ……
   A ✅ J'ai terminé, valide mon étape
   B 🤔 Je suis bloqué, un indice
   C 🛟 Sauve-moi (solution de référence, ⭐ fixe)
-  D 📋 Ma progression
 
 ==================== gate FAIL ===============================
 
@@ -122,12 +117,14 @@ Mes ajouts : ……
    ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
    ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
       message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
-──── à coller ──────────────────────────────────────────────────────────
+──── à coller ───────────────────────────────────────────────────────────
 Utilise skill-creator pour créer un skill nommé "dp-note".
 À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
 un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
-Mes ajouts : ……
-────────────────────────────────────────────────────────────────────────
+Si tu le testes, efface ensuite ce qu'il a écrit dans .sdd/notes/ : je le
+lancerai moi-même dans une session neuve.
+<Mes ajouts : remplace cette ligne par le contrat et ta touche perso>
+─────────────────────────────────────────────────────────────────────────
    ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
       /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
    ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
@@ -204,7 +201,6 @@ Mes ajouts : ……
   A ✅ J'ai amélioré mon skill, revalide
   B 🚀 Étape suivante
   C 🤔 Un indice
-  D 📋 Ma progression
 
 ==================== gate PASS ⭐⭐⭐ (forgeron) ================
 
@@ -263,12 +259,14 @@ Mes ajouts : ……
    ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
    ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
       message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
-──── à coller ──────────────────────────────────────────────────────────
+──── à coller ───────────────────────────────────────────────────────────
 Utilise skill-creator pour créer un skill nommé "dp-note".
 À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
 un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
-Mes ajouts : ……
-────────────────────────────────────────────────────────────────────────
+Si tu le testes, efface ensuite ce qu'il a écrit dans .sdd/notes/ : je le
+lancerai moi-même dans une session neuve.
+<Mes ajouts : remplace cette ligne par le contrat et ta touche perso>
+─────────────────────────────────────────────────────────────────────────
    ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
       /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
    ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
@@ -295,13 +293,11 @@ Mes ajouts : ……
 
  🟡 ÉTAPE 1/1 — NOTE
  Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.
- (📋 Ma progression te permet aussi de revoir la consigne.)
 
 ❯ Que veux-tu faire ?   (…ou pose-moi une question)
   A ✅ J'ai amélioré mon skill, revalide
   B 🚀 Étape suivante
   C 🤔 Un indice
-  D 📋 Ma progression
 
 ==================== progression =============================
 
@@ -336,12 +332,14 @@ Mes ajouts : ……
    ① Ouvre un 2ᵉ terminal, depuis le dossier cloné : cd sandbox && claude
    ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
       message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
-──── à coller ──────────────────────────────────────────────────────────
+──── à coller ───────────────────────────────────────────────────────────
 Utilise skill-creator pour créer un skill nommé "dp-note".
 À partir d'un id de ticket (par ex. T1), il lit backlog/<id>.md et écrit
 un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
-Mes ajouts : ……
-────────────────────────────────────────────────────────────────────────
+Si tu le testes, efface ensuite ce qu'il a écrit dans .sdd/notes/ : je le
+lancerai moi-même dans une session neuve.
+<Mes ajouts : remplace cette ligne par le contrat et ta touche perso>
+─────────────────────────────────────────────────────────────────────────
    ③ Teste-le dans une session neuve : quitte claude (/exit), relance claude, puis
       /dp-note T1. Un skill tout neuf n'apparaît qu'au démarrage de claude.
    ④ Ouvre .sdd/notes/T1.md et relis : c'est la note que TU voulais ?
@@ -442,18 +440,15 @@ Mes ajouts : ……
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🔍 Compare ma version et la référence
   B 🚀 Étape suivante
-  C 📋 Ma progression
 
 ==================== menu de l'étape sauvée ==================
 
  🟡 ÉTAPE 1/1 — NOTE
  Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.
- (📋 Ma progression te permet aussi de revoir la consigne.)
 
 ❯ Que veux-tu faire ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
-  B 📋 Ma progression
-  C ☕ Pause
+  B ☕ Pause
 
 ==================== fin du parcours =========================
 
@@ -479,8 +474,7 @@ Mes ajouts : ……
  Tape /dojo quand tu veux revoir ton parcours.
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
-  A 📋 Mon parcours détaillé
-  B ☕ Fermer
+  A ☕ Fermer
 
 ==================== progression (fin) =======================
 

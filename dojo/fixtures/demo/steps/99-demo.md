@@ -27,7 +27,9 @@ suivante peut le relire.
 Utilise skill-creator pour créer un skill nommé "{prefix}-note".
 À partir d'un id de ticket (par ex. {ticket}), il lit backlog/<id>.md et écrit
 un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
-Mes ajouts : ……
+Si tu le testes, efface ensuite ce qu'il a écrit dans .sdd/notes/ : je le
+lancerai moi-même dans une session neuve.
+<Mes ajouts : remplace cette ligne par le contrat et ta touche perso>
 ```
 
 ## À faire
@@ -58,3 +60,23 @@ qu'il y a en ligne 1, puis les sections, dans l'ordre.
 Demande à skill-creator d'ajouter au skill : « La ligne 1 de la note est la ligne 1 du ticket,
 recopiée telle quelle. Termine par une section `## Risques` avec au moins deux risques
 concrets. » Puis relance claude et `/{prefix}-note {ticket}`.
+
+## Bandeau
+
+### Déroulement
+
+① Ouvre le terminal 2 : `cd sandbox && claude`
+② Colle le prompt (📋) et complète-le avec le contrat (onglet
+   📖 Brief) et ta touche perso
+③ Session neuve : `/exit`, `claude`, puis `/{prefix}-note {ticket}`
+④ Relis `.sdd/notes/{ticket}.md` : c'est la note que TU voulais ?
+⑤ Reviens ici : ✅ Vérifier
+
+### Brief
+
+Objectif : `{prefix}-note` résume un ticket dans une note sur disque.
+
+- `SKILL.md` : frontmatter avec `name` et `description`
+- `.sdd/notes/{ticket}.md` existe
+- sa ligne 1 est la ligne 1 du ticket, recopiée telle quelle
+- une section `## Risques` liste au moins 2 risques

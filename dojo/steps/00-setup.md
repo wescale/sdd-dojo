@@ -65,4 +65,38 @@ minutes: 5
  🤔 Bloqué ? Demande un indice (gratuit), ou 🛟 Sauve-moi : j'installe
     la solution de référence et tu continues (⭐ fixe).
 
- 💬 Une question ? Écris-la dans le champ libre de n'importe quel menu.
+ 💬 Une question ? Tape-la dans le prompt.
+
+## Bandeau
+
+### Bienvenue
+
+🥋 Bienvenue au dojo ! En 1h30, tu forges TA propre usine SDD :
+   des skills Claude Code qui planifient un ticket, l'implémentent,
+   le relisent et l'archivent, avec des fichiers comme contrat.
+
+⚠ Le dojo est réglé sur Opus : garde Opus dans tes deux terminaux.
+
+### Vue d'ensemble
+
+🗺 Ton usine transforme un ticket en changement livré :
+
+   🟡 plan ─► 🟠 implement ─► 🟢 review ⟲ ─► 🔵 archive
+
+🖥 Terminal 1 (ici) : le dojo, ses consignes et ses boutons.
+   Terminal 2 : `cd sandbox && claude`, là où tu construis.
+
+🔁 À chaque étape : consigne, construis, lance, relis, valide.
+
+### Comment ça marche
+
+🧭 Rien à retenir : la suite est toujours un bouton du bandeau.
+
+⭐ Les étoiles d'une étape :
+   ⭐     — ton skill respecte le contrat : le gate passe
+   ⭐⭐   — il est soigné, au-delà du contrat
+   ⭐⭐⭐ — il porte une règle qui vient de TOI
+
+🤔 Bloqué ? Un indice (gratuit), ou 🛟 Sauve-moi (⭐ fixe).
+
+❓ Une question ? Tape-la dans le prompt.

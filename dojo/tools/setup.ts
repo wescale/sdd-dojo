@@ -1,7 +1,7 @@
 // Step 0 setup (design D2, D4): plan first, then copy the template to the sandbox, install its
 // dependencies and commit it. Like rescue, the screen and the run read the same plan.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lastLines } from "../gates/00";
@@ -30,10 +30,52 @@ export function gitUserName(): string {
   return out.status === 0 ? out.stdout.trim() : "";
 }
 
-export type SetupStepKind = "copy" | "deps" | "git" | "tests";
+export type SetupStepKind = "copy" | "guard" | "deps" | "git" | "tests";
 /** One line of the plan. `command` is the shell line shown, null for the copy (done in code). */
 export type SetupStep = { kind: SetupStepKind; label: string; command: string | null; run: boolean };
 export type SetupPlan = { prefix: string; sandbox: string; shown: string; exists: boolean; steps: SetupStep[] };
+
+/** Where the guard lives: machine-specific (the absolute path to dojo/), so gitignored. */
+export const GUARD_FILE = ".claude/settings.local.json";
+
+/**
+ * The sandbox's guard: a session in the sandbox cannot read dojo/ (its steps, rubrics, gates and
+ * solutions). Deny rules stop the Read and Edit tools; the Bash sandbox stops `cat`, `grep -r` or a
+ * script at the OS level. The template's settings.json also blocks reads outside the folder.
+ */
+export function guardSettings(dojo = dojoDir) {
+  const real = realpathSync(dojo);
+  return {
+    permissions: { deny: [`Read(/${real}/**)`, `Edit(/${real}/**)`] },
+    sandbox: { enabled: true, filesystem: { denyRead: [real] } },
+  };
+}
+
+/** True when the sandbox's local settings hold the guard for this dojo/. */
+export function hasGuard(sandbox: string, dojo = dojoDir): boolean {
+  try {
+    const local = JSON.parse(readFileSync(join(sandbox, GUARD_FILE), "utf8"));
+    const want = guardSettings(dojo);
+    const deny: string[] = local?.permissions?.deny ?? [];
+    const denyRead: string[] = local?.sandbox?.filesystem?.denyRead ?? [];
+    return want.permissions.deny.every((r) => deny.includes(r)) && local?.sandbox?.enabled === true && denyRead.includes(want.sandbox.filesystem.denyRead[0]);
+  } catch {
+    return false;
+  }
+}
+
+/** Writes the guard after the initial commit, and keeps it out of git (it holds this machine's path). */
+export function writeGuard(sandbox: string): void {
+  const file = join(sandbox, GUARD_FILE);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(guardSettings(), null, 2)}\n`);
+  const exclude = join(sandbox, ".git/info/exclude");
+  if (existsSync(join(sandbox, ".git"))) {
+    mkdirSync(dirname(exclude), { recursive: true });
+    const current = existsSync(exclude) ? readFileSync(exclude, "utf8") : "";
+    if (!current.split("\n").includes(`/${GUARD_FILE}`)) writeFileSync(exclude, `${current}${current && !current.endsWith("\n") ? "\n" : ""}/${GUARD_FILE}\n`);
+  }
+}
 
 const commitArgs = (prefix: string) => ["-c", `user.name=${prefix}`, "-c", `user.email=${prefix}@dojo.local`, "commit", "-q", "-m", "initial catalog app"];
 
@@ -54,6 +96,7 @@ export function planSetup({ prefix, sandbox, shown = relative(dojoDir, sandbox) 
         command: `git init && git add -A && git ${commitArgs(prefix).filter((a) => a !== "-q").map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}`,
         run: !existsSync(join(sandbox, ".git")),
       },
+      { kind: "guard", label: `protège le dojo : depuis ${shown}, claude ne peut pas lire dojo/ (${GUARD_FILE}, hors git)`, command: null, run: !hasGuard(sandbox) },
       { kind: "tests", label: "lance les tests (gate 00)", command: "npm test", run: true },
     ],
   };
@@ -75,6 +118,13 @@ export function applySetup(plan: SetupPlan): SetupResult {
     if (step.kind === "copy") {
       try {
         cpSync(templateDir, plan.sandbox, { recursive: true, filter: (src) => !relative(templateDir, src).split(sep).includes("node_modules") });
+      } catch (err) {
+        return fail(err instanceof Error ? err.message : String(err));
+      }
+    }
+    if (step.kind === "guard") {
+      try {
+        writeGuard(plan.sandbox);
       } catch (err) {
         return fail(err instanceof Error ? err.message : String(err));
       }
