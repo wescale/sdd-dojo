@@ -9,6 +9,7 @@ import { planFreeze, planReplay, type FreezePlan, type ReplayPlan } from "./chec
 import { BELT_NAMES, beltOf, totalStars, type Achievement } from "./scoring";
 import { planSetup, type SetupPlan } from "./setup";
 import {
+  appOverviewPanel,
   bigPicturePanel,
   briefPanel,
   freezePanel,
@@ -22,7 +23,7 @@ import {
 } from "./panel";
 
 /** Step 0's actions. `setup-plan` and `setup-apply` carry the prefix: `setup-plan:dp`. */
-export type SetupAction = "setup-prefix" | "setup-plan" | "setup-apply" | "setup-check" | "big-picture" | "how-it-works";
+export type SetupAction = "setup-prefix" | "setup-plan" | "setup-apply" | "setup-check" | "big-picture" | "app-overview" | "how-it-works";
 
 export type Action =
   | SetupAction
@@ -78,6 +79,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "setup-apply": "Copie, npm ci, git init et commit, puis les tests (≈ 1 min)",
   "setup-check": "Je relance les vérifications, sans rien réinstaller",
   "big-picture": "L'usine que tu vas construire, les deux terminaux, la boucle",
+  "app-overview": "L'app Catalog et les trois tickets du backlog",
   "how-it-works": "Comment on avance ensemble dans le dojo",
   gate: "Le dojo vérifie ton sandbox, puis le juge note ton skill (≈ 1 min)",
   hint: "Le prochain des 3 indices. Un indice ne coûte aucune étoile",
@@ -623,8 +625,15 @@ export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
 
 export function bigPictureScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
   const { step, vueEnsemble } = setupTexts(steps);
-  const m = menu("On continue ?", [["➡️ Suite", "how-it-works"], ["☕ Pause", "pause"]]);
+  const m = menu("On continue ?", [["➡️ Suite", "app-overview"], ["☕ Pause", "pause"]]);
   return { screen: "big-picture", text: [header(step, steps), vueEnsemble].join("\n"), menu: m, panel: bigPicturePanel({ p, steps, menu: m }) };
+}
+
+/** The Catalog app and the three tickets, short and skippable: only the band text exists. */
+export function appOverviewScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
+  const { step, band } = setupTexts(steps);
+  const m = menu("On continue ?", [["➡️ Suite", "how-it-works"], ["☕ Pause", "pause"]]);
+  return { screen: "app-overview", text: [header(step, steps), ...band.appTickets].join("\n"), menu: m, panel: appOverviewPanel({ p, steps, menu: m }) };
 }
 
 export function howItWorksScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
@@ -642,6 +651,7 @@ export function currentScreen(p: Progress, steps: Step[], defs: Achievement[], n
   if (p.finished) return endScreen(p, steps, defs);
   if (p.current.step === 0) {
     if (p.current.screen === "big-picture") return bigPictureScreen(steps, p);
+    if (p.current.screen === "app-overview") return appOverviewScreen(steps, p);
     if (p.current.screen === "how-it-works") return howItWorksScreen(steps, p);
     return setupResultScreen(p, steps);
   }
