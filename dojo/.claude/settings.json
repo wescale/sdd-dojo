@@ -12,7 +12,13 @@
     ]
   },
   "permissions": {
-    "allow": ["Bash(npx tsx tools/dojo.ts *)", "Bash(npx tsx gates/run.ts *)"],
+    "allow": [
+      "Bash(npx tsx tools/dojo.ts *)",
+      "Bash(npx tsx gates/run.ts *)",
+      "Read(~/.claude/projects/**)",
+      "Bash(git -C * log *)",
+      "Bash(git -C * show *)"
+    ],
     "deny": ["Read(/solutions/**)", "Read(/gates/acceptance/**)"],
     "additionalDirectories": ["../sandbox"]
   }
