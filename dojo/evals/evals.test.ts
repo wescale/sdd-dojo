@@ -21,10 +21,10 @@ describe("report", () => {
     const text = table(makeReport(99, "fixtures/demo", "2.1", "t", [
       result(true),
       { kind: "judge", name: "3× same sandbox", expected: "same stars", actual: "disagree", ok: false, stars: [2, 2, 1], ms: 90000 },
-      { kind: "participant", name: "seed", expected: "FAIL", actual: "FAIL risques", ok: true, skillCreator: true, ms: 60000 },
+      { kind: "participant", name: "seed", expected: "FAIL", actual: "FAIL risques", ok: true, skillCreator: true, ms: 60000, detail: "sessions: 2" },
     ]));
     expect(text).toContain("disagree (⭐⭐ · ⭐⭐ · ⭐)");
-    expect(text).toMatch(/✓ +participant +seed +FAIL +FAIL risques +skill-creator +60s/);
+    expect(text).toMatch(/✓ +participant +seed +FAIL +FAIL risques +skill-creator +60s +sessions: 2/);
     expect(text).toContain("1 expectation(s) failed.");
   });
 });
@@ -85,7 +85,7 @@ describe("step 1 evals", () => {
 
 describe("levels and expectations", () => {
   it("default to FAIL, ⭐ or ⭐⭐, ⭐⭐ and ⭐⭐⭐, narrowed per step", () => {
-    expect(DEFAULT_EXPECT).toEqual({ seed: [0], contract: [1, 2], improve: [2], own: [3] });
+    expect(DEFAULT_EXPECT).toEqual({ seed: [0], contract: [1, 2], improve: [2], pasted: [2], own: [3] });
     expect(expectedStars({}, "contract")).toEqual([1, 2]);
     expect(expectedStars({ expect: { contract: [1] } }, "contract")).toEqual([1]);
     expect(expectedStars({ expect: { contract: [1] } }, "own")).toEqual([3]);
@@ -101,8 +101,9 @@ describe("step 2 prompts", () => {
   const TWO = "Pour ⭐⭐, rends-le fiable";
   const THREE = "Pour ⭐⭐⭐, rends-le à toi";
 
-  it("play step 2 at four levels", () => {
-    expect(levelsOf(step)).toEqual(["seed", "contract", "improve", "own"]);
+  it("play step 2 at five levels, pasted expected at ⭐⭐", () => {
+    expect(levelsOf(step)).toEqual(["seed", "contract", "improve", "pasted", "own"]);
+    expect(DEFAULT_EXPECT.pasted).toEqual([2]);
   });
 
   it("seed: plan and tasks only, nothing of the contract or the stars", () => {
@@ -130,5 +131,16 @@ describe("step 2 prompts", () => {
     expect(own.indexOf(TWO)).toBeGreaterThan(own.indexOf("git status"));
     expect(own.indexOf(THREE)).toBeGreaterThan(own.indexOf(TWO));
     expect(own.trimEnd().endsWith(`- ${input.ownRule}`)).toBe(true);
+  });
+
+  it("pasted: the Brief and both Améliorer texts verbatim, without the own rule", () => {
+    const pasted = before(buildPrompt(step, "pasted", input));
+    const own = before(buildPrompt(step, "own", input));
+    expect(pasted).toContain("Objectif : `ev-implement` réalise le plan de T1");
+    expect(pasted).toContain(TWO);
+    expect(pasted).toContain(THREE);
+    expect(pasted).toContain("une règle que skill-creator ajoute seul ne compte pas.");
+    expect(pasted).not.toContain(input.ownRule);
+    expect(own.startsWith(pasted.trimEnd())).toBe(true);
   });
 });

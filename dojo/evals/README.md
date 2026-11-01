@@ -31,6 +31,7 @@ Levels, each pasting exactly what a participant reads, under « Mes ajouts : »:
 | `seed` | none: the « Mes ajouts » line is removed | FAIL |
 | `contract` | the band Brief (`## Bandeau` → `### Brief`): its goal line and contract lines, verbatim | ⭐ or ⭐⭐ (never ⭐⭐⭐: a copied brief earns no touch) |
 | `improve` | the Brief, then the `## Améliorer` → `### ⭐⭐` text. Only for a step with `## Améliorer` | ⭐⭐ |
+| `pasted` | the Brief, the `### ⭐⭐` and `### ⭐⭐⭐` texts, and no rule of the participant's own. Only for a step with `## Améliorer` | ⭐⭐ (the touch must come from the participant) |
 | `own` | the Brief, the `### ⭐⭐` and `### ⭐⭐⭐` texts when the step has them, then the step's `ownRule` | ⭐⭐⭐ |
 
 A step narrows a level with `expect` (from step 2, the contract level must score exactly ⭐: a
@@ -41,6 +42,14 @@ may not write under `.claude/` (allow rules do not lift that protection), so the
 moves the draft into `.claude/skills/`, as skill-creator would have written it in an interactive
 session. The table says which path each build took (skill-creator or direct). The simulated participant's
 prefix is `ev`.
+
+The judge reads the build sessions as the participant's sessions (add-session-evidence): the
+`claude -p` runs keep their session files under the temp sandbox's folder in `~/.claude/projects/`,
+and the harness gives `dojo-gate` the skill name and `since` = the time the sandbox was made. The
+`detail` column of each participant row says what the extract found (`sessions: N`, or
+`no session: <reason>` when the judge fell back to the skill alone). Best-effort checks:
+`DOJO_SESSIONS=off` turns the extract off, and `DOJO_EVAL_DENY_SESSIONS=1` denies the judge its
+`sessions` command; the gate and the judge must still answer.
 
 Sandboxes live in the system temp folder (`dojo-eval-*`), never inside the repo, so the authoring
 `.claude/` and `openspec/` cannot reach them. Each one is a template copy with its own git repo,
@@ -81,6 +90,8 @@ The step file must name its skill (`skill:` in the frontmatter) for the particip
   to a model, or the gate is stricter than the contract says. Above its expected stars: the model
   adds the ⭐⭐ points by itself; make the rubric's questions stricter.
 - `improve` below ⭐⭐: the Améliorer text is unclear to a model, or the rubric asks for more.
+- `pasted` at ⭐⭐⭐: the judge took a rule skill-creator added (or the ⭐⭐⭐ text) for a touch. Check
+  that the row says `sessions: N`, then the `dojo-gate` text and the rubric's session paragraph.
 - `variant` fails: the log `variant-<name>-run.jsonl` shows what the skill did.
 - `own` below ⭐⭐⭐: check `judge.touch` in the gate log. Either the rubric's « Touche perso » is
   too narrow, or the own rule did not reach the skill.

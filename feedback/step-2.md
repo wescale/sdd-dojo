@@ -96,4 +96,17 @@ Round 1 notes, worth your eye:
 - `open-item`: the improve-level skill answered « T1 n'est pas prêt… Je n'ai touché à aucun
   fichier » and listed the open question, in 14 s.
 
+## Session evidence (add-session-evidence)
+
+Task 1.4, tried on your real sandbox sessions (2026-11-01, read-only, no window):
+- `sessions --skill dp-plan`: 5 sessions, 3,344 bytes, 62 lines. The builds of 2026-10-31
+  (19:45) and 2026-11-01 (12:40, 13:24) with the pasted prompt, and the `/dp-plan T1` runs. No
+  subagent hand-back, no skill text.
+- `sessions --skill dp-note`: 3 sessions, 2,444 bytes. The answers of 2026-10-30 16:45 to
+  skill-creator's questions: two `picked` (with the other options) and one `free text`
+  (« Juste modifie le skill, je exec moi même »), plus the `/skill-creator:skill-creator …`
+  commands that asked for the rules.
+- The `sandbox/` folder did not exist at the time (reset): the extract falls back to the plain
+  resolved path when `realpath` fails, so the sessions of a deleted sandbox still read.
+
 ## Feedback

@@ -23,6 +23,9 @@ minutes: 5
  ⚠ Le dojo est réglé et testé sur Opus. Dans tes deux terminaux,
    garde le modèle Opus (/model si besoin).
 
+ 🔍 Pour les étoiles, le juge lit aussi ce que tu tapes dans tes
+    sessions Claude Code du terminal 2 (le dossier sandbox).
+
 ## Installation
 
  Voici ce que je vais faire, rien de plus.
@@ -76,6 +79,9 @@ minutes: 5
    le relisent et l'archivent, avec des fichiers comme contrat.
 
 ⚠ Le dojo est réglé sur Opus : garde Opus dans tes deux terminaux.
+
+🔍 Pour les étoiles, le juge lit aussi ce que tu tapes dans tes
+   sessions Claude Code du terminal 2 (le dossier sandbox).
 
 ### Vue d'ensemble
 

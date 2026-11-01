@@ -18,12 +18,13 @@ export type Mutation = { name: string; expect: string; apply: (sandbox: string, 
 
 /**
  * A simulated participant's level: the seed prompt alone, plus the band Brief (`contract`), plus
- * the ⭐⭐ Améliorer text (`improve`), plus the ⭐⭐⭐ text and the step's own rule (`own`).
+ * the ⭐⭐ Améliorer text (`improve`), plus the ⭐⭐⭐ text with no rule of their own (`pasted`), plus
+ * the ⭐⭐⭐ text and the step's own rule (`own`).
  */
-export type Level = "seed" | "contract" | "improve" | "own";
+export type Level = "seed" | "contract" | "improve" | "pasted" | "own";
 
 /** The stars each level must earn unless the step narrows them (0 = FAIL). */
-export const DEFAULT_EXPECT: Record<Level, number[]> = { seed: [0], contract: [1, 2], improve: [2], own: [3] };
+export const DEFAULT_EXPECT: Record<Level, number[]> = { seed: [0], contract: [1, 2], improve: [2], pasted: [2], own: [3] };
 
 /**
  * A run of one level's skill on a mutated copy of the step's base: `mutate` changes the fresh
@@ -50,8 +51,8 @@ export type StepEvals = {
 
 export const expectedStars = (input: Pick<StepEvals, "expect">, level: Level) => input.expect?.[level] ?? DEFAULT_EXPECT[level];
 
-/** The levels a step is played at: `improve` only when the step has `## Améliorer` texts. */
-export const levelsOf = (step: Pick<Step, "ameliorer">): Level[] => ["seed", "contract", ...(step.ameliorer ? (["improve"] as const) : []), "own"];
+/** The levels a step is played at: `improve` and `pasted` only when the step has `## Améliorer` texts. */
+export const levelsOf = (step: Pick<Step, "ameliorer">): Level[] => ["seed", "contract", ...(step.ameliorer ? (["improve", "pasted"] as const) : []), "own"];
 
 const starText = (n: number) => (n === 0 ? "FAIL" : "⭐".repeat(n));
 /** « FAIL », « ⭐ », « ⭐ or ⭐⭐ ». */
@@ -171,8 +172,9 @@ export function table(report: Report): string {
     e.stars ? `${e.actual} (${e.stars.map(stars).join(" · ")})` : e.actual,
     e.skillCreator === undefined ? "" : e.skillCreator ? "skill-creator" : "direct",
     `${Math.round(e.ms / 1000)}s`,
+    e.kind === "participant" ? (e.detail ?? "") : "",
   ]);
-  const head = ["", "kind", "eval", "expected", "actual", "built with", "time"];
+  const head = ["", "kind", "eval", "expected", "actual", "built with", "time", "detail"];
   const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => [...r[i]].length)));
   const line = (cells: string[]) => cells.map((c, i) => c + " ".repeat(widths[i] - [...c].length)).join("  ").trimEnd();
   const failed = report.evals.filter((e) => !e.ok).length;

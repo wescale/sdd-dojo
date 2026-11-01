@@ -10,6 +10,7 @@ import { runGate } from "../gates/run";
 import type { GateResult } from "../gates/lib/types";
 import { fill, loadSteps, type Step } from "../tools/content";
 import { parseReply } from "../tools/dojo";
+import { extractSessions } from "../tools/sessions";
 import { initProgress, loadAchievements, recordGate } from "../tools/scoring";
 import {
   brokenEvals,
@@ -120,8 +121,8 @@ export function levelAdditions(step: Step, level: Level, input: Pick<StepEvals, 
   const f = (l: string) => fill(l, PREFIX, step);
   const brief = step.band ? [f(step.band.goal), ...step.band.contract.map((c) => `- ${f(c)}`)] : step.contrat.map((c) => `- ${f(c)}`);
   const a = step.ameliorer;
-  const two = a && (level === "improve" || level === "own") ? ["", ...a.two.map(f)] : [];
-  const three = a && level === "own" ? ["", ...a.three.map(f)] : [];
+  const two = a && (level === "improve" || level === "pasted" || level === "own") ? ["", ...a.two.map(f)] : [];
+  const three = a && (level === "pasted" || level === "own") ? ["", ...a.three.map(f)] : [];
   const own = level === "own" ? [...(a ? [""] : []), `- ${input.ownRule}`] : [];
   return [...brief, ...two, ...three, ...own];
 }
@@ -150,12 +151,19 @@ const sessionArgs = (prompt: string) => [
   "--output-format", "stream-json", "--verbose",
 ];
 
-/** Runs dojo-gate headlessly on a sandbox and scores its reply as the conductor would. */
-async function gateOnce(step: Step, steps: Step[], contentRoot: string, sandbox: string, log: string) {
-  const input = JSON.stringify({ step: step.step, prefix: PREFIX, sandboxPath: sandbox, contentRoot });
+/** `DOJO_EVAL_DENY_SESSIONS=1` denies the judge its sessions command (best-effort check, task 7.1b). */
+const denySessions = () => (process.env.DOJO_EVAL_DENY_SESSIONS === "1" ? ["--disallowedTools", "Bash(npx tsx tools/dojo.ts sessions *)"] : []);
+
+/**
+ * Runs dojo-gate headlessly on a sandbox and scores its reply as the conductor would. `since` is
+ * when the sandbox was made: the judge reads the build sessions from then on.
+ */
+async function gateOnce(step: Step, steps: Step[], contentRoot: string, sandbox: string, since: string, log: string) {
+  const skill = step.skill ? { skill: `${PREFIX}-${step.skill}` } : {};
+  const input = JSON.stringify({ step: step.step, prefix: PREFIX, sandboxPath: sandbox, contentRoot, ...skill, since });
   // The agent saves its reply in the dojo state folder: give each run its own.
   const stateDir = mkdtempSync(join(tmpdir(), "dojo-eval-state-"));
-  const run = await claude(["-p", input, "--agent", "dojo-gate", "--add-dir", sandbox, "--output-format", "json"], dojoDir, log, { DOJO_STATE_DIR: stateDir });
+  const run = await claude(["-p", input, "--agent", "dojo-gate", "--add-dir", sandbox, "--output-format", "json", ...denySessions()], dojoDir, log, { DOJO_STATE_DIR: stateDir });
   const saved = join(stateDir, "gate-reply.json");
   // What the conductor would record: the saved reply (the final message is only a fallback).
   const raw = existsSync(saved) ? readFileSync(saved, "utf8") : finalResult(run.stdout);
@@ -170,6 +178,7 @@ const freezeOfStep = (step: Step) => (step.freeze && step.ticket ? { ticket: ste
 
 async function participant(level: Level, step: Step, steps: Step[], input: StepEvals, contentRoot: string, logs: string) {
   const start = Date.now();
+  const since = new Date().toISOString();
   const sandbox = makeSandbox(input, contentRoot, level, freezeOfStep(step));
   const build = await claude(sessionArgs(buildPrompt(step, level, input)), sandbox, join(logs, `${level}-build.jsonl`));
   installDraft(sandbox, step);
@@ -177,14 +186,18 @@ async function participant(level: Level, step: Step, steps: Step[], input: StepE
   const expected = expectedStars(input, level);
   const base = { kind: "participant" as const, name: level, expected: expectedText(expected), sandbox, skillCreator: usedSkillCreator(build.stdout) };
   if (!existsSync(skillDir)) {
-    return { result: { ...base, actual: `no skill built (exit ${build.status})`, ok: expected.includes(0), ms: Date.now() - start }, sandbox: null, skillDir: null };
+    return { result: { ...base, actual: `no skill built (exit ${build.status})`, ok: expected.includes(0), ms: Date.now() - start }, sandbox: null, skillDir: null, since };
   }
   await claude(sessionArgs(`/${PREFIX}-${step.skill} ${input.ticket}`), sandbox, join(logs, `${level}-run.jsonl`));
-  const gate = await gateOnce(step, steps, contentRoot, sandbox, join(logs, `${level}-gate-1.json`));
+  const gate = await gateOnce(step, steps, contentRoot, sandbox, since, join(logs, `${level}-gate-1.json`));
   const actual = gate.verdict === "FAIL" ? `FAIL ${gate.failed.join(", ")}` : `PASS`;
   const ok = expected.includes(gate.verdict === "FAIL" ? 0 : gate.stars);
-  const result: EvalResult = { ...base, actual, ok, stars: [gate.stars], ms: Date.now() - start, detail: gate.judgeDropped ?? undefined };
-  return { result, sandbox, gate, skillDir };
+  // What the judge's extract found, so a silent fallback (« no session ») shows in the report.
+  const extract = extractSessions({ sandbox, skill: `${PREFIX}-${step.skill}`, since });
+  const sessions = extract.reason ? `no session: ${extract.reason}` : `sessions: ${extract.sessions}`;
+  const detail = [sessions, gate.judgeDropped].filter(Boolean).join("; ");
+  const result: EvalResult = { ...base, actual, ok, stars: [gate.stars], ms: Date.now() - start, detail };
+  return { result, sandbox, gate, skillDir, since };
 }
 
 /** One level's skill run on a mutated copy of the step's base, then the variant's check. */
@@ -247,7 +260,7 @@ async function main(argv: string[]): Promise<number> {
       if (!contract?.sandbox || !contract.gate) {
         evals.push({ kind: "judge", name: "3× same sandbox", expected: "same stars", actual: "no contract-level skill to judge", ok: false, ms: 0 });
       } else {
-        const more = await Promise.all([2, 3].map((n) => gateOnce(step, steps, contentRoot, contract.sandbox!, join(logs, `contract-gate-${n}.json`))));
+        const more = await Promise.all([2, 3].map((n) => gateOnce(step, steps, contentRoot, contract.sandbox!, contract.since, join(logs, `contract-gate-${n}.json`))));
         const stars = [contract.gate.stars, ...more.map((g) => g.stars)];
         evals.push({
           kind: "judge",

@@ -7,7 +7,8 @@ tools: Bash, Read, Grep, Glob
 
 # Gate a dojo step
 
-Your input is `{ "step": <n>, "prefix": "<p>", "sandboxPath": "<path>", "contentRoot": "<root>" }`.
+Your input is `{ "step": <n>, "prefix": "<p>", "sandboxPath": "<path>", "contentRoot": "<root>",
+"skill": "<p>-<skill>", "since": "<iso>" }` (`skill` and `since` may be missing).
 If your prompt does not hold that JSON object, get it by running `npx tsx tools/dojo.ts context`
 (it prints those fields, and maybe more that you can ignore).
 `contentRoot` is relative to the dojo folder (your working directory): `.` for the real steps,
@@ -49,7 +50,13 @@ Read:
 3. the participant's skill: `<sandboxPath>/.claude/skills/<prefix>-<skill>/` (every file), and
    any `<sandboxPath>/.claude/agents/<prefix>-*.md` it dispatches;
 4. the artifacts the checks name, in the sandbox, and, when the rubric asks for the code, the
-   commits with `git -C <sandboxPath> log …` and `git -C <sandboxPath> show …` (read only).
+   commits with `git -C <sandboxPath> log …` and `git -C <sandboxPath> show …` (read only);
+5. when `skill` is in your input, what the participant typed in the sandbox sessions, run once:
+   `npx tsx tools/dojo.ts sessions --sandbox <sandboxPath> --skill <skill> --since <since>`
+   (leave out `--since` when it is missing). It prints the sessions, one block each, with the
+   participant's `typed` messages, `command`s with their arguments and `answer`s to
+   skill-creator's questions (`picked` with the other options offered, or `free text`), or one
+   line `no session: <reason>`. Never read the session files yourself.
 
 Then decide:
 
@@ -59,10 +66,25 @@ Then decide:
   for word from the skill (at most 200 characters). A rule that restates the seed prompt or a
   contract line is **not** a touch, even reworded. If there is none, `null`. Look for the touch
   even when `quality` is false.
-- `good`: one to three things the participant did well, each naming a file or a rule.
+  **When the extract has sessions**, the rule must also come from the participant: it counts
+  only if they asked for it, in substance (skill-creator rewords), in their own words (a `typed`
+  message, a `command`'s arguments, a `free text` answer), or by a `picked` answer that chose,
+  among at least two options offered, the option that carries the rule. It does **not** count
+  when the participant only confirmed (a bare « oui », « ok », « vas-y », a question with a single
+  option), when the rule is in no message at all (skill-creator added it, or it was written by
+  hand in the skill), or when the only message holding it copies dojo text: the seed prompt, the
+  Brief (`## Contrat`), an `## Améliorer` text or a hint. Then `touch` is `null`.
+  **With `no session`, or when the command is denied, fails or prints something you cannot
+  use**, do not retry more than once: judge the touch from the skill and the rubric alone, as
+  above, and never mention the failure in your reply.
+- `good`: one to three things the participant did well, each naming a file or a rule. With a
+  touch found in the sessions, one of them names the message that asked for it (its time and a
+  few of its words).
 - `missing`: the `## Qualité` questions answered no, as what to improve (empty when `quality`).
 - `tip`: one actionable next move. Without a touch: what kind of own rule would earn the third
-  star, without writing it for them.
+  star, without writing it for them. When the skill holds a rule that fits `## Touche perso` but
+  the participant never asked for it, the tip says so: the rule must come from them, asked to
+  Claude in Terminal 2.
 
 Your result:
 

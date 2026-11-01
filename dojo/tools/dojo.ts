@@ -39,6 +39,7 @@ import {
 import { writeGallery } from "./gallery";
 import { applyFreeze, applyReplay } from "./checkpoint";
 import { noteOnPanel, panelFile, writePanel, type Panel } from "./panel";
+import { extractSessions } from "./sessions";
 
 const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const now = () => new Date().toISOString();
@@ -47,6 +48,11 @@ const now = () => new Date().toISOString();
 export const sandboxOf = (p: Progress) => resolve(dojoDir, p.sandboxPath);
 
 const DEFAULT_SANDBOX = "../sandbox";
+
+/** A wrong command line: exit code 2, and no note on the band. */
+class UsageError extends Error {
+  readonly exitCode = 2;
+}
 
 type Output = ScreenOutput | Record<string, unknown>;
 
@@ -217,12 +223,16 @@ export async function run(argv: string[]): Promise<Output> {
     }
     case "context": {
       // What the conductor hands to dojo-gate (and, with the question, to dojo-tutor).
-      const { p } = journey();
+      const { p, steps } = journey();
+      // The judge's session window (add-session-evidence D6): the skill of the step, since the journey began.
+      const skill = steps.find((s) => s.step === p.current.step)?.skill;
       return {
         step: p.current.step,
         prefix: p.prefix,
         sandboxPath: sandboxOf(p),
         contentRoot: p.contentRoot,
+        ...(skill ? { skill: `${p.prefix}-${skill}` } : {}),
+        since: p.startedAt,
         ...(p.lastGate ? { lastGate: { verdict: p.lastGate.verdict, checks: p.lastGate.checks } } : {}),
         ...(p.lastRescue ? { mineDir: p.lastRescue.mineDir, keptPaths: p.lastRescue.kept } : {}),
       };
@@ -329,6 +339,13 @@ export async function run(argv: string[]): Promise<Output> {
       const welcome = welcomeScreen(loadSteps("."));
       return { ...welcome, text: [`Supprimé :`, ...plan.remove.map((r) => `  ${r}`), ...plan.refused.map((r) => `  (pas touché : ${r})`), "", "Le dojo repart de l'accueil : relance claude dans dojo/."].join("\n"), menu: null };
     }
+    case "sessions": {
+      // The judge's session extract (add-session-evidence D5): no journey needed, never fails.
+      const sandbox = arg(rest, "--sandbox");
+      const skill = arg(rest, "--skill");
+      if (!sandbox || !skill) throw new UsageError("usage: sessions --sandbox <path> --skill <p>-<skill> [--since <iso>]");
+      return { screen: "sessions", text: extractSessions({ sandbox, skill, since: arg(rest, "--since") }).text, menu: null };
+    }
     case "screens": {
       const contentRoot = arg(rest, "--content") ?? "fixtures/demo";
       const step = arg(rest, "--step");
@@ -337,7 +354,7 @@ export async function run(argv: string[]): Promise<Output> {
       return { written: relative(dojoDir, file) };
     }
     default:
-      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, panel, reset, screen, setup-plan, setup-apply, setup-check, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, freeze-apply, replay-plan, replay-apply, rescue-plan, rescue-apply, rescue-note, screens`);
+      throw new DojoError(`unknown command "${command ?? ""}". Commands: init, state, panel, reset, screen, setup-plan, setup-apply, setup-check, progress, hint, context, save-gate-reply, validate-gate, record-gate, advance, freeze-apply, replay-plan, replay-apply, rescue-plan, rescue-apply, rescue-note, sessions, screens`);
   }
 }
 
@@ -398,7 +415,7 @@ export async function main(argv: string[]): Promise<string> {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (err instanceof DojoError) noteOnPanel(message);
-    throw Object.assign(new Error(message), { output: JSON.stringify({ error: message }) });
+    throw Object.assign(new Error(message), { output: JSON.stringify({ error: message }), exitCode: err instanceof UsageError ? 2 : 1 });
   }
 }
 
@@ -407,6 +424,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     console.log(await main(process.argv.slice(2)));
   } catch (err) {
     console.log((err as { output?: string }).output ?? JSON.stringify({ error: String(err) }));
-    process.exit(1);
+    process.exit((err as { exitCode?: number }).exitCode ?? 1);
   }
 }

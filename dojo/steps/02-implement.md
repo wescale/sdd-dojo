@@ -112,4 +112,6 @@ Pour ⭐⭐⭐, rends-le à toi :
 - il écrit `notes.md` dans le dossier du plan, avec `## Deviations` :
   chaque écart au plan, et pourquoi ;
 - il code comme TOI tu veux que le code soit écrit : une exigence
-  à toi, précise, qui se voit dans le code qu'il produit.
+  à toi, précise, qui se voit dans le code qu'il produit ;
+- cette exigence, dis-la toi-même à Claude dans le terminal 2 :
+  une règle que skill-creator ajoute seul ne compte pas.

@@ -7,7 +7,7 @@ import type { GateResult } from "../gates/lib/types";
 import { loadSteps } from "./content";
 import { run } from "./dojo";
 import { panelFile } from "./panel";
-import { loadProgress } from "./progress";
+import { loadProgress, newRecord, saveProgress } from "./progress";
 import { initProgress, loadAchievements, recordGate, starsFor, validateGateReply } from "./scoring";
 import { dojoDir, freshStateDir, gitSandbox, passingDemoSandbox } from "./testkit";
 
@@ -124,5 +124,25 @@ describe("record-gate and validate-gate commands", () => {
   it("accepts a reply wrapped in a code fence, and reports shape errors", () => {
     expect(JSON.parse(cli(["validate-gate"], "```json\n" + JSON.stringify(passReply(passing, true, null)) + "\n```").stdout)).toEqual({ ok: true });
     expect(JSON.parse(cli(["validate-gate"], '{"verdict":"PASS","stars":3}').stdout)).toMatchObject({ ok: false });
+  });
+});
+
+describe("context", () => {
+  it("names the step's skill and the window start for the judge, at steps 0, 1 and 2", async () => {
+    const steps = loadSteps(".");
+    const p = initProgress({ prefix: "dp", sandboxPath: "../sandbox", contentRoot: ".", now: "2026-11-01T10:00:00.000Z", screen: "setup" }, steps);
+    saveProgress(p);
+    const at = async (step: number) => {
+      const q = loadProgress()!;
+      q.current = { step, screen: "brief" };
+      q.steps[step] ??= newRecord();
+      saveProgress(q);
+      return (await run(["context"])) as Record<string, unknown>;
+    };
+    const zero = await at(0);
+    expect(zero).toMatchObject({ step: 0, prefix: "dp", since: "2026-11-01T10:00:00.000Z" });
+    expect(zero).not.toHaveProperty("skill");
+    expect(await at(1)).toMatchObject({ step: 1, skill: "dp-plan", since: "2026-11-01T10:00:00.000Z" });
+    expect(await at(2)).toMatchObject({ step: 2, skill: "dp-implement", since: "2026-11-01T10:00:00.000Z" });
   });
 });
