@@ -42,12 +42,14 @@ export const GUARD_FILE = ".claude/settings.local.json";
  * The sandbox's guard: a session in the sandbox cannot read dojo/ (its steps, rubrics, gates and
  * solutions). Deny rules stop the Read and Edit tools; the Bash sandbox stops `cat`, `grep -r` or a
  * script at the OS level. The template's settings.json also blocks reads outside the folder.
+ * Local port binding stays allowed: the tests (supertest) listen on 127.0.0.1, and without it
+ * Claude reruns every test command outside the sandbox, with a permission prompt each time.
  */
 export function guardSettings(dojo = dojoDir) {
   const real = realpathSync(dojo);
   return {
     permissions: { deny: [`Read(/${real}/**)`, `Edit(/${real}/**)`] },
-    sandbox: { enabled: true, filesystem: { denyRead: [real] } },
+    sandbox: { enabled: true, filesystem: { denyRead: [real] }, network: { allowLocalBinding: true } },
   };
 }
 

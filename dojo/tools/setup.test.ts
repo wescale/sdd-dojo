@@ -80,7 +80,7 @@ describe("the guard", () => {
     expect(hasGuard(sandbox)).toBe(true);
     const g = guardSettings();
     expect(g.permissions.deny[0]).toMatch(/^Read\(\/\/.+\/dojo\/\*\*\)$/);
-    expect(g.sandbox).toMatchObject({ enabled: true, filesystem: { denyRead: [expect.stringMatching(/\/dojo$/)] } });
+    expect(g.sandbox).toMatchObject({ enabled: true, filesystem: { denyRead: [expect.stringMatching(/\/dojo$/)] }, network: { allowLocalBinding: true } });
     expect(readFileSync(join(sandbox, ".git/info/exclude"), "utf8").match(/settings\.local\.json/g)).toHaveLength(1);
     const status = spawnSync("git", ["status", "--porcelain"], { cwd: sandbox, encoding: "utf8" }).stdout;
     expect(status).not.toContain(GUARD_FILE.split("/").pop());

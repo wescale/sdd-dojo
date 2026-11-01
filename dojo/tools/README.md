@@ -134,7 +134,10 @@ play-through it did, and earned ⭐⭐⭐ from the rubric. The template's `.clau
 folder, and setup writes `.claude/settings.local.json` (kept out of git through `.git/info/exclude`,
 since it holds this machine's path): `Read`/`Edit` deny rules on `dojo/`, and the Bash sandbox with
 `filesystem.denyRead` on `dojo/`, so `cat`, `grep -r` or a script cannot read it either. Gate 00's
-`guard` check fails without it.
+`guard` check fails without it. The Bash sandbox also sets `network.allowLocalBinding`: the tests
+(supertest) listen on 127.0.0.1, and without it Claude reruns each test command outside the
+sandbox, with a permission prompt every time. It is a comfort, not a protection, so the `guard`
+check does not ask for it.
 
 ## Step file format
 
