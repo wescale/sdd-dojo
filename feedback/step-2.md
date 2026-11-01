@@ -173,3 +173,13 @@ participant row. All expectations met.
 **Task 7.3**: `npm test` 451 passed, `band:check` and `solutions:check` passed.
 
 ## Feedback
+
+- **Warning at dojo start (2026-11-01, author play-through):** Claude Code prints
+  « ⚠ Allow rule Bash(git -C * log *) allows any option at its * · use an exact value », and the
+  same for `git -C * show *`. Not only cosmetic: `git log` and `git show` accept
+  `--output=<file>`, so these « read-only » rules allow writing a file anywhere without a prompt,
+  in the participant's dojo session too. Exact values are not possible (the sandbox path and the
+  hash vary). Follow-up change: a `dojo.ts commits --sandbox <path>` command that prints the log
+  and the diffs since « dojo: plan T1 » (covered by `Bash(npx tsx tools/dojo.ts *)`), used by
+  `dojo-gate.md` and rubric 02; then the author removes both git rules from
+  `dojo/.claude/settings.json`.
