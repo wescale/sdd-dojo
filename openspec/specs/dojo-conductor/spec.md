@@ -20,10 +20,10 @@ filled in.
 ### Requirement: Step file format
 Each step SHALL be described by one file with frontmatter (step, title, belt, minutes) and the
 sections Objectif, Contrat, Prompt, À faire and Indices (exactly three). A phase step MAY add an
-`## Améliorer` section with a `### ⭐⭐` and a `### ⭐⭐⭐` text, and a `freeze: true` frontmatter
-key that freezes the plan before its brief. A setup step
-(`kind: setup`) SHALL instead have the sections Bienvenue, Installation, Vue d'ensemble and
-Comment ça marche. A malformed step file SHALL be reported by the tool, not rendered partially.
+`## Améliorer` section (a `### ⭐⭐` and a `### ⭐⭐⭐` text) and a `freeze: true` key that freezes
+the plan before its brief. A setup step (`kind: setup`) SHALL instead have the sections
+Bienvenue, Installation, Vue d'ensemble and Comment ça marche. The tool SHALL report a malformed
+step file.
 
 #### Scenario: Missing hint
 - **WHEN** a step file has only two hints
@@ -79,12 +79,11 @@ Each 🤔 request SHALL show the next of the step's three hints, then repeat the
 - **THEN** hint 3 is shown again
 
 ### Requirement: Gate result screen
-After a gate, the result panel SHALL show each check (✓/✗ with message), the judge's good,
-missing and tip lines, the stars, any new belt and achievements, and the next buttons: on PASS,
-next step and improve for ⭐⭐⭐ when below 3; on FAIL, re-gate, hint and rescue. No screen SHALL
-offer a pause button: the participant just stops, and the band shows the screen as left. On a
-PASS below ⭐⭐⭐ for a step with an `## Améliorer` section, it SHALL also show that section's text
-for the next star; the ⭐ Améliorer panel SHALL show every text from the next star on.
+After a gate, the result panel SHALL show each check (✓/✗ with message), the stars and any new
+belt, what the judge says the next star misses as ✗ lines, the judge's good and tip lines, any
+new achievement, and the next buttons: on PASS, next step and improve when below ⭐⭐⭐; on FAIL,
+re-gate, hint and rescue. No screen SHALL offer a pause button. A PASS below ⭐⭐⭐ of a step with
+an `## Améliorer` section SHALL also show that section's text for the next star.
 
 #### Scenario: PASS at two stars
 - **WHEN** the gate passes with ⭐⭐
@@ -92,7 +91,19 @@ for the next star; the ⭐ Améliorer panel SHALL show every text from the next 
 
 #### Scenario: PASS at one star with Améliorer texts
 - **WHEN** gate 02 passes with ⭐
-- **THEN** the result panel shows the `### ⭐⭐` text, and ⭐ Améliorer shows the `### ⭐⭐` then the `### ⭐⭐⭐` text
+- **THEN** the result panel shows the `### ⭐⭐` text, and ⭐ Améliorer shows the `### ⭐⭐` then the `### ⭐⭐⭐` text, with ↩️ Retour back to the result
+
+#### Scenario: Judge's missing points
+- **WHEN** a gate passes with ⭐ and the judge lists what ⭐⭐ misses
+- **THEN** each missing point is a ✗ line right under the stars, before the judge's 👍 lines
+
+#### Scenario: Retry after a frozen plan
+- **WHEN** gate 02 fails, or passes below ⭐⭐⭐
+- **THEN** the result ends by saying to press 🔄 Rejouer T1, then run the skill again in a new session
+
+#### Scenario: No pause
+- **WHEN** the participant reaches the end of the journey
+- **THEN** the end panel has no button, and `/dojo` or a new session shows it again
 
 ### Requirement: End of available steps
 When the participant passes the last available step, the dojo SHALL show an end screen with
