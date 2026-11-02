@@ -145,3 +145,12 @@ journey's sandbox (only a dojo sandbox outside `dojo/`) and `.dojo/`, then write
 #### Scenario: Reset after a play-through
 - **WHEN** the participant runs `npm run reset -- --yes`
 - **THEN** the sandbox and `.dojo/` are gone and the band shows the welcome screen
+
+### Requirement: Factory kept out of the app's history
+The sandbox template SHALL make git ignore `.claude/skills/` and `.claude/agents/`, so the
+participant's factory is never committed with the app, and resetting the app's files never
+removes a skill or an agent.
+
+#### Scenario: Skill after setup
+- **WHEN** the participant creates `.claude/skills/dp-plan/SKILL.md` in a fresh sandbox
+- **THEN** `git status --short` does not list it, and `git clean -fd` leaves it in place
