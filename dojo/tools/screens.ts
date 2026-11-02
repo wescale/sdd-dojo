@@ -175,14 +175,13 @@ export function briefScreen(p: Progress, steps: Step[]): ScreenOutput {
 }
 
 /** The short reminder shown when the menu is resumed without the brief. */
-export function menuScreen(p: Progress, steps: Step[], lead?: string, without?: Action): ScreenOutput {
+export function menuScreen(p: Progress, steps: Step[], lead?: string, adjust: (m: Menu) => Menu = (m) => m): ScreenOutput {
   const step = stepOf(steps, p.current.step);
   const text = [
     ` ${step.belt} ÉTAPE ${position(steps, step)} — ${step.title.toUpperCase()}`,
     lead ?? " Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.",
   ].join("\n");
-  const all = stepMenu(p, steps);
-  const m = without ? { ...all, options: all.options.filter((o) => o.action !== without).map((o, i) => ({ ...o, key: keys[i] })) } : all;
+  const m = adjust(stepMenu(p, steps));
   return { screen: "menu", text, menu: m, panel: lead ? stepPanel({ p, steps, menu: m }, body(lead)) : briefPanel({ p, steps, menu: m }) };
 }
 
@@ -200,6 +199,12 @@ function ameliorerFrom(step: Step, best: number, prefix: string): string[][] {
   if (!step.ameliorer) return [];
   const texts = [...(best < 2 ? [step.ameliorer.two] : []), ...(best < 3 ? [step.ameliorer.three] : [])];
   return texts.map((t) => t.map((l) => fill(l, prefix, step)));
+}
+
+/** The improve screen's menu: no ⭐ Améliorer on itself, and ↩️ Retour to the screen it was opened from. */
+function improveMenu(m: Menu): Menu {
+  const options = [...m.options.filter((o) => o.action !== "improve"), { label: "↩️ Retour", action: "back" as Action, description: DESCRIPTIONS.back }];
+  return { ...m, options: options.map((o, i) => ({ ...o, key: keys[i] })) };
 }
 
 export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
@@ -221,7 +226,7 @@ export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
         ...how,
         " Ton meilleur résultat est gardé : tu ne peux rien perdre.",
       ].join("\n"),
-      "improve",
+      improveMenu,
     );
   }
   return menuScreen(
@@ -234,7 +239,7 @@ export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
       "    session propre, relis le résultat, puis reviens valider.",
       "    Ton meilleur résultat est gardé : tu ne peux rien perdre.",
     ].join("\n"),
-    "improve",
+    improveMenu,
   );
 }
 

@@ -202,6 +202,7 @@ lancerai moi-même dans une session neuve.
   A ✅ J'ai amélioré mon skill, revalide
   B 🚀 Étape suivante
   C 🤔 Un indice
+  D ↩️ Retour
 
 ==================== gate PASS ⭐⭐⭐ (forgeron) ================
 

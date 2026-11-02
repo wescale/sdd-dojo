@@ -178,7 +178,7 @@ export async function run(argv: string[]): Promise<Output> {
       }
       if (name === "menu") return menuOf(p, steps);
       if (name === "improve") {
-        p.current.screen = "menu";
+        // The screen it was opened from stays current: ↩️ Retour and a resume go back to it.
         return commit(p, improveScreen(p, steps));
       }
       if (name === "progress") return progressScreen(p, steps, defs);

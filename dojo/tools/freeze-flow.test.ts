@@ -112,7 +112,10 @@ describe("🔄 Rejouer T1", () => {
     const back = await screen("state");
     expect(back.panel.note).toContain("Bon retour");
     expect(buttons(back)).toContain("⭐ Améliorer");
-    expect(buttons(await screen("screen", "improve"))).not.toContain("⭐ Améliorer");
+    const improve = await screen("screen", "improve");
+    expect(buttons(improve)).not.toContain("⭐ Améliorer");
+    expect(improve.panel.buttons).toContainEqual({ label: "↩️ Retour", hotkey: "r", run: { tool: ["screen", "current"] } });
+    expect((await screen("screen", "current")).screen).toBe("brief");
 
     const best = loadProgress()!;
     best.steps[2].stars = 3;
