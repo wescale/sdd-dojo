@@ -242,3 +242,6 @@ back to the start of step 2 (freeze panel, `dp-implement` deleted) for another r
 **Sign-off (2026-11-02):** the author played step 2 again from its start with the fixes above
 and declared it done (« j'ai tout testé - good for me »): add-step-2-implement task 9.4 is
 checked.
+
+**add-session-evidence accepted (2026-11-02):** the author gave their go on the change (task 8.2),
+with S1, S3 and S4 played and S5–S7 left unplayed.

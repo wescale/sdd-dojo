@@ -42,7 +42,8 @@ and before its task 9.4 (the author's play-through).
 ## 8. Hand-off to the author
 
 - [x] 8.1 Add a « Preuve des sessions » section to `feedback/step-2.md`: the welcome line to read; at step 2, paste the Brief and both Améliorer texts → ⭐⭐ with a tip saying the rule must come from you; then type your own coding rule in Terminal 2 (skill-creator), 🔄 Rejouer T1, rerun → ⭐⭐⭐ with `good` naming your message; answer « oui » to a rule skill-creator suggests → no touch from it; pick a rule among skill-creator's options → it counts. Validate: `grep -q 'Preuve des sessions' ../feedback/step-2.md`
-- [ ] 8.2 The author plays these tries within the step 2 play-through (add-step-2-implement task 9.4) and declares this change accepted. Validate: author sign-off recorded in `feedback/step-2.md`
+- [x] 8.2 The author plays these tries within the step 2 play-through (add-step-2-implement task 9.4) and declares this change accepted. Validate: author sign-off recorded in `feedback/step-2.md`
+  - Author's go (2026-11-02): change accepted; S1, S3 and S4 played, S5–S7 not played. Recorded in `feedback/step-2.md`.
 
 ## Workflow follow-up
 
