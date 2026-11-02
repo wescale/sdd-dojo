@@ -35,6 +35,7 @@ Utilise skill-creator pour créer un skill nommé "{prefix}-implement".
 .sdd/changes/<id>-<slug>/ (proposal.md, spec-delta.md, tasks.md) et réalise
 les tâches de tasks.md dans l'ordre.
 Ne le lance pas : je le lancerai moi-même dans une session neuve.
+
 <Mes ajouts : remplace cette ligne par le contrat>
 ```
 

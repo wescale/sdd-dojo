@@ -34,6 +34,7 @@ le code concerné, puis écrit le dossier .sdd/changes/<id>-<slug>/ avec
 proposal.md, spec-delta.md et tasks.md.
 Si tu le testes, efface ensuite ce qu'il a écrit dans .sdd/changes/ : je le
 lancerai moi-même dans une session neuve.
+
 <Mes ajouts : remplace cette ligne par le contrat et ta touche perso>
 ```
 

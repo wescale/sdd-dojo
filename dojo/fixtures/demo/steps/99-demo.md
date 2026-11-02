@@ -29,6 +29,7 @@ Utilise skill-creator pour créer un skill nommé "{prefix}-note".
 un court résumé du ticket (5 lignes max) dans .sdd/notes/<id>.md.
 Si tu le testes, efface ensuite ce qu'il a écrit dans .sdd/notes/ : je le
 lancerai moi-même dans une session neuve.
+
 <Mes ajouts : remplace cette ligne par le contrat et ta touche perso>
 ```
 

@@ -133,6 +133,8 @@ export function buildPrompt(step: Step, level: Level, input: Pick<StepEvals, "ow
   const seed = fill(step.prompt, PREFIX, step)
     .split(/\r?\n/)
     .flatMap((line) => (/^<?(?:Mes ajouts|My additions)\s*:/.test(line) ? (additions.length ? ["Mes ajouts :", ...additions] : []) : [line]));
+  // Without additions, the blank line the prompt keeps before « Mes ajouts » goes too.
+  while (seed.at(-1) === "") seed.pop();
   return [
     ...seed,
     "",

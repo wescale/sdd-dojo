@@ -117,7 +117,9 @@ describe("phase panels (step 1)", () => {
     const copy = rows.findIndex((r) => r.includes("📋 Copier le prompt"));
     expect(rows[copy + 1]).toBe("");
     expect(rows[copy + 2]).toMatch(/^\[ ✅ Vérifier \]/);
-    expect(p.prompt?.text.split("\n")).toHaveLength(7);
+    // The seed, a blank line, then the « Mes ajouts » line to replace.
+    expect(p.prompt?.text.split("\n")).toHaveLength(8);
+    expect(p.prompt?.text.split("\n").slice(-2)).toEqual(["", expect.stringMatching(/^<Mes ajouts :/)]);
     expect(p.prompt?.text).toContain("efface ensuite ce qu'il a écrit dans .sdd/changes/");
     expect(p.prompt?.text).toContain('"dp-plan"');
     expect(p.prompt?.file).toMatch(/\.dojo\/prompts\/step-1\.txt$/);
