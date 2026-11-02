@@ -210,3 +210,31 @@ Noted, no change now:
   add-session-evidence task 8.2 stays open: the author decides.
 - **add-app-overview**: the « L'app et les tickets » screen seen in a real run, nothing hints at
   T2's landmine. Task 4.2 checked with the author's go (2026-11-01).
+
+### Author play-through 3, 2026-11-02 (from a reset)
+
+- **Intro (step 0):** all fine.
+- **Plan (step 1):** prompt and Brief pasted alone → ⭐⭐; with more of the author's own
+  touch → ⭐⭐⭐. ⭐⭐ for a pasted Brief is within step 1's accepted range (eval `contract` at ⭐ or
+  ⭐⭐).
+- **Implement (step 2):** first gate ⭐⭐, second (notes and the author's own rules) ⭐⭐⭐.
+- Not reported in this play-through: the Terminal 2 permission prompts (fix of play-through 2).
+
+Fixed on the band (no change to gates, rubrics or the Brief):
+- **Blank line before `<Mes ajouts : …>`** in every step prompt, so the line to replace stands
+  apart. The seed eval's prompt is unchanged (the blank line goes with the placeholder).
+- **☕ Pause removed** (also ☕ Plus tard and ☕ Fermer, the same action): it only wrote a note,
+  and at the end of the journey « Fermer » was the only button and seemed to do nothing. The end
+  screen has no button; `/dojo` or a new session shows the screen as left.
+- **⭐ Améliorer had no way back:** it now has ↩️ Retour (r), back to the screen it was opened from
+  (usually the gate result); a resume goes there too.
+- **🔄 Rejouer T1 was only explained in Améliorer** (and the brief's ④, out of sight): a FAIL or a
+  PASS below ⭐⭐⭐ now ends with « Skill corrigé ? Clique 🔄 Rejouer T1 : le code revient au
+  plan, ton skill reste. Puis session neuve, /dp-implement T1, et revalide. »
+- **📋 Voir le prompt was highlighted** on the step 2 brief: the focus ring stayed where ✅ Vas-y
+  had been. The band now puts it back on the Déroulement tab on each new screen. Not checked in a
+  real session yet: watch it after ✅ Vas-y.
+
+Still open: the « Brief collé = ⭐ » ceiling of step 2 (design decision), and
+add-session-evidence task 8.2 (S5–S7 not played). After this note, the author's journey was set
+back to the start of step 2 (freeze panel, `dp-implement` deleted) for another run.
