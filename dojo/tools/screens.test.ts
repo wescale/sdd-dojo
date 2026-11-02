@@ -97,6 +97,14 @@ describe("step 2 screens", () => {
     expect(improve).toContain("🔄 Rejouer T1");
   });
 
+  it("say under a FAIL or a PASS below ⭐⭐⭐ that a fixed skill reruns after 🔄 Rejouer T1", () => {
+    const REPLAY = /Skill corrigé \? Clique 🔄 Rejouer T1[^]*\/dp-implement T1, et revalide\./;
+    for (const name of ["gate FAIL", "gate PASS ⭐ (premier sang, ceinture)", "gate PASS ⭐⭐"]) expect(out2(name).text, name).toMatch(REPLAY);
+    expect(out2("gate PASS ⭐⭐⭐ (forgeron)").text).not.toMatch(REPLAY);
+    expect(out2("sauve-moi : fait").text).not.toMatch(REPLAY);
+    expect(out1("gate FAIL").text).not.toMatch(REPLAY);
+  });
+
   it("show only the ⭐⭐⭐ text after a ⭐⭐ PASS", () => {
     const result = out2("gate PASS ⭐⭐").text;
     expect(result).toContain(THREE);

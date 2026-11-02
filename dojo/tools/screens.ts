@@ -305,6 +305,13 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
   lines.push(...achievementLines(g.newAchievements, defs));
   const better = g.verdict === "PASS" ? ameliorerFrom(step, g.best, p.prefix)[0] : undefined;
   if (better) lines.push("", ...better.map((l) => `  ${l}`));
+  // A fixed skill reruns from the plan: say it here, the brief's ④ is out of sight.
+  if (replayOption(p, steps).length && (g.verdict === "FAIL" || g.best < 3))
+    lines.push(
+      "",
+      `  Skill corrigé ? Clique 🔄 Rejouer ${step.ticket} : le code revient au plan,`,
+      `  ton skill reste. Puis session neuve, /${p.prefix}-${step.skill} ${step.ticket}, et revalide.`,
+    );
 
   const next = nextStep(steps, g.step);
   const r = p.steps[g.step];
