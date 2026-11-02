@@ -39,13 +39,21 @@ async function load($: $): Promise<View> {
   }
 }
 
-/** Re-reads the panel; a new screen opens on Déroulement. */
+/** The band's site, as its last drawing named it: what `$.ui.focus` needs. */
+let bandRequest: string | null = null
+
+/** Re-reads the panel; a new screen opens on Déroulement, the focus ring on its tab. */
 async function refresh($: $, isNewScreen = false): Promise<void> {
   const next = await load($)
   const before = await read($, view)
   const changed = JSON.stringify(before) !== JSON.stringify(next)
   await update($, view, () => next)
-  if (isNewScreen || changed) await update($, tab, () => 'flow' as Tab)
+  if (isNewScreen || changed) {
+    await update($, tab, () => 'flow' as Tab)
+    // Without this, the ring left on a pressed button lands on whatever button now holds its
+    // place (📋 Voir le prompt on the step 2 brief after ✅ Vas-y). A band without the keys denies it.
+    if (bandRequest) await $.ui.focus({ requestId: bandRequest, key: 'tab-flow' }).catch(() => undefined)
+  }
 }
 
 /** Takes the busy slot, or answers false when an action already holds it. */
@@ -173,6 +181,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const v = await read($, view)
     if (e.props.hasSurvey || v === null) return next(e)
+    bandRequest = e.requestId
     const elements = $.ui.resolve(e)
     const { Box, Button, Text } = elements
     // Not every surface has a text field; the terminal and the desktop do.
