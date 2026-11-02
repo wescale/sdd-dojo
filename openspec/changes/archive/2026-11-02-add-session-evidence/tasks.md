@@ -35,6 +35,7 @@ and before its task 9.4 (the author's play-through).
 ## 7. Eval loop (design §14)
 
 - [ ] 7.1 Run the full step 2 evals on Opus: seed → FAIL, contract → ⭐, improve → ⭐⭐, pasted → ⭐⭐, own → ⭐⭐⭐, judge 3× equal, `open-item` unchanged, broken all FAIL, and every participant row with sessions found. Fix the dojo-gate text, the rubrics or the extractor between rounds; stop at the first all-green round or report after round 3. Record each round in `feedback/step-2.md`. Validate: `npm run evals -- --step 2`
+  - Left open at archive (2026-11-02, author's call): round 1 green on the session part; `seed` (PASS) and `contract` (⭐⭐) wait for the step 2 design decision on the « Brief collé = ⭐ » ceiling, to be handled in a change of its own.
 - [x] 7.1b Best-effort check: run the step 2 `own` participant with `DOJO_SESSIONS=off` and once with the sessions command denied; both still PASS and return a `judge` part with stars (the touch judged from the skill alone, as before). Validate: `DOJO_SESSIONS=off npm run evals -- --step 2 --only participants`
 - [x] 7.2 Re-run step 1's participants and judge repeats: contract stays at ⭐ or ⭐⭐, own reaches ⭐⭐⭐, sessions found. Validate: `npm run evals -- --step 1 --only participants && npm run evals -- --step 1 --only judge`
 - [x] 7.3 Run the full suite, the band check and the reference checker. Validate: `npm test && npm run band:check && npm run solutions:check`
