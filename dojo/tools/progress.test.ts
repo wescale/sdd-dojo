@@ -38,7 +38,7 @@ describe("init and state", () => {
     const out = (await run(["state"])) as { screen: string; text: string; menu: { options: { action: string }[] } };
     expect(out.screen).toBe("welcome");
     expect(out.text).toContain("Bienvenue au dojo");
-    expect(out.menu.options.map((o) => o.action)).toEqual(["setup-prefix", "pause"]);
+    expect(out.menu.options.map((o) => o.action)).toEqual(["setup-prefix"]);
     expect(readdirSync(process.env.DOJO_STATE_DIR!)).toEqual([]);
   });
 

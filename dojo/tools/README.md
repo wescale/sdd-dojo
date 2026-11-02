@@ -95,8 +95,9 @@ in TypeScript because macOS `openrsync` ignores `--backup-dir` (design D6).
 `buttons` (`{ label, hotkey, run }`), an optional `input` (the prefix field), `prompt`
 (`{ text, file }`, for 📋 Copier and the 📋 Prompt view), `note` and `status` (the statusline's
 text). `buttonOf` maps a menu option: tool actions to `{ tool: argv }` (run by the mod with no
-model turn), `gate` and `compare` to `{ conductor }` (`/dojo gate`, `/dojo compare`), `pause`,
-copy and show-prompt to `{ local }`. Lines are at most 70 columns (`tools/panel.test.ts`); heights
+model turn), `gate` and `compare` to `{ conductor }` (`/dojo gate`, `/dojo compare`), copy and
+show-prompt to `{ local }`. There is no pause button: the participant just stops, and `/dojo` or
+a new session shows the screen as left. Lines are at most 70 columns (`tools/panel.test.ts`); heights
 are not limited, the band scrolls.
 
 The mod (`.claude/skills/dojo-band/`, loaded with any `claude` session started in `dojo/`) is a

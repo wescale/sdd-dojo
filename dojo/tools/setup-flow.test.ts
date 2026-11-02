@@ -106,20 +106,20 @@ describe.skipIf(!existsSync(templateDeps))("setup and resume", { timeout: 60_000
     process.env.CLAUDE_CONFIG_DIR = configDir(true);
     const passed = await run(["setup-check"]);
     expect(text(passed)).toContain("⚪ CEINTURE BLANCHE");
-    expect(actions(passed)).toEqual(["big-picture", "pause"]);
+    expect(actions(passed)).toEqual(["big-picture"]);
     expect(loadProgress()).toMatchObject({ steps: { 0: { status: "passed", stars: 0 } }, achievements: [] });
 
     const picture = await run(["screen", "big-picture"]);
     expect(picture).toMatchObject({ screen: "big-picture" });
-    expect(actions(picture)).toEqual(["app-overview", "pause"]);
+    expect(actions(picture)).toEqual(["app-overview"]);
     expect(await run(["state"])).toMatchObject({ screen: "big-picture" });
     const app = await run(["screen", "app-overview"]);
     expect(app).toMatchObject({ screen: "app-overview" });
-    expect(actions(app)).toEqual(["how-it-works", "pause"]);
+    expect(actions(app)).toEqual(["how-it-works"]);
     expect(await run(["state"])).toMatchObject({ screen: "app-overview" });
     expect(loadProgress()?.current).toEqual({ step: 0, screen: "app-overview" });
     const how = await run(["screen", "how-it-works"]);
-    expect(actions(how)).toEqual(["advance", "pause"]);
+    expect(actions(how)).toEqual(["advance"]);
     expect(await run(["advance"])).toMatchObject({ screen: "brief" });
     expect(loadProgress()?.current).toEqual({ step: 1, screen: "brief" });
     await expect(run(["setup-check"])).rejects.toThrow(/installation est terminée/);

@@ -36,7 +36,6 @@ export type Action =
   | "progress"
   | "advance"
   | "improve"
-  | "pause"
   | "back"
   | "brief"
   | "compare"
@@ -88,7 +87,6 @@ const DESCRIPTIONS: Record<string, string> = {
   progress: "Tes étoiles, tes ceintures et tes succès",
   advance: "On passe à la suite. Le résultat de cette étape est alors figé",
   improve: "Vise ⭐⭐⭐ avec une règle à toi. Ton meilleur résultat est gardé",
-  pause: "Tape /dojo quand tu veux reprendre",
   back: "Revenir où tu en étais",
   brief: "Réafficher la consigne de l'étape",
   compare: "Le tuteur t'explique ce que la référence fait autrement",
@@ -134,7 +132,7 @@ function replayOption(p: Progress, steps: Step[]): [string, Action][] {
 /** The step menu: gate, hint and rescue (progress is a tab of the band), adapted once the step is passed or rescued. */
 export function stepMenu(p: Progress, steps: Step[]): Menu {
   const r = p.steps[p.current.step];
-  if (r?.rescued) return menu("Que veux-tu faire ?", [["🚀 Étape suivante", "advance"], ["☕ Pause", "pause"]]);
+  if (r?.rescued) return menu("Que veux-tu faire ?", [["🚀 Étape suivante", "advance"]]);
   if (r?.status === "passed")
     return menu("Que veux-tu faire ?", [
       ["✅ J'ai amélioré mon skill, revalide", "gate"],
@@ -312,7 +310,6 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
           ...(r.stars < 3 ? [improveOption(step, r.stars)] : []),
           ...(g.verdict === "FAIL" ? ([["🔁 J'ai corrigé, revalide", "gate"]] as [string, Action][]) : []),
           ...replayOption(p, steps),
-          ["☕ Pause", "pause"],
         ])
       : menu("Que veux-tu faire ?", [
           ["🔁 J'ai corrigé, revalide", "gate"],
@@ -340,7 +337,7 @@ export function progressScreen(p: Progress, steps: Step[], defs: Achievement[]):
   lines.push("", `  Ceinture : ${belt} ${BELT_NAMES[belt] ?? ""}    Étoiles : ⭐ ${totalStars(p)}`);
   const won = defs.filter((d) => p.achievements.includes(d.id));
   lines.push(`  Succès : ${won.length ? won.map((d) => `${d.icon} ${d.title}`).join(" · ") : "aucun pour l'instant"}  (${won.length}/${defs.length})`);
-  const m = p.finished ? menu("Et maintenant ?", [["↩️ Retour", "back"], ["☕ Fermer", "pause"]]) : menu("Et maintenant ?", [["↩️ Retour", "back"], ["📜 Revoir la consigne", "brief"]]);
+  const m = p.finished ? menu("Et maintenant ?", [["↩️ Retour", "back"]]) : menu("Et maintenant ?", [["↩️ Retour", "back"], ["📜 Revoir la consigne", "brief"]]);
   return { screen: "progress", text: lines.join("\n"), menu: m, panel: stepPanel({ p, steps, menu: m }, body(lines)) };
 }
 
@@ -462,7 +459,6 @@ export function freezeScreen(p: Progress, steps: Step[], plan: FreezePlan): Scre
   ].join("\n");
   const m = menu("On commite ?", [
     ["✅ Vas-y", "freeze-apply"],
-    ["☕ Pause", "pause"],
   ]);
   return { screen: "freeze", text, menu: m, panel: freezePanel({ p, steps, menu: m }, body(text)) };
 }
@@ -522,7 +518,7 @@ export function endScreen(p: Progress, steps: Step[], defs: Achievement[]): Scre
   const touches = steps.flatMap((s) => (p.steps[s.step]?.touch ? [`   ${s.title} : « ${p.steps[s.step].touch} »`] : []));
   if (touches.length) lines.push("", " ✨ Tes touches perso", ...touches);
   lines.push("", " Ton usine est à toi : continue de l'améliorer.", " Tape /dojo quand tu veux revoir ton parcours.");
-  const m = menu("Et maintenant ?", [["☕ Fermer", "pause"]]);
+  const m = menu("Et maintenant ?", []);
   return { screen: "end", text: lines.join("\n"), menu: m, panel: stepPanel({ p, steps, menu: m }, body(lines)) };
 }
 
@@ -540,7 +536,7 @@ const setupTexts = (steps: Step[]) => {
 /** Before any journey: the banner, what we build, Opus. */
 export function welcomeScreen(steps: Step[]): ScreenOutput {
   const { bienvenue } = setupTexts(steps);
-  const m = menu("On y va ?", [["🚀 On commence", "setup-prefix", "On y va pour le SDD build !"], ["☕ Plus tard", "pause"]]);
+  const m = menu("On y va ?", [["🚀 On commence", "setup-prefix", "On y va pour le SDD build !"]]);
   return { screen: "welcome", text: bienvenue, menu: m, panel: welcomePanel({ p: null, steps, menu: m }) };
 }
 
@@ -555,7 +551,7 @@ export function prefixScreen(steps: Step[], suggested: string | null): ScreenOut
   ].join("\n");
   const options: ([string, Action] | [string, Action, string])[] = suggested
     ? [[`${suggested} (tes initiales)`, `setup-plan:${suggested}`, `Tes skills : ${suggested}-plan, ${suggested}-implement…`], ["↩️ Retour", "back"]]
-    : [["↩️ Retour", "back"], ["☕ Plus tard", "pause"]];
+    : [["↩️ Retour", "back"]];
   const m = menu(suggested ? "Ton préfixe ? Choisis, ou tape le tien" : "Ton préfixe ? Tape-le", options);
   return { screen: "setup-prefix", text, menu: m, panel: prefixPanel({ p: null, steps, menu: m }, suggested) };
 }
@@ -624,7 +620,7 @@ export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
   lines.push("");
   if (g.verdict === "PASS") {
     lines.push(`  ✅ Ton sandbox est prêt.   ⚪ CEINTURE ${BELT_NAMES["⚪"]}`);
-    const m = menu("On continue ?", [["➡️ Suite", "big-picture"], ["☕ Pause", "pause"]]);
+    const m = menu("On continue ?", [["➡️ Suite", "big-picture"]]);
     return { screen: "setup", text: lines.join("\n"), menu: m, panel: setupResultPanel({ p, steps, menu: m }, body(lines)) };
   }
   const onlySkillCreator = g.checks.filter((c) => !c.ok).every((c) => c.id === "skill-creator");
@@ -642,14 +638,14 @@ export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
 
 export function bigPictureScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
   const { step, vueEnsemble } = setupTexts(steps);
-  const m = menu("On continue ?", [["➡️ Suite", "app-overview"], ["☕ Pause", "pause"]]);
+  const m = menu("On continue ?", [["➡️ Suite", "app-overview"]]);
   return { screen: "big-picture", text: [header(step, steps), vueEnsemble].join("\n"), menu: m, panel: bigPicturePanel({ p, steps, menu: m }) };
 }
 
 /** The Catalog app and the three tickets, short and skippable: only the band text exists. */
 export function appOverviewScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
   const { step, band } = setupTexts(steps);
-  const m = menu("On continue ?", [["➡️ Suite", "how-it-works"], ["☕ Pause", "pause"]]);
+  const m = menu("On continue ?", [["➡️ Suite", "how-it-works"]]);
   return { screen: "app-overview", text: [header(step, steps), ...band.appTickets].join("\n"), menu: m, panel: appOverviewPanel({ p, steps, menu: m }) };
 }
 
@@ -658,7 +654,6 @@ export function howItWorksScreen(steps: Step[], p: Progress | null = null): Scre
   const first = steps.find((s) => s.step > step.step);
   const m = menu(first ? `Prêt pour l'étape 1 — ${first.title} ?` : "Prêt ?", [
     ["🚀 C'est parti", "advance", first ? `La consigne de l'étape ${first.title}` : "La suite"],
-    ["☕ Pause", "pause"],
   ]);
   return { screen: "how-it-works", text: [header(step, steps), commentCaMarche].join("\n"), menu: m, panel: howItWorksPanel({ p, steps, menu: m }) };
 }

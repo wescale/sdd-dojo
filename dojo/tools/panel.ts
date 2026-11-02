@@ -11,7 +11,7 @@ import type { Action, Menu, Option } from "./screens";
 
 export type Tone = "ok" | "ko" | "warn" | "dim" | "accent";
 export type Line = string | { text: string; tone: Tone };
-export type Run = { tool: string[] } | { conductor: "gate" | "compare" } | { local: "pause" | "copy" | "show-prompt" };
+export type Run = { tool: string[] } | { conductor: "gate" | "compare" } | { local: "copy" | "show-prompt" };
 export type Button = { label: string; hotkey: string; run: Run };
 export type Tab = "flow" | "brief" | "progress";
 export type Panel = {
@@ -121,7 +121,6 @@ const HOTKEY: Record<string, string> = {
   progress: "p",
   advance: "e",
   improve: "a",
-  pause: "q",
   back: "r",
   brief: "b",
   compare: "d",
@@ -168,7 +167,6 @@ export function buttonOf(option: Option): Button {
   // The suggested prefix (`setup-plan:dp`) is pressed with i, as « initiales ».
   const hotkey = name === "setup-plan" && option.action.includes(":") ? "i" : HOTKEY[name];
   if (option.action === "gate" || option.action === "compare") return { label, hotkey, run: { conductor: option.action } };
-  if (option.action === "pause") return { label, hotkey, run: { local: "pause" } };
   const argv = argvOf(option.action);
   if (!argv) throw new Error(`no command for action "${option.action}"`);
   return { label, hotkey, run: { tool: argv } };
@@ -383,7 +381,7 @@ const TAB_LABELS: [Tab, string, string][] = [
 export const ctaText = (b: Button) => `[ ${b.label} ]`;
 
 /** The prompt's own buttons (📋 Copier, 📋 Voir), drawn on a row of their own. */
-export const isPromptButton = (b: Button) => "local" in b.run && b.run.local !== "pause";
+export const isPromptButton = (b: Button) => "local" in b.run;
 
 /** The rows of buttons: the prompt's row first (it comes before the rest), an empty row, then the menu. */
 export function buttonRows(buttons: Button[], width = WIDTH): string[] {

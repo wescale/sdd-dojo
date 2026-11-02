@@ -28,7 +28,6 @@ describe("buttonOf", () => {
     ["progress", { tool: ["progress"] }],
     ["advance", { tool: ["advance"] }],
     ["improve", { tool: ["screen", "improve"] }],
-    ["pause", { local: "pause" }],
     ["back", { tool: ["screen", "current"] }],
     ["brief", { tool: ["screen", "brief"] }],
     ["compare", { conductor: "compare" }],
@@ -94,11 +93,11 @@ describe("step 0 panels", () => {
     expect(flow("comment ça marche")).toMatch(/⭐ +— ton skill respecte le contrat[\s\S]*⭐⭐⭐ — il porte une règle qui vient de TOI/);
   });
 
-  it("the app and the tickets: skippable first, one line per ticket, ➡️ Suite and ☕ Pause", () => {
+  it("the app and the tickets: skippable first, one line per ticket, ➡️ Suite alone", () => {
     const rows = flow("l'app et les tickets").split("\n");
     expect(rows[0]).toContain("pas indispensable de comprendre");
     for (const t of ["T1", "T2", "T3"]) expect(rows.filter((l) => l.trim().startsWith(`${t} `))).toHaveLength(1);
-    expect(labels("l'app et les tickets")).toEqual(["➡️ Suite", "☕ Pause"]);
+    expect(labels("l'app et les tickets")).toEqual(["➡️ Suite"]);
     expect(panel("vue d'ensemble").buttons[0].run).toEqual({ tool: ["screen", "app-overview"] });
     expect(panel("l'app et les tickets").buttons[0].run).toEqual({ tool: ["screen", "how-it-works"] });
   });
@@ -141,7 +140,7 @@ describe("phase panels (step 1)", () => {
     expect(text).not.toContain("📜");
     expect(text).toMatch(/✗ contrat-7/);
     expect(labels("gate FAIL").slice(0, 3)).toEqual(["🔁 Revalider", "🤔 Indice", "🛟 Sauve-moi"]);
-    expect(labels("gate PASS ⭐⭐").slice(0, 3)).toEqual(["➡️ Étape suivante", "⭐ Améliorer", "☕ Pause"]);
+    expect(labels("gate PASS ⭐⭐").slice(0, 2)).toEqual(["➡️ Étape suivante", "⭐ Améliorer"]);
     expect(flow("gate PASS ⭐⭐")).toContain("👍");
   });
 

@@ -45,7 +45,6 @@ describe("freeze before step 2", () => {
     expect(out.text).toContain('git commit --allow-empty -m "dojo: plan T1"');
     expect(out.panel.buttons).toEqual([
       { label: "✅ Vas-y", hotkey: "o", run: { tool: ["freeze-apply"] } },
-      { label: "☕ Pause", hotkey: "q", run: { local: "pause" } },
     ]);
     expect(git(sandbox, "rev-list", "--count", "HEAD")).toBe("1");
     expect(loadProgress()!.current).toEqual({ step: 2, screen: "freeze" });

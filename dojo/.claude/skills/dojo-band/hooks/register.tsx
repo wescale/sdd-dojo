@@ -117,9 +117,7 @@ async function press($: $, b: PanelButton, panel: Panel, surface: RenderSurface)
   if ('tool' in run) return runTool($, run.tool)
   if ('conductor' in run) return runConductor($, run.conductor)
   if ((await read($, busy)) !== null) return
-  if (run.local === 'pause') {
-    await update($, note, () => '☕ Pause. Le dojo t\'attend ici : reprends quand tu veux.')
-  } else if (run.local === 'copy') {
+  if (run.local === 'copy') {
     await copyPrompt($, panel, surface)
   } else {
     // 📋 Voir le prompt is a toggle: the prompt in place of the tab, then back.
@@ -201,8 +199,8 @@ export const register: Register = on => {
           : ['Pas de prompt à coller sur cet écran.']
         : panel.tabs[current]
     const shownNote = local ?? (panel.note ? textOf(panel.note) : null)
-    const menu = panel.buttons.filter(btn => !('local' in btn.run) || btn.run.local === 'pause')
-    const promptRow = panel.buttons.filter(btn => 'local' in btn.run && btn.run.local !== 'pause')
+    const menu = panel.buttons.filter(btn => !('local' in btn.run))
+    const promptRow = panel.buttons.filter(btn => 'local' in btn.run)
     const cta = (btn: PanelButton) => (
       <Button
         key={`b-${btn.hotkey}`}
@@ -279,9 +277,11 @@ export const register: Register = on => {
             {promptRow.map(cta)}
           </Box>
         ) : null}
-        <Box flexDirection="row" flexWrap="wrap" columnGap={2} marginTop={1}>
-          {menu.map(cta)}
-        </Box>
+        {menu.length ? (
+          <Box flexDirection="row" flexWrap="wrap" columnGap={2} marginTop={1}>
+            {menu.map(cta)}
+          </Box>
+        ) : null}
         <Box flexDirection="column" marginTop={1}>
           {shownNote ? <Text color={shownNote.startsWith('✗') ? 'error' : undefined}>{shownNote}</Text> : null}
           <Text dimColor={b === null} color={b ? 'claude' : undefined}>

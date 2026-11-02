@@ -169,7 +169,6 @@ lancerai moi-même dans une session neuve.
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
   B ⭐ Améliorer pour la 3ᵉ étoile
-  C ☕ Pause
 
 ==================== gate PASS ⭐⭐ ============================
 
@@ -189,7 +188,6 @@ lancerai moi-même dans une session neuve.
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
   B ⭐ Améliorer pour la 3ᵉ étoile
-  C ☕ Pause
 
 ==================== améliorer pour la 3ᵉ étoile =============
 
@@ -222,7 +220,6 @@ lancerai moi-même dans une session neuve.
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
-  B ☕ Pause
 
 ==================== gate PASS ⭐ après ⭐⭐⭐ (meilleur gardé) ===
 
@@ -241,7 +238,6 @@ lancerai moi-même dans une session neuve.
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
-  B ☕ Pause
 
 ==================== gate FAIL après un PASS =================
 
@@ -292,7 +288,6 @@ lancerai moi-même dans une session neuve.
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
   B 🔁 J'ai corrigé, revalide
-  C ☕ Pause
 
 ==================== menu de l'étape validée =================
 
@@ -387,7 +382,6 @@ lancerai moi-même dans une session neuve.
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
   B ⭐ Améliorer pour la 3ᵉ étoile
-  C ☕ Pause
 
 ==================== sauve-moi : le plan =====================
 
@@ -454,7 +448,6 @@ lancerai moi-même dans une session neuve.
 
 ❯ Que veux-tu faire ?   (…ou pose-moi une question)
   A 🚀 Étape suivante
-  B ☕ Pause
 
 ==================== fin du parcours =========================
 
@@ -480,7 +473,6 @@ lancerai moi-même dans une session neuve.
  Tape /dojo quand tu veux revoir ton parcours.
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
-  A ☕ Fermer
 
 ==================== progression (fin) =======================
 
@@ -493,4 +485,3 @@ lancerai moi-même dans une session neuve.
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A ↩️ Retour
-  B ☕ Fermer

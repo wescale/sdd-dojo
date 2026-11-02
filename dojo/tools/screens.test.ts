@@ -27,9 +27,10 @@ describe("demo screens", () => {
     expect(shot("brief").text).not.toMatch(/\{prefix\}|\{ticket\}/);
   });
 
-  it("offer next step, upgrade and pause after a PASS at two stars", () => {
-    expect(labels("gate PASS ⭐⭐")).toEqual(["🚀 Étape suivante", "⭐ Améliorer pour la 3ᵉ étoile", "☕ Pause"]);
-    expect(labels("gate PASS ⭐⭐⭐ (forgeron)")).toEqual(["🚀 Étape suivante", "☕ Pause"]);
+  it("offer next step and upgrade after a PASS at two stars, no pause anywhere", () => {
+    expect(labels("gate PASS ⭐⭐")).toEqual(["🚀 Étape suivante", "⭐ Améliorer pour la 3ᵉ étoile"]);
+    expect(labels("gate PASS ⭐⭐⭐ (forgeron)")).toEqual(["🚀 Étape suivante"]);
+    for (const s of shots) expect(s.out.menu?.options.map((o) => o.label).join(" ") ?? "", s.name).not.toMatch(/Pause|Plus tard|Fermer/);
     expect(labels("gate FAIL")).toEqual(["🔁 J'ai corrigé, revalide", "🤔 Un indice", "🛟 Sauve-moi (solution de référence, ⭐ fixe)"]);
   });
 

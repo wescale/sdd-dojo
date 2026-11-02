@@ -4,7 +4,7 @@ export type Line = string | { text: string; tone: Tone }
 export type Run =
   | { tool: string[] }
   | { conductor: 'gate' | 'compare' }
-  | { local: 'pause' | 'copy' | 'show-prompt' }
+  | { local: 'copy' | 'show-prompt' }
 export type PanelButton = { label: string; hotkey: string; run: Run }
 export type Panel = {
   title: string

@@ -29,13 +29,14 @@ Comment ça marche. A malformed step file SHALL be reported by the tool, not ren
 ### Requirement: Gate result screen
 After a gate, the result panel SHALL show each check (✓/✗ with message), the judge's good,
 missing and tip lines, the stars, any new belt and achievements, and the next buttons: on PASS,
-next step, improve for ⭐⭐⭐ when below 3, and pause; on FAIL, re-gate, hint and rescue. On a
+next step and improve for ⭐⭐⭐ when below 3; on FAIL, re-gate, hint and rescue. No screen SHALL
+offer a pause button: the participant just stops, and the band shows the screen as left. On a
 PASS below ⭐⭐⭐ for a step with an `## Améliorer` section, it SHALL also show that section's text
 for the next star; the ⭐ Améliorer panel SHALL show every text from the next star on.
 
 #### Scenario: PASS at two stars
 - **WHEN** the gate passes with ⭐⭐
-- **THEN** the buttons offer ➡️ Étape suivante, ⭐ Améliorer and ☕ Pause
+- **THEN** the buttons offer ➡️ Étape suivante and ⭐ Améliorer
 
 #### Scenario: PASS at one star with Améliorer texts
 - **WHEN** gate 02 passes with ⭐
