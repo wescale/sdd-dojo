@@ -49,7 +49,8 @@ Commands run from `dojo/` unless stated otherwise.
 - [x] 9.1 Generate every step 2 panel for review. Validate: `npm run dojo -- screens --content . --step 2 && test -s .dojo/panels-step-2.txt`
 - [x] 9.2 Write `feedback/step-2.md`. It covers how to start (`npm run reset -- --yes`, setup, rescue or play step 1), then what to try with what to expect. The tries: freeze panel and its resume, pasted Brief → ⭐ with the ⭐⭐ text shown, ⭐ Améliorer, 🔄 Rejouer T1 keeping the skill, ⭐⭐ with an `[OPEN]` stop tried by hand, ⭐⭐⭐ with deviations and an own rule, hints, rescue of step 2, `/clear` + `/dojo`. Add the known limits, the eval table and an empty **Feedback** section. Validate: `grep -q '^## Feedback' ../feedback/step-2.md`
 - [x] 9.3 Run the full suite, the band check and the reference checker before hand-off. Validate: `npm test && npm run band:check && npm run solutions:check`
-- [ ] 9.4 The author plays step 2 on the band from `feedback/step-2.md` and reviews `.dojo/panels-step-2.txt`. Iterate on their feedback until they declare the step done. Validate: author sign-off recorded in `feedback/step-2.md`
+- [x] 9.4 The author plays step 2 on the band from `feedback/step-2.md` and reviews `.dojo/panels-step-2.txt`. Iterate on their feedback until they declare the step done. Validate: author sign-off recorded in `feedback/step-2.md`
+  - Author sign-off (2026-11-02): step 2 accepted after three play-throughs, recorded in `feedback/step-2.md`.
 
 ## Workflow follow-up
 

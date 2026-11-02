@@ -238,3 +238,7 @@ Fixed on the band (no change to gates, rubrics or the Brief):
 Still open: the « Brief collé = ⭐ » ceiling of step 2 (design decision), and
 add-session-evidence task 8.2 (S5–S7 not played). After this note, the author's journey was set
 back to the start of step 2 (freeze panel, `dp-implement` deleted) for another run.
+
+**Sign-off (2026-11-02):** the author played step 2 again from its start with the fixes above
+and declared it done (« j'ai tout testé - good for me »): add-step-2-implement task 9.4 is
+checked.
