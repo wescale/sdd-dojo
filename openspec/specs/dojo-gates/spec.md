@@ -43,7 +43,10 @@ The `dojo-gate` agent SHALL run the runner first. On FAIL it SHALL return the ch
 tip without judging. On PASS it SHALL apply the step's rubric and return
 `judge: { quality, touch, good, missing, tip }`. With sessions in the extract, a touch SHALL
 count only if the participant asked for that rule in their own words or picked it among other
-options skill-creator offered. Without a usable extract, the skill alone SHALL decide the touch.
+options skill-creator offered, unless the rubric's `## Touche perso` says the third star needs no
+rule of the participant's own. Without a usable extract, the skill alone SHALL decide the touch.
+The tip SHALL aim at the next star only: about the `## Qualité` questions while quality is not
+met, about the third star once it is.
 
 #### Scenario: FAIL skips the judge
 - **WHEN** the runner reports FAIL
@@ -76,6 +79,14 @@ options skill-creator offered. Without a usable extract, the skill alone SHALL d
 #### Scenario: Extract unavailable
 - **WHEN** the judge's sessions command is denied, fails, or prints something it cannot use
 - **THEN** the judge decides the touch from the skill and the rubric alone and returns its usual `judge` part, with no error shown to the participant
+
+#### Scenario: Tip at one star
+- **WHEN** the gate passes with quality not met
+- **THEN** the tip is about the first `## Qualité` question answered no, never about the third star
+
+#### Scenario: Rubric without an own rule
+- **WHEN** rubric 03's `## Touche perso` says the third star is the traceable loop, even taken from the Améliorer text
+- **THEN** a loop pasted from that text counts as the touch
 
 ### Requirement: Rubric format
 Each step with a judge SHALL have a rubric with a `## Qualité` section (criteria for ⭐⭐) and a
