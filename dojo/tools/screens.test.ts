@@ -132,3 +132,39 @@ describe("step 2 screens", () => {
     expect(out2("menu de l'étape sauvée").panel.buttons.map((b) => b.label)).not.toContain("🔄 Rejouer T1");
   });
 });
+
+describe("step 3 screens", () => {
+  const step3 = gallery(".", 3);
+  const out3 = (name: string) => step3.find((s) => s.name === name)!.out;
+  const step2 = gallery(".", 2);
+  const out2 = (name: string) => step2.find((s) => s.name === name)!.out;
+
+  it("freeze the implemented code before the brief, as dojo: implement T1", () => {
+    expect(step3[0].name).toBe("code figé : avant le commit");
+    const freeze = out3("code figé : avant le commit");
+    expect(freeze.text).toContain('git commit --allow-empty -m "dojo: implement T1"');
+    expect(freeze.text).toContain("Je commite ton code tel quel : c'est la base de la revue. 🔄 Rejouer T1 y revient.");
+    expect(freeze.text).toContain("🔄 Rejouer T1 y revient.");
+    expect(freeze.menu!.options[0].description).toBe("Je commite ton code : c'est la base de la revue");
+    expect(out2("plan figé : avant le commit").text).toContain('git commit --allow-empty -m "dojo: plan T1"');
+  });
+
+  it("say what a replay drops and keeps: the review and its fixes go, the factory stays", () => {
+    const replay = out3("🔄 rejouer T1 : le code").text;
+    expect(replay).toContain("je remets ton sandbox au code implémenté");
+    expect(replay).toContain("review.md et les corrections disparaissent ; ton usine (skill, agents) reste");
+    expect(replay).toContain("notes-perso.txt");
+    expect(out2("🔄 rejouer T1 : le plan").text).toContain("je remets ton sandbox au plan");
+  });
+
+  it("say under a FAIL or a PASS below ⭐⭐⭐ to replay, then run /dp-review T1", () => {
+    const REPLAY = /Skill corrigé \? Clique 🔄 Rejouer T1 : la revue et ses corrections partent, le code revient au commit « dojo: implement T1 », ton usine reste\. Puis session neuve, \/dp-review T1, et revalide\./;
+    for (const name of ["gate FAIL", "gate PASS ⭐ (premier sang, ceinture)", "gate PASS ⭐⭐"]) expect(out3(name).text, name).toMatch(REPLAY);
+    expect(out3("gate PASS ⭐⭐⭐ (forgeron)").text).not.toMatch(REPLAY);
+    expect(out2("gate FAIL").text).toMatch(/le code revient au plan, ton skill reste\. Puis session neuve, \/dp-implement T1/);
+  });
+
+  it("show the ⭐⭐ text with its why after a ⭐ PASS", () => {
+    expect(out3("gate PASS ⭐ (premier sang, ceinture)").text).toContain("Une revue se lance souvent dans la session même qui vient d'implémenter");
+  });
+});

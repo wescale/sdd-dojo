@@ -48,7 +48,8 @@ export function wrap(line: string, width = WIDTH): string[] {
   // A deep indent (a check's second line) shrinks to 4 before anything wraps.
   const indent = /^ */.exec(line)![0].length;
   if (indent > 4) return wrap(`    ${line.trimStart()}`, width);
-  const lead = /^\s*(?:[-•□▸✓✗👍👎💡│]\s+|\d+\.\s+|\S+\s)?/.exec(line)?.[0] ?? "";
+  // The next lines go under the text after a marker (✗, ①, -, 💡, 1.), never after a word.
+  const lead = /^\s*(?:[^\p{L}\s]+\s+)?/u.exec(line)?.[0] ?? "";
   const pad = " ".repeat(Math.min(columns(lead), 12));
   const out: string[] = [];
   let current = "";
@@ -73,9 +74,12 @@ export function wrap(line: string, width = WIDTH): string[] {
   return out;
 }
 
-/** Plain text lines as band lines: wrapped, checks and warnings toned. */
+/**
+ * Plain text lines as band lines, checks and warnings toned. Not wrapped: the band wraps them to
+ * the terminal's width (a line wrapped here at 70 would break twice in a narrower terminal).
+ */
 export function lines(text: string | string[]): Line[] {
-  const all = (Array.isArray(text) ? text : text.split(/\r?\n/)).flatMap((l) => wrap(l));
+  const all = Array.isArray(text) ? text.flatMap((l) => l.split(/\r?\n/)) : text.split(/\r?\n/);
   return all.map((l): Line => {
     const t = l.trimStart();
     if (t.startsWith("✓")) return { text: l, tone: "ok" };
@@ -419,7 +423,8 @@ export function tabRows(tab: Tab | "prompt", width = WIDTH): [string, string] {
 
 /** The band's rows for one tab, inside its frame: title, tabs, body, buttons, status, with air. */
 export function panelRows(panel: Panel, tab: Tab): string[] {
-  const body = panel.tabs[tab].map(lineText);
+  // Wrapped as the band wraps them in an 80-column terminal.
+  const body = panel.tabs[tab].map(lineText).flatMap((l) => wrap(l));
   const input = panel.input ? [`› ${panel.input.placeholder}`, ""] : [];
   return [
     panel.title,

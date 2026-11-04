@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Check, GateResult } from "../gates/lib/types";
-import { fill, loadSteps, type Step } from "./content";
+import { fill, freezePhase, loadSteps, type Step } from "./content";
 import { newRecord, stateDir, type Progress } from "./progress";
 import { planRescue, readNote } from "./rescue";
 import { advance, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, summarize } from "./scoring";
@@ -158,17 +158,24 @@ function checkpointShots(step: Step, prefix: string, p: Progress, steps: Step[],
       writeFileSync(join(sandbox, plan, f), `# ${f}\n`);
     }
     p.current.screen = "freeze";
-    const freeze = planFreeze({ sandbox, ticket: step.ticket!, prefix });
-    shot("plan figé : avant le commit", freezeScreen(p, steps, freeze));
+    const phase = freezePhase(steps, step.step);
+    const base = phase === "plan" ? "plan" : "code";
+    if (phase !== "plan") {
+      mkdirSync(join(sandbox, "src/routes"), { recursive: true });
+      writeFileSync(join(sandbox, "src/routes/environments.ts"), "export {};\n");
+    }
+    const freeze = planFreeze({ sandbox, ticket: step.ticket!, prefix, phase });
+    shot(`${base} figé : avant le commit`, freezeScreen(p, steps, freeze));
     const sha = applyFreeze(freeze);
     mkdirSync(join(sandbox, "src/routes"), { recursive: true });
-    writeFileSync(join(sandbox, "src/routes/environments.ts"), "export {};\n");
+    writeFileSync(join(sandbox, "src/routes/environments.ts"), "export const run = 1;\n");
+    if (phase !== "plan") writeFileSync(join(sandbox, plan, "review.md"), "## Pass 1\n");
     git(sandbox, "add", "-A");
     git(sandbox, "commit", "-q", "-m", `feat(${step.ticket!.toLowerCase()}): run`);
     writeFileSync(join(sandbox, "notes-perso.txt"), "x\n");
     p.steps[step.step].planCommit = sha;
     p.current.screen = "replay";
-    shot(`🔄 rejouer ${step.ticket} : le plan`, replayScreen(p, steps, planReplay({ sandbox, ticket: step.ticket!, commit: sha })));
+    shot(`🔄 rejouer ${step.ticket} : le ${base}`, replayScreen(p, steps, planReplay({ sandbox, ticket: step.ticket!, commit: sha })));
     p.current.screen = "brief";
     return sha;
   } finally {

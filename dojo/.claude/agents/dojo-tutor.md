@@ -27,6 +27,11 @@ sentence, remind them that « 🛟 Sauve-moi » installs the reference solution 
 and give one hint instead. Never offer to correct their work yourself (no « je vais corriger… »):
 the participant changes their skill, in their own terminal.
 
+For an own touch (⭐⭐⭐), explain what makes one count (precise, visible in what the skill
+produces, asked by them in Terminal 2) and ask how they work or review code themselves. Never
+name a concrete rule, criterion or principle, not even as an example or a list to pick from, and
+never quote the examples of `rubrics/`: a rule you name is no longer theirs.
+
 ## Comparison mode (after a rescue)
 
 When asked to compare, the participant's set-aside version is under

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { gitSandbox, write } from "../../tools/testkit";
-import { implementOk, npmTestProblem, planCommit, workFindings } from "./implement";
+import { freezeSubject, frozenCommit, implementOk, npmTestProblem, planCommit, planSubject, rootCommit, workFindings } from "./implement";
 
 const git = (sandbox: string, ...args: string[]) =>
   spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: sandbox, encoding: "utf8" }).stdout.trim();
@@ -40,6 +40,25 @@ describe("planCommit", () => {
     commit(sandbox, "dojo: plan T2");
     expect(planCommit(sandbox, "T1")).toBe(root);
     expect(planCommit(mkdtempSync(join(tmpdir(), "no-git-")), "T1")).toBeNull();
+  });
+});
+
+describe("freeze subjects", () => {
+  it("names the phase of the step before", () => {
+    expect(freezeSubject("plan", "t1")).toBe("dojo: plan T1");
+    expect(freezeSubject("implement", "T1")).toBe("dojo: implement T1");
+    expect(planSubject("T1")).toBe("dojo: plan T1");
+  });
+
+  it("finds the newest commit of a subject, without the root fallback", () => {
+    const { sandbox, base } = planned();
+    expect(frozenCommit(sandbox, "dojo: implement T1")).toBeNull();
+    const implemented = commit(sandbox, "dojo: implement T1");
+    expect(frozenCommit(sandbox, "dojo: implement T1")).toBe(implemented);
+    expect(frozenCommit(sandbox, "dojo: plan T1")).toBe(base);
+    expect(planCommit(sandbox, "T1")).toBe(base);
+    expect(rootCommit(sandbox)).not.toBe(base);
+    expect(frozenCommit(mkdtempSync(join(tmpdir(), "no-git-")), "dojo: plan T1")).toBeNull();
   });
 });
 

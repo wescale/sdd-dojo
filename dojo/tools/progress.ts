@@ -25,8 +25,13 @@ export type StepRecord = {
   touch: string | null;
   /** When the step became current (absent in journeys written before the band). */
   openedAt?: string;
-  /** The `dojo: plan <ticket>` commit of a `freeze` step, once the participant confirmed it. */
+  /**
+   * The commit a `freeze` step was frozen at (`dojo: plan T1` at step 2, `dojo: implement T1` at
+   * step 3), once the participant confirmed it. The name stays for existing journeys.
+   */
   planCommit?: string;
+  /** The reviews in the T1 `review.md` at the last PASS of a review step (🔁 Boucle vertueuse). */
+  reviewPasses?: number;
 };
 
 export type Judge = { quality: boolean; touch: string | null; good: string[]; missing: string[]; tip: string };

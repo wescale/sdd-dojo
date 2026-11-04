@@ -190,3 +190,45 @@ describe("setup (step 0)", () => {
     expect(() => recordSetup(p, setupSteps, runner(0), NOW)).toThrow(/déjà terminée/);
   });
 });
+
+describe("🔁 Boucle vertueuse", () => {
+  const real = loadSteps(".");
+  const reviewJourney = () => {
+    const p = initProgress({ prefix: "dp", sandboxPath: "../sandbox", contentRoot: ".", now: NOW }, real);
+    p.current.step = 3;
+    return p;
+  };
+  const pass3 = (p: ReturnType<typeof reviewJourney>, passes: number) =>
+    recordGate(p, real, reply(3, 1), runner(3), NOW, defs, { reviewPasses: passes });
+
+  it("is not awarded for a single review", () => {
+    const p = reviewJourney();
+    pass3(p, 1);
+    expect(p.steps[3].reviewPasses).toBe(1);
+    expect(p.achievements).not.toContain("boucle-vertueuse");
+  });
+
+  it("is awarded for two passes, and shown on the result panel", async () => {
+    const { gateResultScreen } = await import("./screens");
+    const p = reviewJourney();
+    pass3(p, 2);
+    expect(p.lastGate?.newAchievements).toContain("boucle-vertueuse");
+    expect(gateResultScreen(p, real, defs).text).toContain("🔁 « Boucle vertueuse »");
+  });
+
+  it("is not awarded on a FAIL", () => {
+    const p = reviewJourney();
+    recordGate(p, real, { verdict: "FAIL", checks: runner(3, false).checks, tip: "t" }, runner(3, false), NOW, defs, { reviewPasses: 2 });
+    expect(p.achievements).not.toContain("boucle-vertueuse");
+    expect(p.steps[3].reviewPasses).toBeUndefined();
+  });
+
+  it("counts the reviews of the ticket's review.md, on a review step only", async () => {
+    const { gateFacts } = await import("./scoring");
+    const sandbox = mkdtempSync(join(tmpdir(), "dojo-facts-"));
+    write(sandbox, { ".sdd/changes/t1-x/review.md": "## Pass 1\n\n## Pass 2\n" });
+    expect(gateFacts(real, 3, sandbox)).toEqual({ reviewPasses: 2 });
+    expect(gateFacts(real, 2, sandbox)).toEqual({});
+    expect(gateFacts(real, 3, mkdtempSync(join(tmpdir(), "dojo-facts-")))).toEqual({});
+  });
+});

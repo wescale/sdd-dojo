@@ -1,8 +1,9 @@
 // Every rule that decides a participant-visible outcome (design D4, D5): stars, best result,
 // belts, hints, advance, rescue records and achievements. Pure functions over a progress object.
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { reviewPasses } from "../gates/lib/review";
 import type { Check, GateResult } from "../gates/lib/types";
 import { position, type Step } from "./content";
 import { newRecord, type Judge, type LastGate, type LastRescue, type Progress, type Screen, type StepRecord, type Summary } from "./progress";
@@ -138,6 +139,7 @@ export const PREDICATES: Record<string, Predicate> = {
   "no-help-all": (p, steps) => allPassed(p, steps) && steps.every((s) => !p.steps[s.step].rescued && p.steps[s.step].hints === 0),
   "all-passed": allPassed,
   "step-passed": (p, _s, e, arg) => Number(arg) === e.step && p.steps[e.step]?.status === "passed",
+  "review-passes": (p, _s, e, arg) => e.kind === "gate" && e.stars >= 1 && (p.steps[e.step]?.reviewPasses ?? 0) >= Number(arg),
 };
 
 /** Awards the achievements earned by `event` (each at most once) and returns the new ids. */
@@ -166,11 +168,24 @@ export function gateProblem(p: Progress, step: number): string | null {
   return null;
 }
 
+/** What the tool reads in the sandbox for a gate, outside the model: the reviews of a review step. */
+export type GateFacts = { reviewPasses?: number };
+
+/** The facts of a gate on `sandbox`: for a review step, the reviews in its ticket's `review.md`. */
+export function gateFacts(steps: Step[], step: number, sandbox: string): GateFacts {
+  const s = steps.find((x) => x.step === step);
+  if (s?.skill !== "review" || !s.ticket) return {};
+  const changes = join(sandbox, ".sdd/changes");
+  const id = s.ticket.toLowerCase();
+  const found = existsSync(changes) ? readdirSync(changes).filter((n) => n.startsWith(`${id}-`)) : [];
+  return found.length === 1 ? { reviewPasses: reviewPasses(join(changes, found[0])) } : {};
+}
+
 /**
  * Records a gate. The fresh runner result always wins: a malformed reply or a verdict that
  * differs from it drops the judge part, and the step gets the runner's verdict alone.
  */
-export function recordGate(p: Progress, steps: Step[], reply: unknown, runner: GateResult, now: string, defs: Achievement[]): LastGate {
+export function recordGate(p: Progress, steps: Step[], reply: unknown, runner: GateResult, now: string, defs: Achievement[], facts: GateFacts = {}): LastGate {
   const problem = gateProblem(p, runner.step);
   if (problem) throw new DojoError(problem);
   const valid = validateGateReply(reply);
@@ -186,6 +201,7 @@ export function recordGate(p: Progress, steps: Step[], reply: unknown, runner: G
   const previousBest = r.stars;
   r.attempts += 1;
   if (runner.verdict === "PASS") r.status = "passed";
+  if (runner.verdict === "PASS" && facts.reviewPasses !== undefined) r.reviewPasses = facts.reviewPasses;
   if (stars > r.stars) {
     r.stars = stars;
     r.bestStarsAt = now;

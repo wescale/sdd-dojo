@@ -307,7 +307,7 @@ lancerai moi-même dans une session neuve.
   ▶ 🟡 1/1   Note         ⭐⭐⭐  (6 essais, 4 indices)
 
   Ceinture : 🟡 JAUNE    Étoiles : ⭐ 3
-  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/4)
+  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/5)
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A ↩️ Retour
@@ -482,7 +482,7 @@ lancerai moi-même dans une session neuve.
   ✓ 🟡 1/1   Note         ⭐⭐⭐  (6 essais, 4 indices)
 
   Ceinture : 🟡 JAUNE    Étoiles : ⭐ 3
-  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/4)
+  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/5)
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A ↩️ Retour

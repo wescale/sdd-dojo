@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { citesFile, parseReview, scenarioVerdict } from "../../gates/lib/parsers";
 import { checkFactory, checkPlan, npmTestProblem, outOfScope, reviewChecks, type Check } from "./check-states";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -83,6 +82,7 @@ describe("review round 2 regressions", () => {
     });
   });
 
+  // The review rules themselves are tested in gates/lib/review.test.ts; here, only the ids and messages.
   describe("reviews", () => {
     const titles = ["A"];
     const exists = () => true;
@@ -90,53 +90,24 @@ describe("review round 2 regressions", () => {
     const crit = "| A | KO |\n\n### Findings\n- [CRIT] src/a.ts:1 — wrong — right\n";
     const clean = "| A | OK |\n\n### Findings\nNo findings.\n";
 
-    it("requires an archived change to end on a clean pass", () => {
-      const text = [pass(1, crit), pass(2, crit), pass(3, crit)].join("\n");
-      expect(find(reviewChecks(text, titles, "t3", { archived: true, exists }), "t3:loop-end")?.ok).toBe(false);
-      expect(find(reviewChecks(text, titles, "t1", { archived: false, exists }), "t1:loop-end")?.ok).toBe(true);
+    it("formats the shared findings with the checker's ids", () => {
+      const checks = reviewChecks([pass(1, crit), pass(2, clean)].join("\n"), titles, "t1", { archived: false, exists });
+      expect(checks.map((c) => [c.id, c.ok, c.msg])).toEqual([
+        ["t1:passes", true, "2 pass block(s)"],
+        ["t1:pass-1", true, "1 verdict(s), 1 finding(s)"],
+        ["t1:pass-2", true, "1 verdict(s), 0 finding(s)"],
+        ["t1:loop-end", true, "pass 2 is clean"],
+      ]);
     });
 
-    it("lets an earlier pass miss a scenario its findings led to, but not the last pass", () => {
-      const asked = "| A | OK |\n\n### Findings\n- [IMPT] src/a.ts:1 — B is not specified — add scenario B\n";
-      const both = ["A", "B"];
-      const added = [pass(1, asked), pass(2, "| A | OK |\n| B | OK |\n\n### Findings\nNo findings.\n")].join("\n");
-      expect(find(reviewChecks(added, both, "t3", { archived: true, exists }), "t3:pass-1")?.ok).toBe(true);
-      // Without findings nothing could have added B, and the last pass must judge every scenario.
-      const silent = [pass(1, clean), pass(2, "| A | OK |\n| B | OK |\n\n### Findings\nNo findings.\n")].join("\n");
-      expect(find(reviewChecks(silent, both, "t3", { archived: true, exists }), "t3:pass-1")?.ok).toBe(false);
-      const lastMisses = [pass(1, asked), pass(2, clean)].join("\n");
-      expect(find(reviewChecks(lastMisses, both, "t3", { archived: true, exists }), "t3:pass-1")?.ok).toBe(false);
-      expect(find(reviewChecks(lastMisses, both, "t3", { archived: true, exists }), "t3:pass-2")?.ok).toBe(false);
-    });
-
-    it("fails a [CRIT] next to all-OK verdicts", () => {
-      const text = pass(1, "| A | OK |\n\n### Findings\n- [CRIT] src/a.ts:1 — wrong — right\n");
-      expect(find(reviewChecks(text, titles, "t1", { archived: false, exists }), "t1:pass-1")?.ok).toBe(false);
-      expect(find(reviewChecks(pass(1, clean), titles, "t1", { archived: false, exists }), "t1:pass-1")?.ok).toBe(true);
-    });
-
-    it("reads numbered findings, so they contradict No findings.", () => {
-      const [parsed] = parseReview("## Pass 1\n| A | OK |\n### Findings\n1. [CRIT] src/a.ts:1 — bad\n2. naming\nNo findings.\n");
-      expect(parsed.findings.map((f) => f.label)).toEqual(["CRIT"]);
-      expect(parsed.unlabelled).toEqual(["2. naming"]);
-      const text = pass(1, "| A | OK |\n\n### Findings\n1. [IMPT] src/a.ts:1 — bad\nNo findings.\n");
-      expect(find(reviewChecks(text, titles, "t1", { archived: false, exists }), "t1:pass-1")?.ok).toBe(false);
-    });
-
-    it("accepts verdicts with notes, emoji, reasons and decorated titles", () => {
-      expect(scenarioVerdict("| A | OK | covered by tests/a.test.ts |", "A")).toBe("OK");
-      expect(scenarioVerdict("| A | KO (missing test) |", "A")).toBe("KO");
-      expect(scenarioVerdict("| A | ✅ OK |", "A")).toBe("OK");
-      expect(scenarioVerdict("- **A**: OK", "A")).toBe("OK");
-      expect(scenarioVerdict("- `A` — KO", "A")).toBe("KO");
-      expect(scenarioVerdict("1. A: OK", "A")).toBe("OK");
-    });
-
-    it("requires a finding's file to exist", () => {
-      const has = (path: string) => path === "src/a.ts";
-      expect(citesFile("ratio 1.5/2.0 is off", has)).toBe(false);
-      expect(citesFile("`src/ghost.ts:3` is wrong", has)).toBe(false);
-      expect(citesFile("`./src/a.ts:3` is wrong", has)).toBe(true);
+    it("keeps the bound of 3 passes and the loop-end rule", () => {
+      const four = [pass(1, crit), pass(2, crit), pass(3, crit), pass(4, clean)].join("\n");
+      expect(find(reviewChecks(four, titles, "t1", { archived: false, exists }), "t1:passes")?.ok).toBe(false);
+      const three = [pass(1, crit), pass(2, crit), pass(3, crit)].join("\n");
+      expect(find(reviewChecks(three, titles, "t3", { archived: true, exists }), "t3:loop-end")?.msg).toBe("stopped after pass 3 with 1 finding(s), 1 KO, yet archived");
+      expect(find(reviewChecks(pass(1, crit), titles, "t1", { archived: false, exists }), "t1:loop-end")?.msg).toBe("pass 1 has 1 finding(s) and 1 KO, but the loop stopped");
+      const unnumbered = [pass(2, clean), pass(3, clean)].join("\n");
+      expect(find(reviewChecks(unnumbered, titles, "t1", { archived: false, exists }), "t1:passes")?.msg).toBe("2 pass block(s), numbered 2, 3");
     });
   });
 

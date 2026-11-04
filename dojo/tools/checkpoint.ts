@@ -1,13 +1,14 @@
-// Freeze and replay (D4 of add-step-2-implement): the dojo commits the plan before step 2
-// (`dojo: plan T1`), and 🔄 Rejouer brings the sandbox back to that commit so an improved skill
-// can run again on the same plan. The factory (`.claude/skills/`, `.claude/agents/`) is ignored
+// Freeze and replay (D4 of add-step-2-implement and add-step-3-review): the dojo commits the
+// sandbox before a `freeze` step's brief, with a subject naming the step before (`dojo: plan T1`
+// before step 2, `dojo: implement T1` before step 3), and 🔄 Rejouer brings the sandbox back to
+// that commit so an improved skill can run again on the same base. The factory (`.claude/skills/`, `.claude/agents/`) is ignored
 // by git, so neither touches it. Plan first, then apply: the band shows the plan before anything
 // changes.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MINE } from "../gates/lib/files";
-import { planSubject } from "../gates/lib/implement";
+import { freezeSubject } from "../gates/lib/implement";
 
 /** What git must ignore so the factory stays out of the app's history. */
 export const FACTORY_IGNORES = [".claude/skills/", ".claude/agents/"];
@@ -29,6 +30,10 @@ export type FreezePlan = {
   sandbox: string;
   ticket: string;
   prefix: string;
+  /** The skill of the step before, which the commit closes: `plan`, `implement`… */
+  phase: string;
+  /** `dojo: <phase> <TICKET>`. */
+  subject: string;
   /** `.gitignore` lines to add (sandboxes set up before the factory was ignored). */
   ignoreAdd: string[];
   /** Factory paths git still tracks: untracked from the index, kept on disk. */
@@ -39,7 +44,8 @@ export type FreezePlan = {
   commands: string[];
 };
 
-export function planFreeze(opts: { sandbox: string; ticket: string; prefix: string }): FreezePlan {
+export function planFreeze(input: { sandbox: string; ticket: string; prefix: string; phase?: string }): FreezePlan {
+  const opts = { ...input, phase: input.phase ?? "plan" };
   const { sandbox } = opts;
   if (!existsSync(join(sandbox, ".git"))) throw new Error(`${sandbox} is not a git repository`);
   const gitignore = join(sandbox, ".gitignore");
@@ -47,17 +53,17 @@ export function planFreeze(opts: { sandbox: string; ticket: string; prefix: stri
   const ignoreAdd = FACTORY_IGNORES.filter((l) => !present.has(l) && !present.has(l.replace(/\/$/, "")));
   const untrack = outLines(ok(sandbox, ["ls-files", "--", ...FACTORY_IGNORES.map((l) => l.replace(/\/$/, ""))]));
   const changes = outLines(ok(sandbox, ["status", "--short", "--untracked-files=all"])).filter((l) => !l.slice(3).split("/").includes(MINE));
-  const subject = planSubject(opts.ticket);
+  const subject = freezeSubject(opts.phase, opts.ticket);
   const commands = [
     ...ignoreAdd.map((l) => `echo '${l}' >> .gitignore`),
     ...(untrack.length ? [`git rm -r --cached -q ${FACTORY_IGNORES.map((l) => l.replace(/\/$/, "")).join(" ")}`] : []),
     "git add -A",
     `git commit --allow-empty -m "${subject}"`,
   ];
-  return { ...opts, ignoreAdd, untrack, changes, commands };
+  return { ...opts, subject, ignoreAdd, untrack, changes, commands };
 }
 
-/** Commits the plan as the participant. Always a commit (empty when the tree is clean). Returns its hash. */
+/** Commits the sandbox as the participant. Always a commit (empty when the tree is clean). Returns its hash. */
 export function applyFreeze(plan: FreezePlan): string {
   const { sandbox } = plan;
   if (plan.ignoreAdd.length) {
@@ -67,7 +73,7 @@ export function applyFreeze(plan: FreezePlan): string {
   }
   if (plan.untrack.length) ok(sandbox, ["rm", "-r", "--cached", "-q", "--ignore-unmatch", "--", ...FACTORY_IGNORES.map((l) => l.replace(/\/$/, ""))]);
   ok(sandbox, ["add", "-A"]);
-  ok(sandbox, ["commit", "-q", "--allow-empty", "-m", planSubject(plan.ticket)], plan.prefix);
+  ok(sandbox, ["commit", "-q", "--allow-empty", "-m", plan.subject], plan.prefix);
   return ok(sandbox, ["rev-parse", "HEAD"]).trim();
 }
 
@@ -94,7 +100,7 @@ export function planReplay(opts: { sandbox: string; ticket: string; commit: stri
   return { ...opts, deleted, reverted, dropped, commands };
 }
 
-/** Back to the plan commit: tracked files reset, untracked ones removed, factory and `.mine/` kept. */
+/** Back to the frozen commit: tracked files reset, untracked ones removed, factory and `.mine/` kept. */
 export function applyReplay(plan: ReplayPlan): void {
   ok(plan.sandbox, ["reset", "-q", "--hard", plan.commit]);
   ok(plan.sandbox, ["clean", "-q", "-f", "-d", "-e", KEEP_MINE]);

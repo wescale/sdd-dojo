@@ -74,6 +74,9 @@ Then decide:
   option), when the rule is in no message at all (skill-creator added it, or it was written by
   hand in the skill), or when the only message holding it copies dojo text: the seed prompt, the
   Brief (`## Contrat`), an `## Améliorer` text or a hint. Then `touch` is `null`.
+  **Unless the rubric says otherwise**: when its `## Touche perso` says the third star does not
+  need a rule of the participant's own, follow it, and neither the seed/contract exclusion nor
+  the session rule above applies.
   **With `no session`, or when the command is denied, fails or prints something you cannot
   use**, do not retry more than once: judge the touch from the skill and the rubric alone, as
   above, and never mention the failure in your reply.
@@ -81,7 +84,9 @@ Then decide:
   touch found in the sessions, one of them names the message that asked for it (its time and a
   few of its words).
 - `missing`: the `## Qualité` questions answered no, as what to improve (empty when `quality`).
-- `tip`: one actionable next move. Without a touch: what kind of own rule would earn the third
+- `tip`: one actionable next move, toward the **next** star only. When `quality` is false, the
+  tip is about the first `## Qualité` question answered no (the second star), never about the
+  third. When `quality` is true and there is no touch: what kind of own rule would earn the third
   star, without writing it for them. When the skill holds a rule that fits `## Touche perso` but
   the participant never asked for it, the tip says so: the rule must come from them, asked to
   Claude in Terminal 2.

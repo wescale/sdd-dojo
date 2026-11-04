@@ -7,7 +7,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runGate } from "../gates/run";
 import { applyFreeze, planFreeze } from "../tools/checkpoint";
-import { loadSteps, type Step } from "../tools/content";
+import { freezePhase, loadSteps, type Step } from "../tools/content";
 import { applyRescue, planRescue } from "../tools/rescue";
 
 export const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,6 +15,8 @@ export const repoDir = resolve(dojoDir, "..");
 
 /** A deliberate break of a passing sandbox: the gate must then fail `expect`. */
 export type Mutation = { name: string; expect: string; apply: (sandbox: string, prefix: string) => void };
+/** A change the contract allows: the gate must still PASS on the changed reference. */
+export type Variation = { name: string; apply: (sandbox: string, prefix: string) => void };
 
 /**
  * A simulated participant's level: the seed prompt alone, plus the band Brief (`contract`), plus
@@ -47,6 +49,8 @@ export type StepEvals = {
   expect?: Partial<Record<Level, number[]>>;
   variants?: Variant[];
   broken: Mutation[];
+  /** Copies of the reference that must still PASS. */
+  positive?: Variation[];
 };
 
 export const expectedStars = (input: Pick<StepEvals, "expect">, level: Level) => input.expect?.[level] ?? DEFAULT_EXPECT[level];
@@ -97,7 +101,7 @@ const git = (cwd: string, ...args: string[]) =>
  * its own git repo, then (for later steps) the rescue of the step before, its dependencies, and
  * for a `freeze` step the plan commit the dojo makes before the brief.
  */
-export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentRoot: string, label: string, freeze?: { ticket: string }): string {
+export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentRoot: string, label: string, freeze?: { ticket: string; phase: string }): string {
   const sandbox = mkdtempSync(join(tmpdir(), `dojo-eval-${label}-`));
   if (insideRepo(sandbox)) throw new Error(`eval sandbox ${sandbox} is inside the repository`);
   cpSync(join(dojoDir, "sandbox-template"), sandbox, { recursive: true, filter: (src) => !src.includes("node_modules") });
@@ -109,14 +113,15 @@ export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentR
     const ci = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: sandbox, encoding: "utf8" });
     if (ci.status !== 0) throw new Error(`npm ci failed in ${sandbox}: ${ci.stderr}`);
   }
-  if (freeze) applyFreeze(planFreeze({ sandbox, ticket: freeze.ticket, prefix: PREFIX }));
+  if (freeze) applyFreeze(planFreeze({ sandbox, ticket: freeze.ticket, prefix: PREFIX, phase: freeze.phase }));
   return sandbox;
 }
 
-/** How a step's sandboxes are frozen: `{ ticket }` for a `freeze` step, else nothing. */
-export function freezeOf(step: number, contentRoot: string): { ticket: string } | undefined {
-  const s = loadSteps(contentRoot).find((x) => x.step === step);
-  return s?.freeze && s.ticket ? { ticket: s.ticket } : undefined;
+/** How a step's sandboxes are frozen: `{ ticket, phase }` for a `freeze` step, else nothing. */
+export function freezeOf(step: number, contentRoot: string): { ticket: string; phase: string } | undefined {
+  const steps = loadSteps(contentRoot);
+  const s = steps.find((x) => x.step === step);
+  return s?.freeze && s.ticket ? { ticket: s.ticket, phase: freezePhase(steps, step) } : undefined;
 }
 
 /** The step's reference result: the participant's base with the step itself rescued. */
@@ -140,6 +145,23 @@ export async function brokenEvals(step: number, input: StepEvals, contentRoot: s
     ms: 0,
     detail: "error" in baseline ? undefined : baseline.checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.msg}`).join("; ") || undefined,
   });
+  for (const variation of input.positive ?? []) {
+    const start = Date.now();
+    const copy = mkdtempSync(join(tmpdir(), `dojo-eval-positive-`));
+    cpSync(reference, copy, { recursive: true });
+    variation.apply(copy, PREFIX);
+    const result = await runGate(step, copy, PREFIX, contentRoot);
+    const failed = "error" in result ? [] : result.checks.filter((c) => !c.ok);
+    results.push({
+      kind: "broken",
+      name: `${variation.name} (allowed)`,
+      expected: "PASS",
+      actual: "error" in result ? `error: ${result.error}` : result.verdict === "PASS" ? "PASS" : `FAIL ${failed.map((c) => c.id).join(", ")}`,
+      ok: !("error" in result) && result.verdict === "PASS",
+      ms: Date.now() - start,
+      detail: failed.map((c) => `${c.id}: ${c.msg}`).join("; ") || undefined,
+    });
+  }
   for (const mutation of input.broken) {
     const start = Date.now();
     const copy = mkdtempSync(join(tmpdir(), `dojo-eval-broken-`));

@@ -160,13 +160,10 @@ describe("Améliorer and freeze", () => {
     expect(() => parseStep(demo.replace("ticket: T1", "ticket: T1\nfreeze: yes"), demoFile)).toThrow(/freeze "yes" is neither true nor false/);
   });
 
-  it.each(files("steps"))("every band line of %s fits the band once filled for a 6-letter prefix", (file) => {
+  it.each(files("steps"))("the Améliorer texts of %s keep each paragraph and item on one line (the band wraps them)", (file) => {
     const step = parseStep(readFileSync(file, "utf8"), file);
-    // As written in the file; the goal as the band shows it, without « Objectif : ».
-    const goal = step.band ? [`🎯 ${step.band.goal.replace(/^Objectif\s*:\s*/, "")}`] : [];
-    const band = step.band ? [...step.band.flow, ...goal, ...step.band.contract, ...(step.ameliorer ? [...step.ameliorer.two, ...step.ameliorer.three] : [])] : [];
-    const long = band.map((l) => fill(l, "abcdef", step)).filter((l) => columns(l) > WIDTH);
-    expect(long).toEqual([]);
+    const texts = step.ameliorer ? [...step.ameliorer.two, ...step.ameliorer.three] : [];
+    expect(texts.filter((l) => /^\s+\S/.test(l))).toEqual([]);
   });
 });
 
@@ -193,5 +190,15 @@ describe("the setup step's band", () => {
 describe("parseRubric", () => {
   it("requires both sections", () => {
     expect(() => parseRubric("## Qualité\n- a\n", "rubrics/99.md")).toThrow(/rubrics\/99\.md: missing section ## Touche perso/);
+  });
+});
+
+describe("freezePhase", () => {
+  it("names the skill of the step before a freeze step", async () => {
+    const { loadSteps, freezePhase } = await import("./content");
+    const steps = loadSteps(".");
+    expect(freezePhase(steps, 2)).toBe("plan");
+    expect(freezePhase(steps, 3)).toBe("implement");
+    expect(steps.find((s) => s.step === 3)).toMatchObject({ title: "Review", skill: "review", ticket: "T1", freeze: true });
   });
 });

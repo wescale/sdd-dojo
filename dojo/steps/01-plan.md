@@ -79,12 +79,13 @@ Ne cite que des fichiers que tu as ouverts, ou qu'une tâche crée. » Puis supp
 
 ### Déroulement
 
+Tu construis `{prefix}-plan` : à partir d'un ticket, il écrit sur disque le plan du changement.
+
 ① Ouvre le terminal 2 : `cd sandbox && claude`
-② Colle le prompt (📋) et complète-le avec le contrat (onglet
-   📖 Brief) et ta touche perso
+② Colle le prompt (📋) et complète-le avec le contrat (onglet 📖 Brief) et ta touche perso
+   💡 Le prompt fait plusieurs lignes : fais ⌘V deux fois pour voir tout le texte collé
 ③ Session neuve : `/exit`, `claude`, puis `/{prefix}-plan {ticket}`
-④ Relis `.sdd/changes/t1-…/` : c'est le plan que TU voulais ?
-   Sinon, améliore le skill, supprime `t1-…` et refais ③
+④ Relis `.sdd/changes/t1-…/` : c'est le plan que TU voulais ? Sinon, améliore le skill, supprime `t1-…` et refais ③
 ⑤ Reviens ici : ✅ Vérifier
 
 ### Brief

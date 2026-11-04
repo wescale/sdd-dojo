@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runGate } from "../gates/run";
-import { loadSteps, type Step } from "./content";
+import { freezePhase, loadSteps, type Step } from "./content";
 import { loadProgress, saveProgress, stateDir, type Progress } from "./progress";
 import { applyRescue, planRescue, readNote, solutionsDir } from "./rescue";
-import { advance, DojoError, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, validateGateReply } from "./scoring";
+import { advance, DojoError, gateFacts, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, validateGateReply } from "./scoring";
 import { gate as setupGate } from "../gates/00";
 import type { GateResult } from "../gates/lib/types";
 import { applySetup, gitUserName, planSetup, prefixProblem, suggestPrefix } from "./setup";
@@ -17,6 +17,7 @@ import {
   briefScreen,
   currentScreen,
   endScreen,
+  baseWords,
   freezePlanOf,
   freezeScreen,
   gateResultScreen,
@@ -261,7 +262,7 @@ export async function run(argv: string[]): Promise<Output> {
       if ("error" in runner) {
         return { ...menuScreen(p, steps, ` ⚠ Le gate n'a pas pu tourner : ${runner.error}\n    Rien n'est enregistré. Vérifie ton sandbox, puis revalide.`) };
       }
-      recordGate(p, steps, reply, runner, now(), defs);
+      recordGate(p, steps, reply, runner, now(), defs, gateFacts(steps, p.current.step, sandboxOf(p)));
       return commit(p, gateResultScreen(p, steps, defs));
     }
     case "advance": {
@@ -283,7 +284,8 @@ export async function run(argv: string[]): Promise<Output> {
       p.steps[p.current.step].planCommit = sha;
       p.current.screen = "brief";
       const out = briefScreen(p, steps);
-      return commit(p, { ...out, panel: { ...out.panel, note: { text: `📌 Plan commité (${sha.slice(0, 7)}) : à toi de jouer.`, tone: "ok" } } });
+      const what = freezePhase(steps, p.current.step) === "plan" ? "Plan commité" : "Code commité";
+      return commit(p, { ...out, panel: { ...out.panel, note: { text: `📌 ${what} (${sha.slice(0, 7)}) : à toi de jouer.`, tone: "ok" } } });
     }
     case "replay-plan": {
       const { p, steps } = journey();
@@ -303,7 +305,8 @@ export async function run(argv: string[]): Promise<Output> {
       const skill = steps.find((s) => s.step === p.current.step)?.skill;
       const out = briefScreen(p, steps);
       const rerun = skill ? ` : session neuve, puis /${p.prefix}-${skill} ${plan.ticket}` : "";
-      return commit(p, { ...out, panel: { ...out.panel, note: { text: `🔄 ${plan.ticket} est revenu au plan${rerun}`, tone: "ok" } } });
+      const back = baseWords(steps, p.current.step).back;
+      return commit(p, { ...out, panel: { ...out.panel, note: { text: `🔄 ${plan.ticket} est revenu ${back}${rerun}`, tone: "ok" } } });
     }
     case "rescue-plan": {
       const { p, steps } = journey();

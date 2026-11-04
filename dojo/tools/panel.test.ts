@@ -108,7 +108,9 @@ describe("phase panels (step 1)", () => {
     const p = panel("brief");
     expect(p.title).toMatch(/^ÉTAPE 1\/\d+ · PLAN · dp-plan$/);
     expect(p.status).toMatch(/^🥋 dp │ ⚪ Plan 1\/\d+ │ ⭐ 0 │ 🏆 0$/);
-    expect(flow("brief")).toMatch(/^① [\s\S]*⑤ [\s\S]*❓ Une question \? Tape-la dans le prompt\.$/);
+    // One sentence on what the step builds, then ①–⑤, then the question line.
+    expect(flow("brief")).toMatch(/^Tu construis `dp-plan` : [^\n]+\n\n① [\s\S]*⑤ [\s\S]*❓ Une question \? Tape-la dans le prompt\.$/);
+    expect(flow("brief")).toContain("fais ⌘V deux fois");
     expect(flow("brief")).toContain("`/dp-plan T1`");
     expect(flow("brief")).toContain("📖 Brief");
     // The prompt's buttons come first, then an empty row, then the menu.

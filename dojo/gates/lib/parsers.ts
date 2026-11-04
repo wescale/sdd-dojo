@@ -195,40 +195,64 @@ export type ReviewPass = {
   saysNone: boolean;
 };
 
+const PASS_HEADING = /^##\s+Pass\s+(\d+)\b/i;
+
+/** True when `review.md` splits into `## Pass <n>` blocks. */
+export const hasPassHeadings = (text: string) => text.split(/\r?\n/).some((l) => PASS_HEADING.test(l));
+
 /**
  * Splits `review.md` into its `## Pass <n>` blocks and collects their `[CRIT]`/`[IMPT]` lines.
  * Under a `### Findings` heading, every bullet must be labelled; elsewhere, a bullet that names
- * CRIT or IMPT without the bracketed label is reported as unlabelled too.
+ * CRIT or IMPT without the bracketed label is reported as unlabelled too. An indented line under a
+ * finding (« ␣␣- Fix: … », « ␣␣Not fixed: … ») belongs to that finding. A non-empty file
+ * without any `## Pass` heading is one review (`n: 1`), whose findings sit under a `Findings`
+ * heading of level 2 or 3.
  */
 export function parseReview(text: string): ReviewPass[] {
+  const single = !hasPassHeadings(text) && text.trim().length > 0;
   const passes: ReviewPass[] = [];
-  let current: ReviewPass | null = null;
+  let current: ReviewPass | null = single ? { n: 1, body: "", findings: [], unlabelled: [], saysNone: false } : null;
+  if (current) passes.push(current);
   let inFindings = false;
+  // The last non-blank line was a finding or one of its indented lines.
+  let underFinding = false;
   for (const line of text.split(/\r?\n/)) {
-    const heading = /^##\s+Pass\s+(\d+)\b/i.exec(line);
+    const heading = PASS_HEADING.exec(line);
     if (heading) {
       current = { n: Number(heading[1]), body: "", findings: [], unlabelled: [], saysNone: false };
       passes.push(current);
       inFindings = false;
       continue;
     }
-    if (/^##\s/.test(line)) {
+    if (!single && /^##\s/.test(line)) {
       current = null;
       continue;
     }
     if (!current) continue;
     current.body += `${line}\n`;
-    if (/^###\s/.test(line)) {
-      inFindings = /^###\s+Findings\b/i.test(line);
+    if (single ? /^#{1,3}\s/.test(line) : /^###\s/.test(line)) {
+      inFindings = /^#{2,3}\s+Findings\b/i.test(line);
+      underFinding = false;
       continue;
     }
-    if (/^\s*No findings\.?\s*$/i.test(line)) {
+    if (/^\s*(?:[-*]\s+)?\**No findings\.?\**\s*$/i.test(line)) {
       current.saysNone = true;
       continue;
     }
+    if (!line.trim()) continue;
     const finding = /^\s*(?:(?:[-*]|\d+\.)\s+)?\*{0,2}\[(CRIT|IMPT)\]\*{0,2}\s*(.*)$/.exec(line);
-    if (finding) current.findings.push({ label: finding[1] as Finding["label"], text: finding[2] });
-    else if (/^\s*(?:[-*]|\d+\.)\s+\S/.test(line) && (inFindings || /\b(CRIT|IMPT)\b/i.test(line))) current.unlabelled.push(line.trim());
+    const indented = /^(?: {2,}|\t)\S/.test(line);
+    if (finding) {
+      current.findings.push({ label: finding[1] as Finding["label"], text: finding[2] });
+      underFinding = true;
+      continue;
+    }
+    if (underFinding && indented) continue;
+    underFinding = false;
+    // Outside `### Findings`, only a bullet that starts like a finding (« - CRIT: … ») is one: a
+    // summary line (« - Pass 1: 2 findings (0 CRIT, 2 IMPT) ») is not.
+    // After « No findings. », a status bullet (« - Result: clean. ») is not a finding.
+    if (/^\s*(?:[-*]|\d+\.)\s+\S/.test(line) && ((inFindings && !current.saysNone) || /^\s*(?:[-*]|\d+\.)\s+[*_`]*(CRIT|IMPT)\b/i.test(line))) current.unlabelled.push(line.trim());
   }
   return passes;
 }
@@ -252,6 +276,9 @@ export function scenarioVerdict(passBody: string, title: string): "OK" | "KO" | 
       continue;
     }
     const item = /^(?:[-*]|\d+\.)\s+(.*)$/.exec(trimmed)?.[1]?.replace(/^[*`_]+/, "");
+    // The verdict first: « - OK — <title> », « - **KO**: <title> ».
+    const first = item && /^[^\w\s]*\s*(OK|KO)\b[*`_]*\s*[:|—–-]\s*(.*)$/.exec(item);
+    if (first && unwrap(first[2].trim().replace(/[.;]$/, "")) === title) return first[1] as "OK" | "KO";
     if (!item?.startsWith(title)) continue;
     const verdict = /^[*`_]*\s*[:|—–-]\s*[^\w\s]*\s*(OK|KO)\b/.exec(item.slice(title.length));
     if (verdict) return verdict[1] as "OK" | "KO";

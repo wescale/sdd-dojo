@@ -2,7 +2,7 @@
 // `text` is printed verbatim in a code block, so layout is plain text: no markdown.
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fill, position, type Step } from "./content";
+import { fill, freezePhase, position, type Step } from "./content";
 import type { Progress } from "./progress";
 import type { RescuePlan } from "./rescue";
 import { planFreeze, planReplay, type FreezePlan, type ReplayPlan } from "./checkpoint";
@@ -122,11 +122,68 @@ function paragraph(lead: string, text: string): string {
     .join("\n");
 }
 
+/**
+ * How the band names the commit a `freeze` step starts from, by the phase it closes: the plan
+ * before step 2, the implemented code before step 3.
+ */
+export type BaseWords = {
+  /** « ton plan T1 », « ton code T1 ». */
+  what: (ticket: string) => string;
+  /** « au plan », « au code implémenté ». */
+  back: string;
+  /** « le plan », « ce commit »: what later commits come after. */
+  after: string;
+  /** The lines under a result that say to replay, then rerun `run` (`/dp-review T1`). */
+  retry: (ticket: string, run: string) => string[];
+  /** What the freeze commit is for (one paragraph per line: the band wraps it). */
+  freezeWhy: (ticket: string) => string[];
+  /** What a replay drops and keeps. */
+  replayWhat: [string, string];
+  /** The menu descriptions of the freeze and replay buttons. */
+  freezeApply: string;
+  replayPlan: string;
+  replayApply: string;
+};
+
+const BASE_WORDS: Record<string, BaseWords> = {
+  plan: {
+    what: (t) => `ton plan ${t}`,
+    back: "au plan",
+    after: "le plan",
+    retry: (t, run) => [`  Skill corrigé ? Clique 🔄 Rejouer ${t} : le code revient au plan, ton skill reste. Puis session neuve, ${run}, et revalide.`],
+    freezeWhy: (t) => [
+      `    Je commite ton sandbox tel qu'il est, plan compris. Ce commit est le départ de ${t} : le gate compte les commits faits après, et 🔄 Rejouer ${t} y revient. Ton usine (.claude/) n'est pas commitée.`,
+    ],
+    replayWhat: ["    src/, tests/ et .sdd/ reviennent à l'état du plan, cases décochées. Ton skill reste : git ignore .claude/, je n'y touche pas."],
+    freezeApply: DESCRIPTIONS["freeze-apply"],
+    replayPlan: DESCRIPTIONS["replay-plan"],
+    replayApply: DESCRIPTIONS["replay-apply"],
+  },
+  implement: {
+    what: (t) => `ton code ${t}`,
+    back: "au code implémenté",
+    after: "ce commit",
+    retry: (t, run) => [
+      `  Skill corrigé ? Clique 🔄 Rejouer ${t} : la revue et ses corrections partent, le code revient au commit « dojo: implement ${t} », ton usine reste. Puis session neuve, ${run}, et revalide.`,
+    ],
+    freezeWhy: (t) => [
+      `    Je commite ton code tel quel : c'est la base de la revue. 🔄 Rejouer ${t} y revient. Le gate compte les commits faits après. Ton usine (.claude/) n'est pas commitée.`,
+    ],
+    replayWhat: ["    review.md et les corrections disparaissent ; ton usine (skill, agents) reste : git ignore .claude/, je n'y touche pas."],
+    freezeApply: "Je commite ton code : c'est la base de la revue",
+    replayPlan: "Je te montre d'abord ce que je remets au code implémenté",
+    replayApply: "La revue et ses corrections partent ; ton usine reste",
+  },
+};
+
+/** The words of the step's base, from the phase its freeze closes. */
+export const baseWords = (steps: Step[], n: number): BaseWords => BASE_WORDS[freezePhase(steps, n)] ?? BASE_WORDS.plan;
+
 /** 🔄 Rejouer, once the step's plan is frozen and while the step is the participant's own work. */
 function replayOption(p: Progress, steps: Step[]): [string, Action][] {
   const r = p.steps[p.current.step];
   const ticket = steps.find((s) => s.step === p.current.step)?.ticket;
-  return r?.planCommit && ticket && !r.rescued && !p.finished ? [[`🔄 Rejouer ${ticket}`, "replay-plan"]] : [];
+  return r?.planCommit && ticket && !r.rescued && !p.finished ? [[`🔄 Rejouer ${ticket}`, "replay-plan", baseWords(steps, p.current.step).replayPlan]] : [];
 }
 
 /** The step menu: gate, hint and rescue (progress is a tab of the band), adapted once the step is passed or rescued. */
@@ -213,8 +270,8 @@ export function improveScreen(p: Progress, steps: Step[]): ScreenOutput {
     const texts = ameliorerFrom(step, p.steps[step.step]?.stars ?? 0, p.prefix);
     const how =
       step.freeze && step.ticket
-        ? [` Fais améliorer ton skill par skill-creator, puis 🔄 Rejouer ${step.ticket} :`, " ton skill reste. Relance-le dans une session neuve et revalide."]
-        : [" Fais améliorer ton skill par skill-creator, relance-le dans une", " session neuve, relis le résultat et revalide."];
+        ? [` Fais améliorer ton skill par skill-creator, puis 🔄 Rejouer ${step.ticket} : ton skill reste. Relance-le dans une session neuve et revalide.`]
+        : [" Fais améliorer ton skill par skill-creator, relance-le dans une session neuve, relis le résultat et revalide."];
     return menuScreen(
       p,
       steps,
@@ -305,13 +362,10 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
   lines.push(...achievementLines(g.newAchievements, defs));
   const better = g.verdict === "PASS" ? ameliorerFrom(step, g.best, p.prefix)[0] : undefined;
   if (better) lines.push("", ...better.map((l) => `  ${l}`));
-  // A fixed skill reruns from the plan: say it here, the brief's ④ is out of sight.
-  if (replayOption(p, steps).length && (g.verdict === "FAIL" || g.best < 3))
-    lines.push(
-      "",
-      `  Skill corrigé ? Clique 🔄 Rejouer ${step.ticket} : le code revient au plan,`,
-      `  ton skill reste. Puis session neuve, /${p.prefix}-${step.skill} ${step.ticket}, et revalide.`,
-    );
+  // A fixed skill reruns from the frozen base: say it here, the brief's ④ is out of sight.
+  if (replayOption(p, steps).length && (g.verdict === "FAIL" || g.best < 3)) {
+    lines.push("", ...baseWords(steps, step.step).retry(step.ticket!, `/${p.prefix}-${step.skill} ${step.ticket}`));
+  }
 
   const next = nextStep(steps, g.step);
   const r = p.steps[g.step];
@@ -458,11 +512,10 @@ export function freezeScreen(p: Progress, steps: Step[], plan: FreezePlan): Scre
   const what = plan.changes.length
     ? [` Ce commit contiendra :`, ...capped(plan.changes.map((c) => c.slice(3))).map((f) => `   ${f}`)]
     : [" Tout est déjà commité : le commit sera vide, il marque juste le départ."];
+  const words = baseWords(steps, step.step);
   const text = [
-    ` 📌 Étape ${position(steps, step)} : d'abord, je fige ton plan ${plan.ticket}`,
-    `    Je commite ton sandbox tel qu'il est, plan compris. Ce commit est`,
-    `    le départ de ${plan.ticket} : le gate compte les commits faits après, et`,
-    `    🔄 Rejouer ${plan.ticket} y revient. Ton usine (.claude/) n'est pas commitée.`,
+    ` 📌 Étape ${position(steps, step)} : d'abord, je fige ${words.what(plan.ticket)}`,
+    ...words.freezeWhy(plan.ticket),
     "",
     " Commandes exécutées (depuis sandbox/) :",
     ...plan.commands.map((c, i) => `   ${i + 1}. ${c}`),
@@ -470,37 +523,37 @@ export function freezeScreen(p: Progress, steps: Step[], plan: FreezePlan): Scre
     ...what,
   ].join("\n");
   const m = menu("On commite ?", [
-    ["✅ Vas-y", "freeze-apply"],
+    ["✅ Vas-y", "freeze-apply", words.freezeApply],
   ]);
   return { screen: "freeze", text, menu: m, panel: freezePanel({ p, steps, menu: m }, body(text)) };
 }
 
-/** 🔄 Rejouer: what goes back to the plan commit, before it happens. */
+/** 🔄 Rejouer: what goes back to the frozen commit, before it happens. */
 export function replayScreen(p: Progress, steps: Step[], plan: ReplayPlan): ScreenOutput {
   const short = plan.commit.slice(0, 7);
+  const words = baseWords(steps, p.current.step);
   const text = [
-    ` 🔄 Rejouer ${plan.ticket} : je remets ton sandbox au commit du plan (${short})`,
-    "    src/, tests/ et .sdd/ reviennent à l'état du plan, cases décochées.",
-    "    Ton skill reste : git ignore .claude/, je n'y touche pas.",
+    ` 🔄 Rejouer ${plan.ticket} : je remets ton sandbox ${words.back} (${short})`,
+    ...words.replayWhat,
     "",
     " Commandes exécutées (depuis sandbox/) :",
     ...plan.commands.map((c, i) => `   ${i + 1}. ${c}`),
     "",
-    plan.dropped ? ` ${plan.dropped} commit(s) après le plan quittent l'historique.` : " Aucun commit après le plan.",
-    ...(plan.reverted.length ? [` ${plan.reverted.length} fichier(s) suivi(s) reviennent au plan.`] : []),
+    plan.dropped ? ` ${plan.dropped} commit(s) après ${words.after} quittent l'historique.` : ` Aucun commit après ${words.after}.`,
+    ...(plan.reverted.length ? [` ${plan.reverted.length} fichier(s) suivi(s) reviennent ${words.back}.`] : []),
     ...(plan.deleted.length
       ? [" ⚠ Fichiers non suivis supprimés :", ...capped(plan.deleted).map((f) => `   ${f}`)]
       : [" Aucun fichier non suivi n'est supprimé."]),
   ].join("\n");
   const m = menu("On rejoue ?", [
-    ["✅ Vas-y", "replay-apply"],
+    ["✅ Vas-y", "replay-apply", words.replayApply],
     ["↩️ Retour", "brief", "Revenir à la consigne, sans rien changer"],
   ]);
   return { screen: "replay", text, menu: m, panel: stepPanel({ p, steps, menu: m }, body(text)) };
 }
 
 export const freezePlanOf = (p: Progress, steps: Step[]) =>
-  planFreeze({ sandbox: sandboxOf(p), ticket: stepOf(steps, p.current.step).ticket!, prefix: p.prefix });
+  planFreeze({ sandbox: sandboxOf(p), ticket: stepOf(steps, p.current.step).ticket!, prefix: p.prefix, phase: freezePhase(steps, p.current.step) });
 
 export function replayPlanOf(p: Progress, steps: Step[]): ReplayPlan {
   const commit = p.steps[p.current.step]?.planCommit;

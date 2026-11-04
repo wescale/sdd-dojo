@@ -11,12 +11,13 @@ import type { GateResult } from "../gates/lib/types";
 import { fill, loadSteps, type Step } from "../tools/content";
 import { parseReply } from "../tools/dojo";
 import { extractSessions } from "../tools/sessions";
-import { initProgress, loadAchievements, recordGate } from "../tools/scoring";
+import { gateFacts, initProgress, loadAchievements, recordGate } from "../tools/scoring";
 import {
   brokenEvals,
   dojoDir,
   expectedStars,
   expectedText,
+  freezeOf,
   exitCode,
   levelsOf,
   loadStepEvals,
@@ -172,16 +173,14 @@ async function gateOnce(step: Step, steps: Step[], contentRoot: string, sandbox:
   const runner = (await runGate(step.step, sandbox, PREFIX, contentRoot)) as GateResult;
   const p = initProgress({ prefix: PREFIX, sandboxPath: sandbox, contentRoot, now: new Date().toISOString() }, steps);
   p.current.step = step.step;
-  const g = recordGate(p, steps, parseReply(raw), runner, new Date().toISOString(), loadAchievements());
+  const g = recordGate(p, steps, parseReply(raw), runner, new Date().toISOString(), loadAchievements(), gateFacts(steps, step.step, sandbox));
   return { stars: g.stars, verdict: g.verdict, judgeDropped: g.judgeDropped, failed: g.checks.filter((c) => !c.ok).map((c) => c.id), ms: run.ms };
 }
-
-const freezeOfStep = (step: Step) => (step.freeze && step.ticket ? { ticket: step.ticket } : undefined);
 
 async function participant(level: Level, step: Step, steps: Step[], input: StepEvals, contentRoot: string, logs: string) {
   const start = Date.now();
   const since = new Date().toISOString();
-  const sandbox = makeSandbox(input, contentRoot, level, freezeOfStep(step));
+  const sandbox = makeSandbox(input, contentRoot, level, freezeOf(step.step, contentRoot));
   const build = await claude(sessionArgs(buildPrompt(step, level, input)), sandbox, join(logs, `${level}-build.jsonl`));
   installDraft(sandbox, step);
   const skillDir = join(sandbox, ".claude/skills", `${PREFIX}-${step.skill}`);
@@ -207,7 +206,7 @@ async function variantEval(variant: Variant, skillDir: string | null, step: Step
   const start = Date.now();
   const head = { kind: "variant" as const, name: `${variant.name} (${variant.level})`, expected: "check passes" };
   if (!skillDir) return { ...head, actual: `no ${variant.level}-level skill`, ok: false, ms: 0 };
-  const sandbox = makeSandbox(input, contentRoot, `variant-${variant.name}`, freezeOfStep(step));
+  const sandbox = makeSandbox(input, contentRoot, `variant-${variant.name}`, freezeOf(step.step, contentRoot));
   cpSync(skillDir, join(sandbox, ".claude/skills", `${PREFIX}-${step.skill}`), { recursive: true });
   variant.mutate(sandbox);
   const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=eval", "-c", "user.email=eval@dojo.local", ...args], { cwd: sandbox, encoding: "utf8" });

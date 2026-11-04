@@ -17,22 +17,39 @@ const git = (sandbox: string, args: string[]) => run("git", args, sandbox);
 const lines = (out: string) => out.split("\n").map((l) => l.trim()).filter(Boolean);
 const outsideMine = (path: string) => !path.split("/").includes(MINE);
 
+/**
+ * The subject of the commit the dojo makes before a `freeze` step's brief: `dojo: <phase> <ID>`,
+ * where the phase is the skill of the step before (`plan` before step 2, `implement` before step 3).
+ */
+export const freezeSubject = (phase: string, ticket: string) => `dojo: ${phase} ${ticket.toUpperCase()}`;
+
 /** The subject of the commit the dojo makes when it freezes a ticket's plan. */
-export const planSubject = (ticket: string) => `dojo: plan ${ticket.toUpperCase()}`;
+export const planSubject = (ticket: string) => freezeSubject("plan", ticket);
+
+const commitLog = (sandbox: string) => {
+  const log = git(sandbox, ["log", "--format=%H %s"]);
+  if (log.status !== 0) return null;
+  return lines(log.stdout).map((l) => ({ sha: l.slice(0, l.indexOf(" ")), subject: l.slice(l.indexOf(" ") + 1) }));
+};
+
+/** The newest commit with this subject, or null (none, or not a git repo). */
+export function frozenCommit(sandbox: string, subject: string): string | null {
+  return commitLog(sandbox)?.find((c) => c.subject === subject)?.sha ?? null;
+}
+
+/** The root commit of the sandbox, or null outside a git repo. */
+export function rootCommit(sandbox: string): string | null {
+  const roots = git(sandbox, ["rev-list", "--max-parents=0", "HEAD"]);
+  return roots.status === 0 ? (lines(roots.stdout).pop() ?? null) : null;
+}
 
 /**
  * The commit a ticket's implementation starts from: the newest `dojo: plan <ID>` commit, or the
  * root commit when the sandbox never went through the freeze. Null outside a git repo.
  */
 export function planCommit(sandbox: string, ticket: string): string | null {
-  const log = git(sandbox, ["log", "--format=%H %s"]);
-  if (log.status !== 0) return null;
-  const subject = planSubject(ticket);
-  const all = lines(log.stdout).map((l) => ({ sha: l.slice(0, l.indexOf(" ")), subject: l.slice(l.indexOf(" ") + 1) }));
-  const frozen = all.find((c) => c.subject === subject);
-  if (frozen) return frozen.sha;
-  const roots = git(sandbox, ["rev-list", "--max-parents=0", "HEAD"]);
-  return roots.status === 0 ? (lines(roots.stdout).pop() ?? null) : null;
+  if (!commitLog(sandbox)) return null;
+  return frozenCommit(sandbox, planSubject(ticket)) ?? rootCommit(sandbox);
 }
 
 /** Why a green `npm test` does not count: skipped or todo tests, or a `test` script that changed. */

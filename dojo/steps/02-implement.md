@@ -80,11 +80,12 @@ test sauté. Puis `git add -A`, `git commit -m "feat(<id>): <slug>"`, et vérifi
 
 ### Déroulement
 
+Tu construis `{prefix}-implement` : il réalise le plan de {ticket}, tâche par tâche, jusqu'au commit.
+
 ① Terminal 2, dans `sandbox/` : une session `claude` neuve
 ② Colle le prompt (📋) et complète-le avec le contrat (📖 Brief)
 ③ Session neuve : `/exit`, `claude`, puis `/{prefix}-implement {ticket}`
-④ Relis le diff (`git show`) : c'est le code que TU voulais ?
-   Sinon, améliore le skill, 🔄 Rejouer {ticket}, puis refais ③
+④ Relis le diff (`git show`) : c'est le code que TU voulais ? Sinon, améliore le skill, 🔄 Rejouer {ticket}, puis refais ③
 ⑤ Reviens ici : ✅ Vérifier
 
 ### Brief
@@ -102,17 +103,12 @@ Objectif : `{prefix}-implement` réalise le plan de {ticket} et le commite.
 ### ⭐⭐
 
 Ton skill fait le travail. Pour ⭐⭐, rends-le fiable :
-- il s'arrête sans rien modifier tant que `proposal.md` a un point
-  `[OPEN]`, et il liste les questions à trancher ;
-- avant de commiter, il vérifie que chaque scénario de `spec-delta.md`
-  a un test qui le couvre, et ajoute ceux qui manquent.
+- il s'arrête sans rien modifier tant que `proposal.md` a un point `[OPEN]`, et il liste les questions à trancher ;
+- avant de commiter, il vérifie que chaque scénario de `spec-delta.md` a un test qui le couvre, et ajoute ceux qui manquent.
 
 ### ⭐⭐⭐
 
 Pour ⭐⭐⭐, rends-le à toi :
-- il écrit `notes.md` dans le dossier du plan, avec `## Deviations` :
-  chaque écart au plan, et pourquoi ;
-- il code comme TOI tu veux que le code soit écrit : une exigence
-  à toi, précise, qui se voit dans le code qu'il produit ;
-- cette exigence, dis-la toi-même à Claude dans le terminal 2 :
-  une règle que skill-creator ajoute seul ne compte pas.
+- il écrit `notes.md` dans le dossier du plan, avec `## Deviations` : chaque écart au plan, et pourquoi ;
+- il code comme TOI tu veux que le code soit écrit : une exigence à toi, précise, qui se voit dans le code qu'il produit ;
+- cette exigence, dis-la toi-même à Claude dans le terminal 2 : une règle que skill-creator ajoute seul ne compte pas.

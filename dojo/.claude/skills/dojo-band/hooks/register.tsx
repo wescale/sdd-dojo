@@ -152,6 +152,41 @@ function tabRule(current: Tab, width: number): string {
   })
   return rule + '─'.repeat(Math.max(0, width - columns(rule)))
 }
+/**
+ * Wraps one line at `width`, the next ones under its first word (as dojo/tools/panel.ts wraps the
+ * gallery). The tool sends lines unwrapped: only the band knows the terminal's width.
+ */
+function wrap(line: string, width: number): string[] {
+  if (columns(line) <= width) return [line]
+  // A deep indent (a check's second line) shrinks to 4 before anything wraps.
+  const indent = /^ */.exec(line)![0].length
+  if (indent > 4) return wrap(`    ${line.trimStart()}`, width)
+  // The next lines go under the text after a marker (✗, ①, -, 💡, 1.), never after a word.
+  const lead = /^\s*(?:[^\p{L}\s]+\s+)?/u.exec(line)?.[0] ?? ''
+  const pad = ' '.repeat(Math.min(columns(lead), 12, Math.floor(width / 3)))
+  const out: string[] = []
+  let current = ''
+  for (const word of line.split(/(?<=\s)(?=\S)/)) {
+    if (current && columns(current + word.trimEnd()) > width) {
+      out.push(current.trimEnd())
+      // A long word (a command, a path) goes flush left rather than being cut.
+      current = (columns(pad + word.trim()) > width ? '' : pad) + word.trimStart()
+    } else current += word
+    // A single word longer than the width: cut it.
+    while (columns(current) > width) {
+      let cut = ''
+      for (const ch of current) {
+        if (columns(cut + ch) > width) break
+        cut += ch
+      }
+      out.push(cut)
+      current = pad + current.slice(cut.length)
+    }
+  }
+  if (current.trim()) out.push(current.trimEnd())
+  return out
+}
+
 const COLOR = { ok: 'success', ko: 'error', warn: 'warning', accent: 'claude' } as const
 
 export const register: Register = on => {
@@ -206,7 +241,9 @@ export const register: Register = on => {
         ? panel.prompt
           ? ['📋 Le prompt à coller (sélectionne-le à la souris) :', ' ', ...panel.prompt.text.split('\n'), ' ', `Il est aussi dans ${panel.prompt.file}`]
           : ['Pas de prompt à coller sur cet écran.']
-        : panel.tabs[current]
+        : panel.tabs[current].flatMap(line =>
+            wrap(textOf(line), inner).map((text): Line => (typeof line === 'string' ? text : { ...line, text })),
+          )
     const shownNote = local ?? (panel.note ? textOf(panel.note) : null)
     const menu = panel.buttons.filter(btn => !('local' in btn.run))
     const promptRow = panel.buttons.filter(btn => 'local' in btn.run)

@@ -6,14 +6,12 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  citesFile,
   needsYourCall,
   parseFrontmatter,
-  parseReview,
   parseSpecDelta,
-  scenarioVerdict,
   unmergedScenarios,
 } from "../../gates/lib/parsers";
+import { reviewFindings } from "../../gates/lib/review";
 import { walk } from "../../gates/lib/files";
 import { planFindings, planOk } from "../../gates/lib/plan";
 import { acceptanceSuite, implementOk, npmTest, planCommit, workFindings, type WorkFindings } from "../../gates/lib/implement";
@@ -363,8 +361,8 @@ function checkReview(sandbox: string, folder: string, prefix: string, opts: { ar
 }
 
 /**
- * The review record (sdd-artifacts) and how the loop ended. An archived change must end on a
- * clean pass; an open one may also stop after pass 3 with findings left.
+ * The review record (sdd-artifacts) and how the loop ended, from the findings gate 03 shares. An
+ * archived change must end on a clean pass; an open one may also stop after pass 3 with findings left.
  */
 export function reviewChecks(
   text: string,
@@ -372,57 +370,41 @@ export function reviewChecks(
   prefix: string,
   opts: { archived: boolean; exists: (path: string) => boolean },
 ): Check[] {
-  const passes = parseReview(text);
-  const numbered = passes.every((p, i) => p.n === i + 1);
+  const r = reviewFindings(text, titles, { exists: opts.exists, maxPasses: 3, loopEnd: true, archived: opts.archived });
   const checks: Check[] = [
     {
       id: `${prefix}:passes`,
-      ok: passes.length >= 1 && passes.length <= 3 && numbered,
-      msg: `${passes.length} pass block(s)${numbered ? "" : `, numbered ${passes.map((p) => p.n).join(", ")}`}`,
+      ok: r.passesOk,
+      msg: `${r.passes.length} pass block(s)${r.numbered ? "" : `, numbered ${r.numbers.join(", ")}`}`,
     },
   ];
-  for (const [i, pass] of passes.entries()) {
-    // A fix may add the scenarios a finding asked for, so a pass with findings may lack a verdict
-    // for a scenario that every later pass judges. The last pass judges them all.
-    const later = passes.slice(i + 1);
-    const addedLater = (t: string) =>
-      pass.findings.length > 0 && later.length > 0 && later.every((p) => scenarioVerdict(p.body, t));
-    const noVerdict = titles.filter((t) => !scenarioVerdict(pass.body, t) && !addedLater(t));
-    const noFile = pass.findings.filter((f) => !citesFile(f.text, opts.exists)).map((f) => f.text.slice(0, 40));
-    const contradicts = pass.saysNone && pass.findings.length > 0;
-    const silent = !pass.saysNone && pass.findings.length === 0;
-    // A [CRIT] means a scenario is not met, so at least one verdict must say KO.
-    const critAllOk = pass.findings.some((f) => f.label === "CRIT") && !titles.some((t) => scenarioVerdict(pass.body, t) === "KO");
+  for (const pass of r.passes) {
     checks.push({
       id: `${prefix}:pass-${pass.n}`,
-      ok: !noVerdict.length && !noFile.length && !pass.unlabelled.length && !contradicts && !silent && !critAllOk,
+      ok: pass.ok,
       msg:
         [
-          noVerdict.length && `no verdict for: ${noVerdict.join(", ")}`,
-          noFile.length && `finding without an existing file: ${noFile.join(" | ")}`,
-          critAllOk && "a [CRIT] finding next to all-OK verdicts",
+          pass.noVerdict.length && `no verdict for: ${pass.noVerdict.join(", ")}`,
+          pass.noFile.length && `finding without an existing file: ${pass.noFile.join(" | ")}`,
+          pass.critAllOk && "a [CRIT] finding next to all-OK verdicts",
           pass.unlabelled.length && `finding without a [CRIT]/[IMPT] label: ${pass.unlabelled.map((l) => l.slice(0, 40)).join(" | ")}`,
-          contradicts && `"No findings." next to ${pass.findings.length} finding(s)`,
-          silent && 'no findings and no "No findings." line',
+          pass.contradicts && `"No findings." next to ${pass.findings} finding(s)`,
+          pass.silent && 'no findings and no "No findings." line',
         ]
           .filter(Boolean)
-          .join("; ") || `${titles.length} verdict(s), ${pass.findings.length} finding(s)`,
+          .join("; ") || `${titles.length} verdict(s), ${pass.findings} finding(s)`,
     });
   }
-  // The loop stops on a clean pass, or after pass 3: anything else is a loop that quit early. A
-  // change with findings left after pass 3 waits for the author, so it is never archived.
-  const last = passes[passes.length - 1];
-  if (last) {
-    const ko = titles.filter((t) => scenarioVerdict(last.body, t) === "KO");
-    const clean = !ko.length && last.findings.length === 0;
+  const end = r.loopEnd;
+  if (end) {
     checks.push({
       id: `${prefix}:loop-end`,
-      ok: clean || (passes.length === 3 && !opts.archived),
-      msg: clean
-        ? `pass ${last.n} is clean`
-        : passes.length === 3
-          ? `stopped after pass 3 with ${last.findings.length} finding(s), ${ko.length} KO${opts.archived ? ", yet archived" : ""}`
-          : `pass ${last.n} has ${last.findings.length} finding(s) and ${ko.length} KO, but the loop stopped`,
+      ok: end.ok,
+      msg: end.clean
+        ? `pass ${end.last} is clean`
+        : end.passes === 3
+          ? `stopped after pass 3 with ${end.findings} finding(s), ${end.ko} KO${opts.archived ? ", yet archived" : ""}`
+          : `pass ${end.last} has ${end.findings} finding(s) and ${end.ko} KO, but the loop stopped`,
     });
   }
   return checks;

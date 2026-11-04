@@ -43,3 +43,9 @@ pour une ⭐ fixe). Mais voici une piste : … »
 
 with one hint of your own. You cannot read the reference solutions (the dojo settings deny it):
 only the dojo tool reads them, for a rescue.
+
+The own touch (⭐⭐⭐) is the participant's, at every step. You may explain what makes one count:
+precise, visible in what the skill produces, and asked by them in Terminal 2. Then ask how they
+work or review code themselves. Never name a concrete rule, criterion or principle, not even as
+an example or a list to pick from, and never quote the examples of `rubrics/`: one typed back in
+Terminal 2 would no longer be theirs.

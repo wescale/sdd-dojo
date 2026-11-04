@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { planCommit } from "../gates/lib/implement";
+import { frozenCommit, planCommit } from "../gates/lib/implement";
 import { applyFreeze, applyReplay, planFreeze, planReplay } from "./checkpoint";
 import { gitSandbox, write } from "./testkit";
 
@@ -102,5 +102,41 @@ describe("replay", () => {
   it("refuses an unknown plan commit", () => {
     const sandbox = gitSandbox();
     expect(() => planReplay({ sandbox, ticket: "T1", commit: "0123456789abcdef0123456789abcdef01234567" })).toThrow(/introuvable/);
+  });
+});
+
+describe("step 3: frozen at the implemented code", () => {
+  it("commits dojo: implement T1, then replay drops the review and keeps the factory", () => {
+    const sandbox = afterStep1();
+    applyFreeze(planFreeze({ sandbox, ticket: "T1", prefix: "dp" }));
+    // Step 2's run: code and ticks, committed; then the freeze before step 3's brief.
+    write(sandbox, { "src/routes/environments.ts": "export {};\n" });
+    git(sandbox, "add", "-A");
+    git(sandbox, "commit", "-q", "-m", "feat(t1): route");
+    const freeze = planFreeze({ sandbox, ticket: "T1", prefix: "dp", phase: "implement" });
+    expect(freeze.subject).toBe("dojo: implement T1");
+    expect(freeze.commands.at(-1)).toBe('git commit --allow-empty -m "dojo: implement T1"');
+    const sha = applyFreeze(freeze);
+    expect(git(sandbox, "log", "-1", "--format=%s|%an")).toBe("dojo: implement T1|dp");
+    expect(frozenCommit(sandbox, "dojo: implement T1")).toBe(sha);
+
+    // A review run: review.md and a fix, committed; the factory grows a review skill and an agent.
+    write(sandbox, {
+      [`${PLAN}/review.md`]: "## Pass 1\n",
+      "src/routes/environments.ts": "export const fixed = 1;\n",
+      ".claude/skills/dp-review/SKILL.md": "---\nname: dp-review\n---\n",
+      ".claude/agents/dp-reviewer.md": "---\nname: dp-reviewer\n---\n",
+    });
+    git(sandbox, "add", "-A");
+    git(sandbox, "commit", "-q", "-m", "review(t1): fixes");
+
+    const replay = planReplay({ sandbox, ticket: "T1", commit: sha });
+    expect(replay.reverted).toEqual([`${PLAN}/review.md`, "src/routes/environments.ts"]);
+    applyReplay(replay);
+    expect(existsSync(join(sandbox, PLAN, "review.md"))).toBe(false);
+    expect(readFileSync(join(sandbox, "src/routes/environments.ts"), "utf8")).toBe("export {};\n");
+    expect(existsSync(join(sandbox, ".claude/skills/dp-review/SKILL.md"))).toBe(true);
+    expect(existsSync(join(sandbox, ".claude/agents/dp-reviewer.md"))).toBe(true);
+    expect(planCommit(sandbox, "T1")).not.toBe(sha);
   });
 });

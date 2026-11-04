@@ -36,8 +36,17 @@ Input: a ticket id such as `T1`. The change is the folder `.sdd/changes/<id>-*/`
    `git add -A && git commit -m "review(<id>): pass <n> clean"` and stop. The change is reviewed.
    **Pass 3 not clean:** go to "Stop" now. Do not fix: a fix no reviewer checks is not reviewed.
 5. **Fix.** Fix every `[CRIT]` and `[IMPT]` finding and every `KO` scenario. Add or fix the
-   test that proves each fix. If a fix departs from `tasks.md` or `spec-delta.md`, add it under
-   `## Deviations` in `notes.md`. Run `npm test` until green.
+   test that proves each fix. Under each finding of pass `<n>` in `review.md`, add one indented
+   line, so the next reviewer can check it:
+
+   ```
+   - [IMPT] <path>:<line> — <problem>
+     - Fix: <file changed> — proved by <test file> « <test title> »
+   ```
+
+   or `  - Not fixed: <why>` when you leave it. If a fix departs from `tasks.md` or
+   `spec-delta.md` and the change has a `notes.md`, add it under `## Deviations` there. Run
+   `npm test` until green.
 6. Commit: `git add -A && git commit -m "fix(<id>): review pass <n>"`. Go back to 1 with a
    **new** `ref-reviewer`: never reuse the previous one.
 

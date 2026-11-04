@@ -25,7 +25,7 @@ export type Step = {
   skill: string | null;
   /** A bonus step is not counted in « étape N/M ». */
   bonus: boolean;
-  /** The dojo commits the plan (`dojo: plan <ticket>`) before showing the brief. */
+  /** The dojo commits the sandbox (`dojo: <skill of the step before> <ticket>`) before showing the brief. */
   freeze: boolean;
   objectif: string;
   contrat: string[];
@@ -40,6 +40,15 @@ export type Step = {
   ameliorer: Ameliorer | null;
   file: string;
 };
+
+/**
+ * The phase a `freeze` step's commit closes: the skill of the nearest phase step before it
+ * (`plan` for step 2, `implement` for step 3).
+ */
+export function freezePhase(steps: Step[], n: number): string {
+  const before = steps.filter((s) => s.step < n && s.kind === "phase" && s.skill).sort((a, b) => b.step - a.step)[0];
+  return before?.skill ?? "plan";
+}
 
 export type Rubric = { qualite: string; touche: string; file: string };
 

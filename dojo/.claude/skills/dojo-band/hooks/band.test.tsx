@@ -137,3 +137,15 @@ test('no node_modules: the band says to run npm ci', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /npm ci/ })).toBeDefined()
   await ui.unmount()
 })
+
+test('a long line wraps once at the terminal width, under its marker', async ($, on) => {
+  const panel = JSON.parse(BRIEF)
+  panel.tabs.flow = [{ text: '✗ Ton skill fait la revue lui-même dans son propre contexte au lieu de la confier à un subagent indépendant.', tone: 'ko' }]
+  dojo(on, JSON.stringify(panel))
+  await start($)
+  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 50 } })
+  expect(await ui.find({ type: 'Text', text: /^✗ Ton skill fait la revue lui-même dans son$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^  propre contexte au lieu de la confier à un$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^  subagent indépendant\.$/ })).toBeDefined()
+  await ui.unmount()
+})
