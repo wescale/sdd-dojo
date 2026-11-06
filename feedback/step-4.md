@@ -76,3 +76,6 @@ contract ⭐ or ⭐⭐, improve ⭐⭐, pasted ⭐⭐⭐; broken 7/7 FAIL on the
 Reports: `4-2026-11-04T18-52-54-853Z.json` (broken), `4-2026-11-04T18-53-26-948Z.json` (participants; CLI 2.1.318, every build through skill-creator, 73–177 s each). The contract level did not guess the spec (quality no). The pasted level's touch quotes the redrafted `ev-plan` (« 3. Read the living specs: every `.sdd/specs/<domain>/spec.md` (written by `ev-archive` … »), so the harness installed it. No second round needed.
 
 ## Feedback
+
+**Sign-off (2026-11-06):** the author played step 4 on the band and declared it done (« Step 4
+is done, I sign it off »), with no change requested: add-step-4-archive task 6.4 is checked.

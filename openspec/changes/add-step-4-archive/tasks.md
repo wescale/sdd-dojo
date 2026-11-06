@@ -33,7 +33,7 @@ Commands run from `dojo/` unless stated otherwise. Before editing: `ListAgents` 
 - [x] 6.1 Generate every step 4 panel for review. Validate: `npm run dojo -- screens --content . --step 4 && test -s .dojo/panels-step-4.txt`
 - [x] 6.2 Write `feedback/step-4.md`: how to start (continue from step 3, or rescue step 3); what to try and expect: freeze panel `dojo: review T1`; pasted Brief → ⭐ (or ⭐⭐ if the spec is guessed) with the ⭐⭐ text; 🔄 Rejouer T1 keeping the skills; ⭐⭐ with the living spec; ⭐⭐⭐ by editing `<p>-plan` (and the rescued-plan shortcut); a change without `notes.md`; hints; rescue of step 4. Add the eval table and an empty **Feedback** section. Validate: `grep -q '^## Feedback' ../feedback/step-4.md`
 - [x] 6.3 Run the full suite, the band check and the reference checker. Validate: `npm test && npm run band:check && npm run solutions:check`
-- [ ] 6.4 The author plays step 4 on the band from `feedback/step-4.md` and reviews `.dojo/panels-step-4.txt`. Iterate on their feedback until they declare the step done. Validate: author sign-off recorded in `feedback/step-4.md`
+- [x] 6.4 The author plays step 4 on the band from `feedback/step-4.md` and reviews `.dojo/panels-step-4.txt`. Iterate on their feedback until they declare the step done. Validate: author sign-off recorded in `feedback/step-4.md`
 
 ## Workflow follow-up
 
