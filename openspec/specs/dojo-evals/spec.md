@@ -12,7 +12,9 @@ For a step, the harness SHALL build a skill headlessly with Opus from the brief'
 each of the step's levels, run it on the step's ticket in a fresh sandbox, and gate the result.
 The default levels are seed only (FAIL), seed plus the band Brief pasted verbatim (`contract`,
 ⭐ or ⭐⭐), and seed plus Brief plus one own rule (`own`, ⭐⭐⭐). A step MAY add an `improve`
-level and narrow each level's expected stars.
+level and narrow each level's expected stars. When a level's additions ask to change another
+skill of the factory (e.g. `<p>-plan` at step 4), the build SHALL draft that skill whole next to
+the step's skill, and the harness SHALL install it in place of the existing one before the run.
 
 #### Scenario: Seed-only factory passes
 - **WHEN** the seed-only level passes the gate
@@ -25,6 +27,10 @@ level and narrow each level's expected stars.
 #### Scenario: Improve level
 - **WHEN** a step declares an `improve` addition
 - **THEN** the harness builds a fourth participant from seed, Brief and that addition, and checks it against the step's expected stars for `improve`
+
+#### Scenario: Another skill changed
+- **WHEN** the step 4 pasted level drafts `skill-draft/ev-archive/` and `skill-draft/ev-plan/`
+- **THEN** both are installed under `.claude/skills/`, `ev-plan` replacing the base's one, before `/ev-archive T1` runs
 
 ### Requirement: Judge stability
 The harness SHALL gate the same contract-level sandbox three times and SHALL require the same

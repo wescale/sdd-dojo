@@ -22,7 +22,8 @@ Each step SHALL be described by one file with frontmatter (step, title, belt, mi
 sections Objectif, Contrat, Prompt, À faire and Indices (exactly three). A phase step MAY add an
 `## Améliorer` section (a `### ⭐⭐` and a `### ⭐⭐⭐` text) and a `freeze: true` key that commits
 the sandbox before its brief, with a commit subject set per step (`dojo: plan T1` at step 2,
-`dojo: implement T1` at step 3), and enables 🔄 Rejouer to that commit. A phase step's
+`dojo: implement T1` at step 3, `dojo: review T1` at step 4), and enables 🔄 Rejouer to that
+commit. A phase step's
 `## Bandeau` `### Déroulement` SHALL open with one sentence saying which skill the step builds
 and what it does, before the lines ①–⑤. A setup step
 (`kind: setup`) SHALL instead have the sections Bienvenue, Installation, Vue d'ensemble and
@@ -49,8 +50,8 @@ Comment ça marche. The tool SHALL report a malformed step file.
 - **THEN** the Déroulement tab starts with « Tu construis `dp-review` : … », then ①
 
 #### Scenario: Freeze subject per step
-- **WHEN** steps 2 and 3 both have `freeze: true`
-- **THEN** entering step 2 offers to commit `dojo: plan T1`, and entering step 3 offers to commit `dojo: implement T1`
+- **WHEN** steps 2, 3 and 4 have `freeze: true`
+- **THEN** entering step 2 offers to commit `dojo: plan T1`, step 3 `dojo: implement T1`, and step 4 `dojo: review T1`
 
 ### Requirement: Solution policy
 The conductor and the tutor SHALL give concepts, hints, pointers and explanations of the
