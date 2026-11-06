@@ -199,6 +199,7 @@ describe("freezePhase", () => {
     const steps = loadSteps(".");
     expect(freezePhase(steps, 2)).toBe("plan");
     expect(freezePhase(steps, 3)).toBe("implement");
+    expect(freezePhase(steps, 4)).toBe("review");
     expect(steps.find((s) => s.step === 3)).toMatchObject({ title: "Review", skill: "review", ticket: "T1", freeze: true });
   });
 });

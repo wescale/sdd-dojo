@@ -37,6 +37,19 @@ export function frozenCommit(sandbox: string, subject: string): string | null {
   return commitLog(sandbox)?.find((c) => c.subject === subject)?.sha ?? null;
 }
 
+/**
+ * The commit a phase gate counts from: the newest `dojo: <phase> <ID>` for the first phase found
+ * in `phases` (newest phase first, e.g. review → implement → plan), else the root commit.
+ */
+export function phaseBase(sandbox: string, ticket: string, phases: string[]): { sha: string; subject: string | null } {
+  for (const phase of phases) {
+    const subject = freezeSubject(phase, ticket);
+    const sha = frozenCommit(sandbox, subject);
+    if (sha) return { sha, subject };
+  }
+  return { sha: rootCommit(sandbox) ?? "HEAD", subject: null };
+}
+
 /** The root commit of the sandbox, or null outside a git repo. */
 export function rootCommit(sandbox: string): string | null {
   const roots = git(sandbox, ["rev-list", "--max-parents=0", "HEAD"]);

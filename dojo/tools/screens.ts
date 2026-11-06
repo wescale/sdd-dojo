@@ -124,7 +124,7 @@ function paragraph(lead: string, text: string): string {
 
 /**
  * How the band names the commit a `freeze` step starts from, by the phase it closes: the plan
- * before step 2, the implemented code before step 3.
+ * before step 2, the implemented code before step 3, the reviewed code before step 4.
  */
 export type BaseWords = {
   /** « ton plan T1 », « ton code T1 ». */
@@ -139,6 +139,8 @@ export type BaseWords = {
   freezeWhy: (ticket: string) => string[];
   /** What a replay drops and keeps. */
   replayWhat: [string, string];
+  /** The note once the freeze commit is made: « Plan commité ». */
+  committed: string;
   /** The menu descriptions of the freeze and replay buttons. */
   freezeApply: string;
   replayPlan: string;
@@ -155,6 +157,7 @@ const BASE_WORDS: Record<string, BaseWords> = {
       `    Je commite ton sandbox tel qu'il est, plan compris. Ce commit est le départ de ${t} : le gate compte les commits faits après, et 🔄 Rejouer ${t} y revient. Ton usine (.claude/) n'est pas commitée.`,
     ],
     replayWhat: ["    src/, tests/ et .sdd/ reviennent à l'état du plan, cases décochées. Ton skill reste : git ignore .claude/, je n'y touche pas."],
+    committed: "Plan commité",
     freezeApply: DESCRIPTIONS["freeze-apply"],
     replayPlan: DESCRIPTIONS["replay-plan"],
     replayApply: DESCRIPTIONS["replay-apply"],
@@ -170,9 +173,26 @@ const BASE_WORDS: Record<string, BaseWords> = {
       `    Je commite ton code tel quel : c'est la base de la revue. 🔄 Rejouer ${t} y revient. Le gate compte les commits faits après. Ton usine (.claude/) n'est pas commitée.`,
     ],
     replayWhat: ["    review.md et les corrections disparaissent ; ton usine (skill, agents) reste : git ignore .claude/, je n'y touche pas."],
+    committed: "Code commité",
     freezeApply: "Je commite ton code : c'est la base de la revue",
     replayPlan: "Je te montre d'abord ce que je remets au code implémenté",
     replayApply: "La revue et ses corrections partent ; ton usine reste",
+  },
+  review: {
+    what: (t) => `ta revue ${t}`,
+    back: "à la revue",
+    after: "ce commit",
+    retry: (t, run) => [
+      `  Skill corrigé ? Clique 🔄 Rejouer ${t} : le changement revient dans .sdd/changes/, l'archive repart, ton usine reste. Puis session neuve, ${run}, et revalide.`,
+    ],
+    freezeWhy: (t) => [
+      `    Je commite ton sandbox tel quel, revue comprise : c'est la base de l'archive. 🔄 Rejouer ${t} y revient. Le gate compte les commits faits après. Ton usine (.claude/) n'est pas commitée.`,
+    ],
+    replayWhat: ["    Le changement revient dans .sdd/changes/, ce que l'archive a écrit disparaît ; ton usine (tous tes skills) reste : git ignore .claude/, je n'y touche pas."],
+    committed: "Revue commitée",
+    freezeApply: "Je commite ta revue : c'est la base de l'archive",
+    replayPlan: "Je te montre d'abord ce que je remets à la revue",
+    replayApply: "Le changement revient, l'archive part ; ton usine reste",
   },
 };
 

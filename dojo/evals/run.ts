@@ -2,7 +2,7 @@
 // sessions, except `--only broken`.
 // Usage (from dojo/): npm run evals -- --step <n> [--content <root>] [--only participants|judge|broken] [--levels a,b]
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -102,15 +102,25 @@ function usedSkillCreator(stdout: string): boolean {
 /** Where a simulated participant drafts the skill: headless sessions may not write under `.claude/`. */
 export const draftDir = (step: Step) => `skill-draft/${PREFIX}-${step.skill}`;
 
-/** Moves the drafted skill into `.claude/skills/`, as skill-creator would have written it. */
-function installDraft(sandbox: string, step: Step): void {
-  const draft = join(sandbox, draftDir(step));
-  const target = join(sandbox, ".claude/skills", `${PREFIX}-${step.skill}`);
-  if (existsSync(draft) && !existsSync(target)) {
+/**
+ * Moves every drafted `skill-draft/ev-*` folder into `.claude/skills/`, as skill-creator would
+ * have written it. The step's own skill is installed only when absent; another skill of the
+ * factory (e.g. `ev-plan` at step 4) replaces the base's one: the additions asked to change it.
+ */
+export function installDrafts(sandbox: string, step: Pick<Step, "skill">): void {
+  const drafts = join(sandbox, "skill-draft");
+  const own = `${PREFIX}-${step.skill}`;
+  const names = existsSync(drafts) ? readdirSync(drafts).filter((n) => n.startsWith(`${PREFIX}-`) && statSync(join(drafts, n)).isDirectory()) : [];
+  for (const name of names) {
+    const target = join(sandbox, ".claude/skills", name);
+    if (existsSync(target)) {
+      if (name === own) continue;
+      rmSync(target, { recursive: true, force: true });
+    }
     mkdirSync(dirname(target), { recursive: true });
-    renameSync(draft, target);
+    renameSync(join(drafts, name), target);
   }
-  rmSync(join(sandbox, "skill-draft"), { recursive: true, force: true });
+  rmSync(drafts, { recursive: true, force: true });
 }
 
 /**
@@ -143,6 +153,8 @@ export function buildPrompt(step: Step, level: Level, input: Pick<StepEvals, "ow
     "file directly. Ask no questions, decide yourself and finish. Only create the skill: do not run it.",
     `Write the skill folder to ${draftDir(step)}/ (with its SKILL.md), not to .claude/skills/: writes`,
     "under .claude/ are not allowed in this session, and the folder is installed from there for you.",
+    `If the additions ask to change another skill of .claude/skills/ (e.g. ${PREFIX}-plan), write that skill whole,`,
+    `with its changes, to skill-draft/<its name>/ as well: it replaces the installed one.`,
   ].join("\n");
 }
 
@@ -182,7 +194,7 @@ async function participant(level: Level, step: Step, steps: Step[], input: StepE
   const since = new Date().toISOString();
   const sandbox = makeSandbox(input, contentRoot, level, freezeOf(step.step, contentRoot));
   const build = await claude(sessionArgs(buildPrompt(step, level, input)), sandbox, join(logs, `${level}-build.jsonl`));
-  installDraft(sandbox, step);
+  installDrafts(sandbox, step);
   const skillDir = join(sandbox, ".claude/skills", `${PREFIX}-${step.skill}`);
   const expected = expectedStars(input, level);
   const base = { kind: "participant" as const, name: level, expected: expectedText(expected), sandbox, skillCreator: usedSkillCreator(build.stdout) };

@@ -51,6 +51,8 @@ export type StepEvals = {
   broken: Mutation[];
   /** Copies of the reference that must still PASS. */
   positive?: Variation[];
+  /** Changes the base after the rescue, before the freeze (e.g. strips a rescued skill's lines). */
+  prepare?: (sandbox: string) => void;
 };
 
 export const expectedStars = (input: Pick<StepEvals, "expect">, level: Level) => input.expect?.[level] ?? DEFAULT_EXPECT[level];
@@ -101,7 +103,7 @@ const git = (cwd: string, ...args: string[]) =>
  * its own git repo, then (for later steps) the rescue of the step before, its dependencies, and
  * for a `freeze` step the plan commit the dojo makes before the brief.
  */
-export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentRoot: string, label: string, freeze?: { ticket: string; phase: string }): string {
+export function makeSandbox(input: Pick<StepEvals, "base" | "install" | "prepare">, contentRoot: string, label: string, freeze?: { ticket: string; phase: string }): string {
   const sandbox = mkdtempSync(join(tmpdir(), `dojo-eval-${label}-`));
   if (insideRepo(sandbox)) throw new Error(`eval sandbox ${sandbox} is inside the repository`);
   cpSync(join(dojoDir, "sandbox-template"), sandbox, { recursive: true, filter: (src) => !src.includes("node_modules") });
@@ -113,6 +115,7 @@ export function makeSandbox(input: Pick<StepEvals, "base" | "install">, contentR
     const ci = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: sandbox, encoding: "utf8" });
     if (ci.status !== 0) throw new Error(`npm ci failed in ${sandbox}: ${ci.stderr}`);
   }
+  input.prepare?.(sandbox);
   if (freeze) applyFreeze(planFreeze({ sandbox, ticket: freeze.ticket, prefix: PREFIX, phase: freeze.phase }));
   return sandbox;
 }

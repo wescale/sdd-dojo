@@ -93,7 +93,12 @@ export type ReplayPlan = {
 export function planReplay(opts: { sandbox: string; ticket: string; commit: string }): ReplayPlan {
   const { sandbox, commit } = opts;
   if (git(sandbox, ["cat-file", "-e", `${commit}^{commit}`]).status !== 0) throw new Error(`le commit du plan ${commit.slice(0, 7)} est introuvable dans le sandbox`);
-  const deleted = outLines(ok(sandbox, ["clean", "-n", "-d", "-e", KEEP_MINE])).map((l) => l.replace(/^Would remove /, ""));
+  // A path the frozen commit holds comes back with the reset (e.g. the `.sdd/changes/` an archive
+  // emptied): it is not lost, so it is not listed.
+  const inCommit = (path: string) => git(sandbox, ["cat-file", "-e", `${commit}:${path.replace(/\/$/, "")}`]).status === 0;
+  const deleted = outLines(ok(sandbox, ["clean", "-n", "-d", "-e", KEEP_MINE]))
+    .map((l) => l.replace(/^Would remove /, ""))
+    .filter((p) => !inCommit(p));
   const reverted = outLines(ok(sandbox, ["diff", "--name-only", commit]));
   const dropped = Number(ok(sandbox, ["rev-list", "--count", `${commit}..HEAD`]).trim());
   const commands = [`git reset --hard ${commit.slice(0, 7)}`, `git clean -fd -e '${KEEP_MINE}'`];

@@ -141,6 +141,13 @@ export function galleryStep(steps: Step[], step?: number): Step | undefined {
 
 const git = (cwd: string, ...args: string[]) => spawnSync("git", ["-c", "user.name=g", "-c", "user.email=g@g", ...args], { cwd, encoding: "utf8" });
 
+/** The gallery names of a freeze step's two shots, by the phase its freeze closes. */
+const FREEZE_SHOTS: Record<string, [string, string]> = {
+  plan: ["plan figé", "le plan"],
+  implement: ["code figé", "le code"],
+  review: ["revue figée", "la revue"],
+};
+
 /**
  * A freeze step's own screens, from a throwaway sandbox: the freeze before the brief, and the
  * replay after a run of the skill. Returns the plan commit the journey then holds.
@@ -159,23 +166,32 @@ function checkpointShots(step: Step, prefix: string, p: Progress, steps: Step[],
     }
     p.current.screen = "freeze";
     const phase = freezePhase(steps, step.step);
-    const base = phase === "plan" ? "plan" : "code";
+    const [frozen, back] = FREEZE_SHOTS[phase] ?? FREEZE_SHOTS.implement;
     if (phase !== "plan") {
       mkdirSync(join(sandbox, "src/routes"), { recursive: true });
       writeFileSync(join(sandbox, "src/routes/environments.ts"), "export {};\n");
     }
+    if (phase === "review") writeFileSync(join(sandbox, plan, "review.md"), "## Pass 1\n");
     const freeze = planFreeze({ sandbox, ticket: step.ticket!, prefix, phase });
-    shot(`${base} figé : avant le commit`, freezeScreen(p, steps, freeze));
+    shot(`${frozen} : avant le commit`, freezeScreen(p, steps, freeze));
     const sha = applyFreeze(freeze);
-    mkdirSync(join(sandbox, "src/routes"), { recursive: true });
-    writeFileSync(join(sandbox, "src/routes/environments.ts"), "export const run = 1;\n");
-    if (phase !== "plan") writeFileSync(join(sandbox, plan, "review.md"), "## Pass 1\n");
+    if (phase === "review") {
+      // An archive run: the change moves to the dated folder, a living spec appears.
+      mkdirSync(join(sandbox, ".sdd/archive"), { recursive: true });
+      git(sandbox, "mv", plan, `.sdd/archive/2026-11-04-${plan.split("/").pop()}`);
+      mkdirSync(join(sandbox, ".sdd/specs/deploys"), { recursive: true });
+      writeFileSync(join(sandbox, ".sdd/specs/deploys/spec.md"), "# deploys\n");
+    } else {
+      mkdirSync(join(sandbox, "src/routes"), { recursive: true });
+      writeFileSync(join(sandbox, "src/routes/environments.ts"), "export const run = 1;\n");
+      if (phase !== "plan") writeFileSync(join(sandbox, plan, "review.md"), "## Pass 1\n");
+    }
     git(sandbox, "add", "-A");
     git(sandbox, "commit", "-q", "-m", `feat(${step.ticket!.toLowerCase()}): run`);
     writeFileSync(join(sandbox, "notes-perso.txt"), "x\n");
     p.steps[step.step].planCommit = sha;
     p.current.screen = "replay";
-    shot(`🔄 rejouer ${step.ticket} : le ${base}`, replayScreen(p, steps, planReplay({ sandbox, ticket: step.ticket!, commit: sha })));
+    shot(`🔄 rejouer ${step.ticket} : ${back}`, replayScreen(p, steps, planReplay({ sandbox, ticket: step.ticket!, commit: sha })));
     p.current.screen = "brief";
     return sha;
   } finally {

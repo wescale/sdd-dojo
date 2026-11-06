@@ -140,3 +140,39 @@ describe("step 3: frozen at the implemented code", () => {
     expect(planCommit(sandbox, "T1")).not.toBe(sha);
   });
 });
+
+describe("step 4: frozen at the review", () => {
+  it("commits dojo: review T1, then replay brings the change back and keeps every skill", () => {
+    const sandbox = afterStep1();
+    applyFreeze(planFreeze({ sandbox, ticket: "T1", prefix: "dp" }));
+    write(sandbox, { "src/routes/environments.ts": "export {};\n", [`${PLAN}/review.md`]: "## Pass 1\n" });
+    git(sandbox, "add", "-A");
+    git(sandbox, "commit", "-q", "-m", "review(t1): fixes");
+    const freeze = planFreeze({ sandbox, ticket: "T1", prefix: "dp", phase: "review" });
+    expect(freeze.subject).toBe("dojo: review T1");
+    expect(freeze.commands.at(-1)).toBe('git commit --allow-empty -m "dojo: review T1"');
+    const sha = applyFreeze(freeze);
+    expect(frozenCommit(sandbox, "dojo: review T1")).toBe(sha);
+
+    // An archive run: the folder moves, a living spec appears; the factory grows and dp-plan is edited.
+    const archived = ".sdd/archive/2026-11-04-t1-x";
+    git(sandbox, "mv", PLAN, archived);
+    write(sandbox, {
+      ".sdd/specs/deploys/spec.md": "# deploys\n",
+      ".claude/skills/dp-archive/SKILL.md": "---\nname: dp-archive\n---\n",
+      ".claude/skills/dp-plan/SKILL.md": "---\nname: dp-plan\n---\nRead .sdd/specs/ first.\n",
+    });
+    git(sandbox, "add", "-A");
+    git(sandbox, "commit", "-q", "-m", "archive(t1): x");
+
+    const replay = planReplay({ sandbox, ticket: "T1", commit: sha });
+    expect(replay.deleted).toEqual([]); // the emptied .sdd/changes/ comes back with the reset
+    applyReplay(replay);
+    expect(existsSync(join(sandbox, PLAN, "tasks.md"))).toBe(true);
+    expect(existsSync(join(sandbox, ".sdd/archive"))).toBe(false);
+    expect(existsSync(join(sandbox, ".sdd/specs"))).toBe(false);
+    expect(existsSync(join(sandbox, ".claude/skills/dp-archive/SKILL.md"))).toBe(true);
+    expect(readFileSync(join(sandbox, ".claude/skills/dp-plan/SKILL.md"), "utf8")).toContain("Read .sdd/specs/ first.");
+    expect(status(sandbox)).toBe("");
+  });
+});

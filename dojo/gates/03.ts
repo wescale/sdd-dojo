@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { MINE, walk } from "./lib/files";
-import { freezeSubject, frozenCommit, implementFindings, implementOk, rootCommit } from "./lib/implement";
+import { implementFindings, implementOk, phaseBase } from "./lib/implement";
 import { parseSpecDelta } from "./lib/parsers";
 import { reviewFindings, type PassReport } from "./lib/review";
 import { skillCheck } from "./lib/skill";
@@ -24,14 +24,7 @@ const list = (items: string[], n = 3) => `${items.slice(0, n).join(", ")}${items
  * The commit the review starts from: the newest `dojo: implement T1`, else the newest
  * `dojo: plan T1` (a sandbox frozen at step 2 only), else the root commit.
  */
-export function reviewBase(sandbox: string): { sha: string; subject: string | null } {
-  for (const phase of ["implement", "plan"]) {
-    const subject = freezeSubject(phase, TICKET);
-    const sha = frozenCommit(sandbox, subject);
-    if (sha) return { sha, subject };
-  }
-  return { sha: rootCommit(sandbox) ?? "HEAD", subject: null };
-}
+export const reviewBase = (sandbox: string) => phaseBase(sandbox, TICKET, ["implement", "plan"]);
 
 /**
  * Whether a path a finding cites exists: from the sandbox root, from the change folder, or, for

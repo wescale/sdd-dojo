@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runGate } from "../gates/run";
-import { freezePhase, loadSteps, type Step } from "./content";
+import { loadSteps, type Step } from "./content";
 import { loadProgress, saveProgress, stateDir, type Progress } from "./progress";
 import { applyRescue, planRescue, readNote, solutionsDir } from "./rescue";
 import { advance, DojoError, gateFacts, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, validateGateReply } from "./scoring";
@@ -284,7 +284,7 @@ export async function run(argv: string[]): Promise<Output> {
       p.steps[p.current.step].planCommit = sha;
       p.current.screen = "brief";
       const out = briefScreen(p, steps);
-      const what = freezePhase(steps, p.current.step) === "plan" ? "Plan commité" : "Code commité";
+      const what = baseWords(steps, p.current.step).committed;
       return commit(p, { ...out, panel: { ...out.panel, note: { text: `📌 ${what} (${sha.slice(0, 7)}) : à toi de jouer.`, tone: "ok" } } });
     }
     case "replay-plan": {

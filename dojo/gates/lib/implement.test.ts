@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { gitSandbox, write } from "../../tools/testkit";
-import { freezeSubject, frozenCommit, implementOk, npmTestProblem, planCommit, planSubject, rootCommit, workFindings } from "./implement";
+import { freezeSubject, frozenCommit, implementOk, npmTestProblem, phaseBase, planCommit, planSubject, rootCommit, workFindings } from "./implement";
 
 const git = (sandbox: string, ...args: string[]) =>
   spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: sandbox, encoding: "utf8" }).stdout.trim();
@@ -40,6 +40,22 @@ describe("planCommit", () => {
     commit(sandbox, "dojo: plan T2");
     expect(planCommit(sandbox, "T1")).toBe(root);
     expect(planCommit(mkdtempSync(join(tmpdir(), "no-git-")), "T1")).toBeNull();
+  });
+});
+
+describe("phaseBase", () => {
+  it("takes the newest phase found first: review, then implement, then plan, then the root", () => {
+    const sandbox = gitSandbox();
+    const root = git(sandbox, "rev-parse", "HEAD");
+    const phases = ["review", "implement", "plan"];
+    expect(phaseBase(sandbox, "T1", phases)).toEqual({ sha: root, subject: null });
+    const plan = commit(sandbox, "dojo: plan T1");
+    expect(phaseBase(sandbox, "T1", phases)).toEqual({ sha: plan, subject: "dojo: plan T1" });
+    const implemented = commit(sandbox, "dojo: implement T1");
+    expect(phaseBase(sandbox, "T1", phases)).toEqual({ sha: implemented, subject: "dojo: implement T1" });
+    const reviewed = commit(sandbox, "dojo: review T1");
+    commit(sandbox, "dojo: plan T1");
+    expect(phaseBase(sandbox, "t1", phases)).toEqual({ sha: reviewed, subject: "dojo: review T1" });
   });
 });
 

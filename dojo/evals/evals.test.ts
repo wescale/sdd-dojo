@@ -1,10 +1,10 @@
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSteps } from "../tools/content";
 import { brokenEvals, DEFAULT_EXPECT, dojoDir, expectedStars, expectedText, exitCode, insideRepo, levelsOf, loadStepEvals, makeReport, makeSandbox, table, type EvalResult } from "./lib";
-import { buildPrompt } from "./run";
+import { buildPrompt, installDrafts } from "./run";
 
 const result = (ok: boolean, extra: Partial<EvalResult> = {}): EvalResult => ({ kind: "broken", name: "x", expected: "FAIL a", actual: ok ? "FAIL a" : "PASS", ok, ms: 1200, ...extra });
 
@@ -35,6 +35,40 @@ describe("sandboxes", () => {
     expect(insideRepo(sandbox)).toBe(false);
     expect(insideRepo(join(dojoDir, "fixtures"))).toBe(true);
     expect(insideRepo(mkdtempSync(join(tmpdir(), "x-")))).toBe(false);
+  });
+});
+
+describe("drafted skills", () => {
+  const skill = (dir: string, name: string, body: string) => {
+    mkdirSync(join(dir, name), { recursive: true });
+    writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\n---\n${body}\n`);
+  };
+  const read = (sandbox: string, name: string) => readFileSync(join(sandbox, ".claude/skills", name, "SKILL.md"), "utf8");
+
+  it("installs every drafted folder, another skill replacing the base's one", () => {
+    const sandbox = mkdtempSync(join(tmpdir(), "drafts-"));
+    skill(join(sandbox, ".claude/skills"), "ev-plan", "old plan");
+    skill(join(sandbox, ".claude/skills"), "ev-review", "review");
+    skill(join(sandbox, "skill-draft"), "ev-archive", "archive");
+    skill(join(sandbox, "skill-draft"), "ev-plan", "reads .sdd/specs/");
+    installDrafts(sandbox, { skill: "archive" });
+    expect(read(sandbox, "ev-archive")).toContain("archive");
+    expect(read(sandbox, "ev-plan")).toContain("reads .sdd/specs/");
+    expect(read(sandbox, "ev-review")).toContain("review");
+    expect(existsSync(join(sandbox, "skill-draft"))).toBe(false);
+  });
+
+  it("keeps the step's own skill when it is already installed, as before", () => {
+    const sandbox = mkdtempSync(join(tmpdir(), "drafts-"));
+    skill(join(sandbox, ".claude/skills"), "ev-archive", "written by skill-creator");
+    skill(join(sandbox, "skill-draft"), "ev-archive", "drafted");
+    installDrafts(sandbox, { skill: "archive" });
+    expect(read(sandbox, "ev-archive")).toContain("written by skill-creator");
+  });
+
+  it("runs the step's prepare hook on the base, before the freeze", () => {
+    const sandbox = makeSandbox({ base: "template", prepare: (s) => writeFileSync(join(s, "prepared.txt"), "x\n") }, "fixtures/demo", "prepare");
+    expect(existsSync(join(sandbox, "prepared.txt"))).toBe(true);
   });
 });
 
