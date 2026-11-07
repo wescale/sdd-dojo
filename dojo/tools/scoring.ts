@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { needsYourCall } from "../gates/lib/parsers";
 import { reviewPasses } from "../gates/lib/review";
 import type { Check, GateResult } from "../gates/lib/types";
 import { position, type Step } from "./content";
@@ -140,6 +141,7 @@ export const PREDICATES: Record<string, Predicate> = {
   "all-passed": allPassed,
   "step-passed": (p, _s, e, arg) => Number(arg) === e.step && p.steps[e.step]?.status === "passed",
   "review-passes": (p, _s, e, arg) => e.kind === "gate" && e.stars >= 1 && (p.steps[e.step]?.reviewPasses ?? 0) >= Number(arg),
+  landmine: (p, _s, e) => e.kind === "gate" && e.stars >= 1 && p.steps[e.step]?.landmine === true,
 };
 
 /** Awards the achievements earned by `event` (each at most once) and returns the new ids. */
@@ -168,17 +170,31 @@ export function gateProblem(p: Progress, step: number): string | null {
   return null;
 }
 
-/** What the tool reads in the sandbox for a gate, outside the model: the reviews of a review step. */
-export type GateFacts = { reviewPasses?: number };
+/**
+ * What the tool reads in the sandbox for a gate, outside the model: the reviews of a review step,
+ * and whether the T2 plan asks the ticket author about the landmine (🔍).
+ */
+export type GateFacts = { reviewPasses?: number; landmine?: boolean };
 
-/** The facts of a gate on `sandbox`: for a review step, the reviews in its ticket's `review.md`. */
+/** The landmine of T2 (add-step-5-unknowns D5): `scripts/release-notes.ts` reads `currentVersion`. */
+const LANDMINE = /release-notes/i;
+
+/**
+ * The facts of a gate on `sandbox`: for a review step, the reviews in its ticket's `review.md`;
+ * for the T2 plan step, whether an `[OPEN]` item of its `proposal.md` names `release-notes`.
+ */
 export function gateFacts(steps: Step[], step: number, sandbox: string): GateFacts {
   const s = steps.find((x) => x.step === step);
-  if (s?.skill !== "review" || !s.ticket) return {};
+  if (!s?.ticket || (s.skill !== "review" && !(s.skill === "plan" && s.ticket === "T2"))) return {};
   const changes = join(sandbox, ".sdd/changes");
   const id = s.ticket.toLowerCase();
   const found = existsSync(changes) ? readdirSync(changes).filter((n) => n.startsWith(`${id}-`)) : [];
-  return found.length === 1 ? { reviewPasses: reviewPasses(join(changes, found[0])) } : {};
+  if (found.length !== 1) return {};
+  const folder = join(changes, found[0]);
+  if (s.skill === "review") return { reviewPasses: reviewPasses(folder) };
+  const proposal = join(folder, "proposal.md");
+  const items = existsSync(proposal) ? needsYourCall(readFileSync(proposal, "utf8")).items : [];
+  return { landmine: items.some((i) => i.status === "OPEN" && LANDMINE.test(`${i.text} ${i.detail ?? ""}`)) };
 }
 
 /**
@@ -202,6 +218,7 @@ export function recordGate(p: Progress, steps: Step[], reply: unknown, runner: G
   r.attempts += 1;
   if (runner.verdict === "PASS") r.status = "passed";
   if (runner.verdict === "PASS" && facts.reviewPasses !== undefined) r.reviewPasses = facts.reviewPasses;
+  if (runner.verdict === "PASS" && facts.landmine !== undefined) r.landmine = facts.landmine;
   if (stars > r.stars) {
     r.stars = stars;
     r.bestStarsAt = now;

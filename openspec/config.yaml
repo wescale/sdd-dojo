@@ -34,7 +34,7 @@ context: |
 
   Roadmap (changes in dependency order): add-catalog-sandbox → add-reference-factory →
   add-foundations → add-step-1-plan (with the setup screen) → add-step-2-implement →
-  add-step-3-review → add-step-4-archive → add-step-5-unknowns → add-step-6-boss →
+  add-step-3-review → add-step-4-archive → add-step-5-unknowns → add-bonus-retro →
   add-facilitator-kit. Each step change builds that step's gate and dojo screens together, and
   follows the build process of design §14.
 

@@ -232,3 +232,51 @@ describe("🔁 Boucle vertueuse", () => {
     expect(gateFacts(real, 3, mkdtempSync(join(tmpdir(), "dojo-facts-")))).toEqual({});
   });
 });
+
+describe("🔍 Chasseur d'angles morts", () => {
+  const real = loadSteps(".");
+  const step5 = () => {
+    const p = initProgress({ prefix: "dp", sandboxPath: "../sandbox", contentRoot: ".", now: NOW }, real);
+    p.current.step = 5;
+    return p;
+  };
+  const proposal = (call: string) => {
+    const sandbox = mkdtempSync(join(tmpdir(), "dojo-facts-"));
+    write(sandbox, { ".sdd/changes/t2-x/proposal.md": `# T2\n\n## Needs your call\n\n${call}\n` });
+    return sandbox;
+  };
+  const OPEN = "- [OPEN] `scripts/release-notes.ts:4` reads `currentVersion`: migrate it here?";
+  const DECIDED = "- [DECIDED] `scripts/release-notes.ts` is migrated in task 3.";
+
+  it("reads an [OPEN] item naming release-notes, on its continuation lines too, at the T2 plan step only", async () => {
+    const { gateFacts } = await import("./scoring");
+    expect(gateFacts(real, 5, proposal(OPEN))).toEqual({ landmine: true });
+    expect(gateFacts(real, 5, proposal("- [OPEN] A consumer script reads the old field:\n  `scripts/release-notes.ts:4`"))).toEqual({ landmine: true });
+    expect(gateFacts(real, 5, proposal(DECIDED))).toEqual({ landmine: false });
+    expect(gateFacts(real, 1, proposal(OPEN))).toEqual({});
+  });
+
+  it("is awarded on the first PASS with an [OPEN] on release-notes, and shown on the result panel", async () => {
+    const { gateFacts } = await import("./scoring");
+    const { gateResultScreen } = await import("./screens");
+    const p = step5();
+    recordGate(p, real, reply(5, 1), runner(5), NOW, defs, gateFacts(real, 5, proposal(OPEN)));
+    expect(p.lastGate?.newAchievements).toContain("chasseur-angles-morts");
+    expect(gateResultScreen(p, real, defs).text).toContain("🔍 « Chasseur d'angles morts »");
+  });
+
+  it("is not awarded when release-notes is only a [DECIDED] item", async () => {
+    const { gateFacts } = await import("./scoring");
+    const p = step5();
+    recordGate(p, real, reply(5, 2), runner(5), NOW, defs, gateFacts(real, 5, proposal(DECIDED)));
+    expect(p.achievements).not.toContain("chasseur-angles-morts");
+  });
+
+  it("is not awarded on a FAIL", async () => {
+    const { gateFacts } = await import("./scoring");
+    const p = step5();
+    recordGate(p, real, { verdict: "FAIL", checks: runner(5, false).checks, tip: "t" }, runner(5, false), NOW, defs, gateFacts(real, 5, proposal(OPEN)));
+    expect(p.achievements).not.toContain("chasseur-angles-morts");
+    expect(p.steps[5].landmine).toBeUndefined();
+  });
+});

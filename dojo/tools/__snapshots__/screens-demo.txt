@@ -307,7 +307,7 @@ lancerai moi-même dans une session neuve.
   ▶ 🟡 1/1   Note         ⭐⭐⭐  (6 essais, 4 indices)
 
   Ceinture : 🟡 JAUNE    Étoiles : ⭐ 3
-  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/5)
+  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/6)
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A ↩️ Retour
@@ -465,7 +465,7 @@ lancerai moi-même dans une session neuve.
  🏆 Tes succès
    🩸 Premier sang — Ton premier gate réussi.
    ♻️ Forgeron — Tu as fait passer une étape de ⭐⭐ à ⭐⭐⭐ en améliorant ton skill.
-   🥋 Ceinture noire — Toutes les étapes réussies, boss compris.
+   🥋 Ceinture noire — Toutes les étapes réussies.
 
  ✨ Tes touches perso
    Note : « Each risk names the acceptance criterion it comes from. »
@@ -482,7 +482,7 @@ lancerai moi-même dans une session neuve.
   ✓ 🟡 1/1   Note         ⭐⭐⭐  (6 essais, 4 indices)
 
   Ceinture : 🟡 JAUNE    Étoiles : ⭐ 3
-  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/5)
+  Succès : 🩸 Premier sang · ♻️ Forgeron · 🥋 Ceinture noire  (3/6)
 
 ❯ Et maintenant ?   (…ou pose-moi une question)
   A ↩️ Retour

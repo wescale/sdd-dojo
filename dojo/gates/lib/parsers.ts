@@ -26,7 +26,13 @@ export function section(text: string, title: string): string | null {
   return (end < 0 ? rest : rest.slice(0, end)).join("\n");
 }
 
-export type CallItem = { status: "OPEN" | "DECIDED"; text: string };
+export type CallItem = {
+  status: "OPEN" | "DECIDED";
+  /** The marker line, after the marker. */
+  text: string;
+  /** Its indented continuation lines, joined by spaces (absent when there is none). */
+  detail?: string;
+};
 export type NeedsYourCall = { found: boolean; items: CallItem[]; unmarked: string[]; body: string };
 
 /**
@@ -42,11 +48,18 @@ export function needsYourCall(proposal: string): NeedsYourCall {
   const items: CallItem[] = [];
   const unmarked: string[] = [];
   let afterItem = false;
+  let last: CallItem | null = null;
   for (const line of body.split(/\r?\n/)) {
     if (!line.trim()) continue;
     const m = /^\s*(?:[-*+]|\d+\.)?\s*\*{0,2}\[?(OPEN|DECIDED)\b\]?\*{0,2}:?\s*(.*)$/i.exec(line);
-    if (m) items.push({ status: m[1].toUpperCase() as CallItem["status"], text: m[2].trim() });
-    else if (!(afterItem && /^\s{2,}\S/.test(line))) unmarked.push(line.trim());
+    const continuation = afterItem && /^\s{2,}\S/.test(line);
+    if (m) items.push((last = { status: m[1].toUpperCase() as CallItem["status"], text: m[2].trim() }));
+    else if (continuation) {
+      if (last) last.detail = last.detail ? `${last.detail} ${line.trim()}` : line.trim();
+    } else {
+      unmarked.push(line.trim());
+      last = null;
+    }
     // An unmarked top-level line is reported once; its indented sub-lines are not reported again.
     if (!/^\s{2,}\S/.test(line)) afterItem = true;
   }

@@ -384,20 +384,20 @@ enough of a deterrent.
   🧘 *Sans filet*.
 - **Rescue** = ⭐, fixed.
 - **Belts** (overall progress): ⚪ setup → 🟡 plan → 🟠 implement → 🟢 review → 🔵 archive →
-  🟤 unknowns → ⚫ boss.
+  🟤 unknowns. Step 5 is the last checked step (2026-11-06: the boss and its ⚫ belt are dropped;
+  the bonus is an unchecked retro skill, built in `add-bonus-retro`).
 - **Statusline** (Terminal 1): `🥋 dp │ 🟠 Implement 2/5 │ ⭐ 6 │ 🏆 2`
 - **Achievements** (`achievements.json`):
 
 | Achievement | Condition |
 |---|---|
 | 🩸 Premier sang | first gate passed |
-| 🔍 Chasseur d'angles morts | T2 landmine surfaced in step 5 |
+| 🔍 Chasseur d'angles morts | gate 05 passes and an `[OPEN]` item of T2's `proposal.md` names `release-notes` (any star count) |
 | 🧘 Sans filet | all steps passed without any hint or rescue |
 | 🔁 Boucle vertueuse | review loop ran ≥ 2 passes |
 | ♻️ Forgeron | upgraded a step from ⭐⭐ to ⭐⭐⭐ by improving the skill |
 | 📚 Archiviste | step 4 passed |
-| ⚡ Speedrun | boss completed under X minutes (X tuned in dry-run) |
-| 🥋 Ceinture noire | all steps including boss |
+| 🥋 Ceinture noire | every checked step (1–5) passed |
 
 ### 5.6 State file
 
@@ -459,8 +459,8 @@ The app must stay small (~10 source files) and readable in 5 minutes.
 | 2 | Implement | 20 | 🟠 | `<p>-implement`: blocks on OPEN items, executes tasks, ticks boxes, records deviations in `notes.md`, commits locally (bonus: inline vs subagents mode) | T1 |
 | 3 | Review loop | 15 | 🟢 | `<p>-review` + a reviewer subagent: one verdict per spec scenario, CRIT/IMPT findings into `review.md`, review→fix up to N passes; run in a fresh session | T1 |
 | 4 | Archive | 10 | 🔵 | `<p>-archive`: fold spec-delta into `.sdd/specs/<domain>/spec.md`, move change folder to `.sdd/archive/<date>-<id>-<slug>/` | T1 |
-| 5 | Improve the factory: unknown unknowns | 20 | 🟤 | 5a: plan T2 with the current factory → dojo **reveals** the missed consumer. 5b: add `<p>-blindspot` subagent dispatched by `<p>-plan`; re-plan T2 | T2 |
-| ★ | Boss | bonus | ⚫ | `<p>-auto`: chains plan → implement → review loop → archive | T3 |
+| 5 | Improve the factory: unknown unknowns | 20 | 🟤 | ⭐: nothing, the current `<p>-plan` plans T2 as is. ⭐⭐ (Améliorer **reveals** the missed consumer): a blind spot subagent dispatched by `<p>-plan`, uncovered surprises as `[OPEN]`; re-plan T2. ⭐⭐⭐: each finding with `path:line` and test coverage. Last checked step | T2 |
+| ★ | Bonus: retro | bonus | — | a retro skill: the corrections of one sandbox session become changes to the `<p>-*` skills. Unchecked, built in `add-bonus-retro` (replaces the boss, 2026-11-06) | — |
 
 **Timing is tight by design.** Speeds will vary; steps 2–3 are the heaviest (real code
 generation and review, several minutes per run) and the likely rescue points. No cuts are
@@ -470,13 +470,15 @@ repo is theirs, and `/dojo` resumes from `progress.json`. The wrap-up says so ex
 Step 5 is deliberately last: as in real life, you build a factory, use it, discover a gap, and
 improve it. Participants experience the miss *before* the fix; 5a is never penalised.
 
-Step 5 unfolds as: (5a) plan T2 with the current factory → (reveal) the dojo shows that
-`scripts/release-notes.ts` reads `currentVersion`, has no test, and would break silently →
-(5b) add a `<p>-blindspot` subagent ("what would surprise someone implementing this?") dispatched
-by `<p>-plan` → re-plan T2 → the plan now raises a question for the ticket author.
-**If the 5a plan already caught the landmine** (possible with Opus), the dojo congratulates
-(« Bravo, ton usine l'a déjà vu ! »), awards 🔍 *Chasseur d'angles morts* immediately, and still
-asks for the blindspot subagent so the *next* trap is caught too.
+Step 5 unfolds as (simplified 2026-11-06, `add-step-5-unknowns`): plan T2 with the current
+factory, as is (⭐, gate 05 = step 1's plan checks on T2) → the ⭐⭐ Améliorer text **reveals**
+that `scripts/release-notes.ts` reads `currentVersion`, has no test, and would break silently →
+add a blind spot subagent ("what would surprise someone implementing this?") dispatched by
+`<p>-plan` → delete `t2-…` and re-plan T2 → the plan now raises an `[OPEN]` question for the
+ticket author (⭐⭐, judged) → each finding carries `path:line` and its test coverage (⭐⭐⭐).
+No freeze and no reveal screen. **If the first plan already caught the landmine** (possible with
+Opus), 🔍 *Chasseur d'angles morts* is awarded at once, and ⭐⭐ still asks for the subagent so the
+*next* trap is caught too.
 
 **Seed prompts can never pass a gate on their own.** Each brief has a seed prompt (5–10 lines)
 that covers only the basics (e.g. for plan: read ticket → explore code → write the 3 files). The
@@ -517,9 +519,7 @@ touch (⭐⭐⭐) and never mentions blind spots (setting up step 5).
 | 2 Implement | skill exists and mentions blocking on OPEN items · commits beyond the initial one · clean working tree · `npm test` green · **hidden T1 acceptance suite green** · all boxes ticked · `notes.md` exists · test files changed in the diff | diff matches tasks? notes honest about deviations? |
 | 3 Review loop | skill exists and dispatches a subagent · `review.md` with ≥ 1 pass block · every spec-delta scenario title appears with a verdict · findings use CRIT/IMPT labels · commits after review if fixes were applied | spot-check 2 findings: real? any scenario marked OK that the hidden suite fails? |
 | 4 Archive | `.sdd/specs/<domain>/spec.md` contains T1 scenarios · change folder under `.sdd/archive/<date>-t1-*` · nothing left in `.sdd/changes/t1-*` | — |
-| 5a Unknowns (plan T2) | `.sdd/changes/t2-*/` exists → **reveal screen** (records `t2FirstPlanAt`) | — |
-| 5b Unknowns (improve) | `.claude/agents/<p>-blindspot.md` exists · `<p>-plan` references it · T2 re-planned after `t2FirstPlanAt` · `Needs your call` mentions `release-notes` | framed as a decision for the author? cites evidence (path / symbol)? |
-| ★ Boss | `<p>-auto` exists · T3 reached archive · **hidden T3 acceptance suite green** · T3 plan references `.sdd/specs/` | T3 consistent with archived T1 behaviour? |
+| 5 Unknowns (plan T2) | gate 01's checks on `.sdd/changes/t2-*/` (shared plan gate); no subagent, `release-notes`, commit or clean tree required | ⭐⭐: `<p>-plan` dispatches a subagent before writing · an `[OPEN]` item names `release-notes` for the author. ⭐⭐⭐: each finding with `path:line` and test coverage |
 
 ## 9. Model policy
 

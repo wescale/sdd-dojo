@@ -19,7 +19,7 @@ import {
   expectedText,
   freezeOf,
   exitCode,
-  levelsOf,
+  stepLevels,
   loadStepEvals,
   makeReport,
   makeSandbox,
@@ -102,23 +102,42 @@ function usedSkillCreator(stdout: string): boolean {
 /** Where a simulated participant drafts the skill: headless sessions may not write under `.claude/`. */
 export const draftDir = (step: Step) => `skill-draft/${PREFIX}-${step.skill}`;
 
+/** False for a run-only level: nothing is built, the base's own skill runs as is. */
+export const buildsAt = (input: Pick<StepEvals, "runOnly">, level: Level) => !input.runOnly?.includes(level);
+
+/** The skills a sandbox holds (`.claude/skills/<name>/`), e.g. the base's before a build. */
+export function installedSkills(sandbox: string): string[] {
+  const dir = join(sandbox, ".claude/skills");
+  return existsSync(dir) ? readdirSync(dir).filter((n) => statSync(join(dir, n)).isDirectory()) : [];
+}
+
 /**
  * Moves every drafted `skill-draft/ev-*` folder into `.claude/skills/`, as skill-creator would
- * have written it. The step's own skill is installed only when absent; another skill of the
- * factory (e.g. `ev-plan` at step 4) replaces the base's one: the additions asked to change it.
+ * have written it, and every `skill-draft/agents/*.md` into `.claude/agents/`. Another skill of
+ * the factory (e.g. `ev-plan` at step 4) replaces the installed one: the additions asked to
+ * change it. The step's own skill replaces the installed one only when the base already held it
+ * (`baseSkills`, step 5 improves `ev-plan`); otherwise the installed one was written during the
+ * build and is kept.
  */
-export function installDrafts(sandbox: string, step: Pick<Step, "skill">): void {
+export function installDrafts(sandbox: string, step: Pick<Step, "skill">, baseSkills: string[] = []): void {
   const drafts = join(sandbox, "skill-draft");
   const own = `${PREFIX}-${step.skill}`;
   const names = existsSync(drafts) ? readdirSync(drafts).filter((n) => n.startsWith(`${PREFIX}-`) && statSync(join(drafts, n)).isDirectory()) : [];
   for (const name of names) {
     const target = join(sandbox, ".claude/skills", name);
     if (existsSync(target)) {
-      if (name === own) continue;
+      if (name === own && !baseSkills.includes(own)) continue;
       rmSync(target, { recursive: true, force: true });
     }
     mkdirSync(dirname(target), { recursive: true });
     renameSync(join(drafts, name), target);
+  }
+  const agents = join(drafts, "agents");
+  if (existsSync(agents)) {
+    for (const file of readdirSync(agents).filter((n) => n.endsWith(".md"))) {
+      mkdirSync(join(sandbox, ".claude/agents"), { recursive: true });
+      renameSync(join(agents, file), join(sandbox, ".claude/agents", file));
+    }
   }
   rmSync(drafts, { recursive: true, force: true });
 }
@@ -155,6 +174,7 @@ export function buildPrompt(step: Step, level: Level, input: Pick<StepEvals, "ow
     "under .claude/ are not allowed in this session, and the folder is installed from there for you.",
     `If the additions ask to change another skill of .claude/skills/ (e.g. ${PREFIX}-plan), write that skill whole,`,
     `with its changes, to skill-draft/<its name>/ as well: it replaces the installed one.`,
+    "An agent file goes to skill-draft/agents/<name>.md: it is installed under .claude/agents/.",
   ].join("\n");
 }
 
@@ -193,13 +213,16 @@ async function participant(level: Level, step: Step, steps: Step[], input: StepE
   const start = Date.now();
   const since = new Date().toISOString();
   const sandbox = makeSandbox(input, contentRoot, level, freezeOf(step.step, contentRoot));
-  const build = await claude(sessionArgs(buildPrompt(step, level, input)), sandbox, join(logs, `${level}-build.jsonl`));
-  installDrafts(sandbox, step);
+  const baseSkills = installedSkills(sandbox);
+  const build = !buildsAt(input, level) ? null : await claude(sessionArgs(buildPrompt(step, level, input)), sandbox, join(logs, `${level}-build.jsonl`));
+  if (build) installDrafts(sandbox, step, baseSkills);
   const skillDir = join(sandbox, ".claude/skills", `${PREFIX}-${step.skill}`);
   const expected = expectedStars(input, level);
-  const base = { kind: "participant" as const, name: level, expected: expectedText(expected), sandbox, skillCreator: usedSkillCreator(build.stdout) };
+  const how = build ? { skillCreator: usedSkillCreator(build.stdout) } : { runOnly: true };
+  const base = { kind: "participant" as const, name: level, expected: expectedText(expected), sandbox, ...how };
   if (!existsSync(skillDir)) {
-    return { result: { ...base, actual: `no skill built (exit ${build.status})`, ok: expected.includes(0), ms: Date.now() - start }, sandbox: null, skillDir: null, since };
+    const actual = build ? `no skill built (exit ${build.status})` : "no skill in the base";
+    return { result: { ...base, actual, ok: expected.includes(0), ms: Date.now() - start }, sandbox: null, skillDir: null, since };
   }
   await claude(sessionArgs(`/${PREFIX}-${step.skill} ${input.ticket}`), sandbox, join(logs, `${level}-run.jsonl`));
   const gate = await gateOnce(step, steps, contentRoot, sandbox, since, join(logs, `${level}-gate-1.json`));
@@ -260,7 +283,7 @@ async function main(argv: string[]): Promise<number> {
   if (!only || only === "participants" || only === "judge") {
     if (!step.skill) throw new Error(`step ${stepNumber} has no skill in its frontmatter: participant evals need one`);
     // `--levels` keeps some participant levels only (e.g. `own` for the best-effort checks).
-    const levels: Level[] = only === "judge" ? ["contract"] : levelsOf(step).filter((l) => !pick || pick.includes(l));
+    const levels: Level[] = only === "judge" ? ["contract"] : stepLevels(step, input).filter((l) => !pick || pick.includes(l));
     console.log(`Building ${levels.length} participant(s) with claude -p (logs: ${logs})…`);
     const runs = await Promise.all(levels.map((l) => participant(l, step, steps, input, contentRoot, logs)));
     if (only !== "judge") evals.push(...runs.map((r) => r.result));

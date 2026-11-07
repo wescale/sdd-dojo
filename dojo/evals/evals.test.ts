@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSteps } from "../tools/content";
-import { brokenEvals, DEFAULT_EXPECT, dojoDir, expectedStars, expectedText, exitCode, insideRepo, levelsOf, loadStepEvals, makeReport, makeSandbox, table, type EvalResult } from "./lib";
-import { buildPrompt, installDrafts } from "./run";
+import { brokenEvals, DEFAULT_EXPECT, stepLevels, dojoDir, expectedStars, expectedText, exitCode, insideRepo, levelsOf, loadStepEvals, makeReport, makeSandbox, table, type EvalResult } from "./lib";
+import { buildPrompt, buildsAt, installDrafts, installedSkills } from "./run";
 
 const result = (ok: boolean, extra: Partial<EvalResult> = {}): EvalResult => ({ kind: "broken", name: "x", expected: "FAIL a", actual: ok ? "FAIL a" : "PASS", ok, ms: 1200, ...extra });
 
@@ -64,6 +64,39 @@ describe("drafted skills", () => {
     skill(join(sandbox, "skill-draft"), "ev-archive", "drafted");
     installDrafts(sandbox, { skill: "archive" });
     expect(read(sandbox, "ev-archive")).toContain("written by skill-creator");
+  });
+
+  it("replaces the step's own skill when the base already held it (step 5 improves ev-plan)", () => {
+    const sandbox = mkdtempSync(join(tmpdir(), "drafts-"));
+    skill(join(sandbox, ".claude/skills"), "ev-plan", "step 1 plan");
+    const base = installedSkills(sandbox);
+    skill(join(sandbox, "skill-draft"), "ev-plan", "dispatches ev-blindspot");
+    installDrafts(sandbox, { skill: "plan" }, base);
+    expect(read(sandbox, "ev-plan")).toContain("dispatches ev-blindspot");
+  });
+
+  it("keeps the step's own skill at steps 1 to 4, where the base did not hold it", () => {
+    const sandbox = mkdtempSync(join(tmpdir(), "drafts-"));
+    const base = installedSkills(sandbox);
+    skill(join(sandbox, ".claude/skills"), "ev-plan", "written by skill-creator");
+    skill(join(sandbox, "skill-draft"), "ev-plan", "drafted");
+    installDrafts(sandbox, { skill: "plan" }, base);
+    expect(read(sandbox, "ev-plan")).toContain("written by skill-creator");
+  });
+
+  it("installs a drafted agent under .claude/agents/", () => {
+    const sandbox = mkdtempSync(join(tmpdir(), "drafts-"));
+    skill(join(sandbox, "skill-draft"), "ev-plan", "dispatches ev-blindspot");
+    mkdirSync(join(sandbox, "skill-draft/agents"), { recursive: true });
+    writeFileSync(join(sandbox, "skill-draft/agents/ev-blindspot.md"), "---\nname: ev-blindspot\n---\nWhat would surprise?\n");
+    installDrafts(sandbox, { skill: "plan" }, ["ev-plan"]);
+    expect(readFileSync(join(sandbox, ".claude/agents/ev-blindspot.md"), "utf8")).toContain("What would surprise?");
+    expect(existsSync(join(sandbox, "skill-draft"))).toBe(false);
+  });
+
+  it("tells the build where an agent file goes", () => {
+    const step = loadSteps(".").find((s) => s.step === 5)!;
+    expect(buildPrompt(step, "improve", { ownRule: "" })).toContain("skill-draft/agents/<name>.md");
   });
 
   it("runs the step's prepare hook on the base, before the freeze", () => {
@@ -176,5 +209,24 @@ describe("step 2 prompts", () => {
     expect(pasted).toContain("une règle que skill-creator ajoute seul ne compte pas.");
     expect(pasted).not.toContain(input.ownRule);
     expect(own.startsWith(pasted.trimEnd())).toBe(true);
+  });
+});
+
+describe("run-only levels", () => {
+  it("build nothing, and the report says so", async () => {
+    const input = await loadStepEvals(5);
+    expect(buildsAt(input, "contract")).toBe(false);
+    expect(buildsAt(input, "improve")).toBe(true);
+    expect(buildsAt({}, "contract")).toBe(true);
+    const text = table(makeReport(5, ".", "2.1", "t", [
+      { kind: "participant", name: "contract", expected: "⭐", actual: "PASS", ok: true, runOnly: true, stars: [1], ms: 60000 },
+    ]));
+    expect(text).toMatch(/✓ +participant +contract +⭐ +PASS \(⭐\) +run-only/);
+  });
+
+  it("step 5 plays contract, improve and pasted only", async () => {
+    const step = loadSteps(".").find((s) => s.step === 5)!;
+    expect(stepLevels(step, await loadStepEvals(5))).toEqual(["contract", "improve", "pasted"]);
+    expect(stepLevels(step, {})).toEqual(["seed", "contract", "improve", "pasted", "own"]);
   });
 });

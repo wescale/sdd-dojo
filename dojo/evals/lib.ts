@@ -53,12 +53,19 @@ export type StepEvals = {
   positive?: Variation[];
   /** Changes the base after the rescue, before the freeze (e.g. strips a rescued skill's lines). */
   prepare?: (sandbox: string) => void;
+  /** The levels the step is played at, instead of `levelsOf` (e.g. no seed nor own at step 5). */
+  levels?: Level[];
+  /** Levels that build nothing: the skill the base already holds runs as is (step 5's ⭐). */
+  runOnly?: Level[];
 };
 
 export const expectedStars = (input: Pick<StepEvals, "expect">, level: Level) => input.expect?.[level] ?? DEFAULT_EXPECT[level];
 
 /** The levels a step is played at: `improve` and `pasted` only when the step has `## Améliorer` texts. */
 export const levelsOf = (step: Pick<Step, "ameliorer">): Level[] => ["seed", "contract", ...(step.ameliorer ? (["improve", "pasted"] as const) : []), "own"];
+
+/** The levels a step's evals play: its own list when it declares one, else `levelsOf`. */
+export const stepLevels = (step: Pick<Step, "ameliorer">, input: Pick<StepEvals, "levels">): Level[] => input.levels ?? levelsOf(step);
 
 const starText = (n: number) => (n === 0 ? "FAIL" : "⭐".repeat(n));
 /** « FAIL », « ⭐ », « ⭐ or ⭐⭐ ». */
@@ -75,6 +82,8 @@ export type EvalResult = {
   ms: number;
   stars?: number[];
   skillCreator?: boolean;
+  /** A run-only level: nothing was built, the base's skill ran. */
+  runOnly?: boolean;
   sandbox?: string;
   detail?: string;
 };
@@ -195,7 +204,7 @@ export function table(report: Report): string {
     e.name,
     e.expected,
     e.stars ? `${e.actual} (${e.stars.map(stars).join(" · ")})` : e.actual,
-    e.skillCreator === undefined ? "" : e.skillCreator ? "skill-creator" : "direct",
+    e.runOnly ? "run-only" : e.skillCreator === undefined ? "" : e.skillCreator ? "skill-creator" : "direct",
     `${Math.round(e.ms / 1000)}s`,
     e.kind === "participant" ? (e.detail ?? "") : "",
   ]);

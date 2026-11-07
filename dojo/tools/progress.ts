@@ -32,6 +32,8 @@ export type StepRecord = {
   planCommit?: string;
   /** The reviews in the T1 `review.md` at the last PASS of a review step (🔁 Boucle vertueuse). */
   reviewPasses?: number;
+  /** True when the T2 plan of the last PASS had an `[OPEN]` item on `release-notes` (🔍). */
+  landmine?: boolean;
 };
 
 export type Judge = { quality: boolean; touch: string | null; good: string[]; missing: string[]; tip: string };
