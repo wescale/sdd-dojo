@@ -19,6 +19,7 @@
 
 - [x] 4.1 Full run. Verify: `cd dojo && npm test && npm run band:check`
 - [ ] 4.2 Author check in a real terminal: with `git config user.name` empty (e.g. `GIT_CONFIG_GLOBAL=/dev/null`), the prefix panel shows the field, « ✅ Valider » and « ↩️ Retour »; a typed prefix confirmed by a click on « ✅ Valider » reaches the setup plan; with a name, the initials button is still there. Verify: the author's go
+  - Left open at archive (2026-11-07, author's call): merged without the real-terminal check.
 
 ## Workflow follow-up
 
