@@ -26,7 +26,7 @@ bonus is not checked.
 ## 4. Docs
 
 - [x] 4.1 Update the design doc (§1, §2, §4, §6, §7, §13, §14), `tools/README.md` (bonus key) and `solutions/README.md` (states and notes 1–5, no `ref-auto`) per D5. Validate: `! grep -n -i 'boss\|ref-auto\|step-6' ../docs/superpowers/specs/2026-10-04-sdd-dojo-design.md tools/README.md solutions/README.md`
-- [ ] 4.2 After archive, hand-edit the Purpose of `openspec/specs/catalog-backlog/spec.md` (two tickets) and `openspec/specs/ticket-acceptance/spec.md` (T1 only, step 2 gate) (D3). Validate: `! grep -n 'T3' ../openspec/specs/catalog-backlog/spec.md ../openspec/specs/ticket-acceptance/spec.md`
+- [x] 4.2 After archive, hand-edit the Purpose of `openspec/specs/catalog-backlog/spec.md` (two tickets) and `openspec/specs/ticket-acceptance/spec.md` (T1 only, step 2 gate) (D3). Validate: `! grep -n 'T3' ../openspec/specs/catalog-backlog/spec.md ../openspec/specs/ticket-acceptance/spec.md`
 
 ## 5. Hand-off to the author
 

@@ -27,7 +27,8 @@ commit. A phase step's
 `## Bandeau` `### Déroulement` SHALL open with one sentence saying which skill the step builds
 and what it does, before the lines ①–⑤. A setup step
 (`kind: setup`) SHALL instead have the sections Bienvenue, Installation, Vue d'ensemble and
-Comment ça marche. The tool SHALL report a malformed step file.
+Comment ça marche. A bonus step (`bonus: true`) MAY omit `## Contrat` and the contract lines of
+`### Brief`. The tool SHALL report a malformed step file.
 
 #### Scenario: Missing hint
 - **WHEN** a step file has only two hints
@@ -52,6 +53,10 @@ Comment ça marche. The tool SHALL report a malformed step file.
 #### Scenario: Freeze subject per step
 - **WHEN** steps 2, 3 and 4 have `freeze: true`
 - **THEN** entering step 2 offers to commit `dojo: plan T1`, step 3 `dojo: implement T1`, and step 4 `dojo: review T1`
+
+#### Scenario: Bonus step without a contract
+- **WHEN** `steps/06-retro.md` has `bonus: true` and no `## Contrat`
+- **THEN** it parses, while a step without `bonus: true` and without `## Contrat` is reported as malformed
 
 ### Requirement: Solution policy
 The conductor and the tutor SHALL give concepts, hints, pointers and explanations of the
@@ -128,12 +133,18 @@ an `## Améliorer` section SHALL also show that section's text for the next star
 - **THEN** the end panel has no button, and `/dojo` or a new session shows it again
 
 ### Requirement: End of available steps
-When the participant passes the last available step, the dojo SHALL show an end screen with
-their stars, belts and achievements.
+When the participant passes the last checked step, the dojo SHALL lead to the end screen with
+their stars, belts and achievements, through the bonus steps that follow it, if any. A bonus step
+SHALL be left with 🏁 Terminer le parcours, without a gate; the end screen SHALL list only the
+checked steps on the score card.
 
 #### Scenario: Demo completed
 - **WHEN** the demo step passes and « Étape suivante » is chosen
 - **THEN** the end screen is shown and `/dojo` keeps showing it on resume
+
+#### Scenario: Through the bonus
+- **WHEN** step 5 passes and ➡️ Étape suivante is chosen
+- **THEN** the bonus brief is shown, and 🏁 Terminer le parcours shows the end screen with steps 1 to 5 on the score card and no bonus row
 
 ### Requirement: Opus sessions
 The dojo session settings SHALL set the model to Opus, register the statusline and the

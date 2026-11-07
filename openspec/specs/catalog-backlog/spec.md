@@ -2,8 +2,8 @@
 
 ## Purpose
 
-The three workshop tickets (T1–T3) in the sandbox backlog. They are written like real tickets in
-French and calibrated for what each workshop step exercises.
+The two workshop tickets (T1 for steps 1 to 4, T2 for step 5) in the sandbox backlog. They are
+written like real tickets in French and calibrated for what each workshop step exercises.
 
 ## Requirements
 
@@ -37,16 +37,6 @@ release-notes script, scripts in general, or any downstream consumer.
 - **WHEN** T2 is read
 - **THEN** it contains no mention of `release-notes`, `scripts/`, or consumers of `GET /services`
 
-### Requirement: T3 relies on established conventions
-T3 SHALL ask for `GET /services/:id/deploys?from=&to=` with an inclusive ISO-8601 date-range
-filter. It SHALL state the date validation rules (invalid date or `from` after `to` → 400). For
-sort order, `limit` and errors, it SHALL point to the conventions already established for deploy
-lists instead of restating them.
-
-#### Scenario: Conventions referenced, not restated
-- **WHEN** T3 is read
-- **THEN** it states the date-range rules and refers to existing deploy-list conventions without giving the sort order or limit values
-
 ### Requirement: Realistic seed data
 The bundled seed SHALL contain at least 4 services and enough deploys across all three
 environments that at least one environment has more than 10 deploys. All `deployedAt` values
@@ -55,3 +45,11 @@ SHALL be distinct.
 #### Scenario: Default limit observable on seed
 - **WHEN** a participant calls the T1 endpoint without `limit` on the busiest environment of the seed
 - **THEN** exactly 10 deploys are returned while more exist
+
+### Requirement: Two tickets
+The sandbox backlog SHALL hold exactly two tickets, `backlog/T1.md` (steps 1 to 4) and
+`backlog/T2.md` (step 5). No ticket SHALL exist that no step uses.
+
+#### Scenario: Backlog of a fresh sandbox
+- **WHEN** a participant lists `backlog/` right after setup
+- **THEN** it holds `T1.md` and `T2.md` only

@@ -8,13 +8,18 @@ looks like at each step.
 ## Requirements
 
 ### Requirement: One component per factory role
-The reference factory SHALL provide `ref-plan`, `ref-implement`, `ref-review`, `ref-archive` and
-`ref-auto` as skills (`SKILL.md` with `name` and `description` frontmatter), and `ref-reviewer`
-and `ref-blindspot` as subagents. Every skill and agent SHALL pin `model: opus`.
+The reference factory SHALL provide `ref-plan`, `ref-implement`, `ref-review` and `ref-archive`
+as skills (`SKILL.md` with `name` and `description` frontmatter), and `ref-reviewer` and
+`ref-blindspot` as subagents. Every skill and agent SHALL pin `model: opus`. There SHALL be no
+reference component for the bonus step.
 
 #### Scenario: Valid frontmatter
 - **WHEN** any reference `SKILL.md` or agent file is parsed
 - **THEN** its frontmatter has `name` equal to its folder or file name, a non-empty `description`, and `model: opus`
+
+#### Scenario: No auto or retro reference
+- **WHEN** `dojo/solutions/skills/` is listed
+- **THEN** it holds `ref-plan`, `ref-implement`, `ref-review` and `ref-archive` only
 
 ### Requirement: Prefix substitution yields a consistent factory
 Every reference to a factory component SHALL use the literal `ref-` prefix, and the string `ref-`
@@ -96,37 +101,18 @@ before step 5 SHALL NOT mention blind spots or dispatch `ref-blindspot`.
 - **WHEN** the step-1 version of `ref-plan` is read
 - **THEN** it contains no reference to `ref-blindspot`, blind spots, or downstream consumers
 
-### Requirement: Auto pipeline
-`ref-auto` SHALL chain plan, implement, review loop and archive for one ticket, running the
-implement and archive phases each in its own subagent so they start from the files on disk.
-`ref-auto` SHALL stop and ask the user when the plan leaves an `[OPEN]` item.
-
-#### Scenario: Open item pauses the pipeline
-- **WHEN** the plan phase of `ref-auto` produces an `[OPEN]` item
-- **THEN** `ref-auto` stops before implement and shows the question
-
-### Requirement: Auto pipeline phases in its own context
-The plan and the review loop of `ref-auto` SHALL run in `ref-auto`'s own context, because a
-subagent cannot dispatch subagents and both phases need one: the step-5 `ref-plan` dispatches
-`ref-blindspot`, and the loop dispatches a fresh `ref-reviewer` per pass. The plan runs first,
-so it still starts from the files on disk.
-
-#### Scenario: Fresh reviewer per pass inside the pipeline
-- **WHEN** `ref-auto` reaches the review loop
-- **THEN** each pass dispatches a fresh `ref-reviewer` from `ref-auto`'s context
-
-#### Scenario: Blindspot pass inside the pipeline
-- **WHEN** `ref-auto` plans a ticket with the step-5 `ref-plan` installed
-- **THEN** the plan phase runs in `ref-auto`'s context and dispatches `ref-blindspot`
-
 ### Requirement: Rescue manifest
-`dojo/solutions/` SHALL include a manifest that lists, for each step 1–6, the components to
+`dojo/solutions/` SHALL include a manifest that lists, for each step 1–5, the components to
 install (source path and target path relative to the sandbox, with the `ref-` prefix) and the
 snapshot to apply.
 
 #### Scenario: Step 5 rescue
 - **WHEN** the manifest entry for step 5 is read
 - **THEN** it installs `ref-blindspot` and the step-5 `ref-plan`, and points to `states/step-5/`
+
+#### Scenario: No step 6 entry
+- **WHEN** the manifest is read
+- **THEN** it has entries for steps 1 to 5 only
 
 ### Requirement: Rescue explanations in French
 For each step, `dojo/solutions/notes/step-<n>.md` SHALL explain in French, in under 30 lines,

@@ -2,9 +2,8 @@
 
 ## Purpose
 
-Hidden acceptance suites for T1 and T3. They give the implement (step 2) and boss gates an
-objective, reproducible verdict on a participant's sandbox, independent of the participant's own
-tests.
+The hidden acceptance suite for T1. It gives the implement gate (step 2) an objective,
+reproducible verdict on a participant's sandbox, independent of the participant's own tests.
 
 ## Requirements
 
@@ -38,9 +37,8 @@ cannot change the verdict.
 - **THEN** the suite's verdict is the same as with the original seed
 
 ### Requirement: Fair assertions
-A suite SHALL assert only behavior stated in its ticket or established by the baseline app or by
-an earlier ticket (T1 for T3). It SHALL NOT depend on response fields, ordering or messages the
-ticket leaves open.
+A suite SHALL assert only behavior stated in its ticket or established by the baseline app. It
+SHALL NOT depend on response fields, ordering or messages the ticket leaves open.
 
 #### Scenario: Error message wording free
 - **WHEN** a participant's 404 uses a different `error.message` text
@@ -63,26 +61,11 @@ The T1 suite SHALL check that:
 - **WHEN** the suite calls `GET /environments/qa/deploys`
 - **THEN** it expects 404 with `error.code` `not_found`
 
-### Requirement: T3 coverage
-The T3 suite SHALL check:
-- the inclusive `from`/`to` filter, with either bound optional;
-- 400 on an invalid date or `from` after `to`;
-- 404 with the standard body for an unknown service;
-- that sort order, default limit, limit bounds and limit validation match T1.
-
-#### Scenario: Consistency with T1
-- **WHEN** the suite calls `GET /services/billing-api/deploys` without `limit` on a seed with 12 matching deploys
-- **THEN** it expects exactly 10 deploys, newest first
-
-#### Scenario: Inverted range
-- **WHEN** `from` is later than `to`
-- **THEN** it expects 400 with `error.code` `invalid_request`
-
 ### Requirement: Suites are self-verified
-The repository SHALL include reference patches for T1 and T3 and a self-test command that shows:
-- each suite fails on the pristine template;
-- each suite passes once the reference patches are applied;
-- each suite fails on at least two deliberately wrong variants (e.g. oldest-first sort, limit
+The repository SHALL include a reference patch for T1 and a self-test command that shows:
+- the suite fails on the pristine template;
+- the suite passes once the reference patch is applied;
+- the suite fails on at least two deliberately wrong variants (e.g. oldest-first sort, limit
   clamped instead of rejected).
 
 #### Scenario: Pristine template fails
@@ -92,3 +75,7 @@ The repository SHALL include reference patches for T1 and T3 and a self-test com
 #### Scenario: Wrong variant caught
 - **WHEN** the self-test runs the T1 suite on a reference copy changed to clamp `limit=51` to 50
 - **THEN** the suite fails, and the self-test counts that as expected
+
+#### Scenario: No T3 material
+- **WHEN** `dojo/gates/acceptance/` is listed
+- **THEN** it has no T3 suite and no T3 patch, and the self-test runs no T3 case
