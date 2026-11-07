@@ -13,7 +13,8 @@ Une page, à relire avant la session. Le pourquoi de chaque choix est dans le de
 
 <https://claude.ai/artifact/5dxLQ3VCQFg5hmdKtw62WP>
 
-Le deck est privé : partage-le depuis son menu Share si un co-animateur doit l'ouvrir. Les notes
+Le deck est privé : projette-le depuis claude.ai. Pour les participants, l'export PDF est dans
+`sdd-dojo-intro.pdf`, à réexporter après chaque modif du deck. Les notes
 de chaque slide disent quoi raconter ; la slide 7 reprend les textes longs de l'installation
 (étoiles, ceintures, 🛟). Les sources sont dans `slides/` : une modif faite sur claude.ai est
 relue dans `slides/` avant le commit.
