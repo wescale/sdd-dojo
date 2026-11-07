@@ -1,4 +1,4 @@
-// « Sauve-moi » (design §5.4, D6): plan first, then install the reference factory under the
+// « Sauve-moi » (design D6): plan first, then install the reference factory under the
 // participant's prefix, set their files aside in `.mine/step-N/`, apply the snapshot and commit.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";

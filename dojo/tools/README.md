@@ -1,6 +1,6 @@
 # Dojo tool, step files and gate runner (authors)
 
-The machinery every step shares (design §5, §8.1, the add-foundations change, step 0 from
+The machinery every step shares (the add-foundations change, step 0 from
 add-step-1-plan, and the band from add-dojo-band). Each later step change adds content files only; it does not change the code
 described here.
 
@@ -20,7 +20,6 @@ dojo/
 ├── rubrics/NN.md                the judge's rubric
 ├── achievements.json            achievement list (data), predicates live in tools/scoring.ts
 ├── tools/                       dojo.ts (CLI) and its modules; panel.ts builds the band's panels
-├── evals/                       claude -p eval harness (see evals/README.md)
 ├── fixtures/demo/               the demo step 99, same layout as dojo/ (steps, gates, rubrics, solutions)
 └── .dojo/                       gitignored: progress.json, panel.json, prompts/step-N.txt, screens-*.txt, panels-*.txt
 ```
@@ -32,7 +31,7 @@ command prints the screen's text, then, if it has a menu, a last line `§MENU {�
 `{ question, options: [{ key, label, description, action }] }` as one line of JSON. Plain text
 keeps the conductor's terminal short (Claude Code re-indents JSON output there). Other commands
 print one line of JSON; errors print `{ error }` and exit 1. Add `--json` to any command for the
-full `{ screen, text, menu, panel }` object (tests, evals).
+full `{ screen, text, menu, panel }` object (tests).
 
 Every command that returns a screen also writes its panel to `.dojo/panel.json` (temp file, then
 rename), and a panel with a prompt writes it to `.dojo/prompts/step-N.txt`, prefix filled in. A
@@ -64,7 +63,7 @@ and the tests; the conductor no longer prints them.
 | `screens [--content <root>]` | renders every screen into `.dojo/screens-<name>.txt` for review (`screens-step-<last>.txt` for `.`), and every panel, drawn as the band does with all tabs, buttons and heights, into `.dojo/panels-<name>.txt` |
 
 Output is one line of JSON, so the conductor's terminal stays quiet. `DOJO_STATE_DIR` moves
-`.dojo/` elsewhere (the tests and evals use it).
+`.dojo/` elsewhere (the tests use it).
 
 ### Scoring rules
 

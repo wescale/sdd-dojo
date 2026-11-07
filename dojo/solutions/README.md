@@ -1,8 +1,8 @@
 # Reference factory and rescue snapshots (facilitator notes)
 
 The known-good SDD factory (`ref-*` skills and agents) and the sandbox state at the end of each
-workshop step. Rescue installs from here (design §5.4), and the gates use the states as passing
-fixtures (§8.2). Participants never read this folder.
+workshop step. Rescue installs from here, and the gates use the states as passing
+fixtures. Participants never read this folder.
 
 ## Layout
 

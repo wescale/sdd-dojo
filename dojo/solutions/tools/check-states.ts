@@ -469,7 +469,7 @@ export function outOfScope(step: number, changed: string[], t1Domain: string | n
 
 const PLAN_OR_ARCHIVE_STEPS = [1, 4, 5];
 
-/** The step contract (design §8.2, file-level part) on an installed sandbox. */
+/** The step contract (file-level part) on an installed sandbox. */
 export function checkStep(step: number, sandbox: string, previousState?: string): Check[] {
   const checks: Check[] = [];
   const t1 = changeFolder(sandbox, "t1");

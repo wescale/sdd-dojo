@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // config (`npm run acceptance`), and the reference states hold the sandbox app's tests.
 export default defineConfig({
   test: {
-    include: ["gates/**/*.test.ts", "tools/**/*.test.ts", "evals/**/*.test.ts", "solutions/tools/**/*.test.ts"],
+    include: ["gates/**/*.test.ts", "tools/**/*.test.ts", "solutions/tools/**/*.test.ts"],
     exclude: ["**/node_modules/**", "gates/acceptance/**"],
   },
 });

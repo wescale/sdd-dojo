@@ -1,4 +1,4 @@
-// Gate 02, implement (design §8.2, D3 of add-step-2-implement): the `<p>-implement` skill and
+// Gate 02, implement (D3 of add-step-2-implement): the `<p>-implement` skill and
 // the T1 plan it carried out. The implement checks are the reference checker's, from
 // `lib/implement.ts`, worded in French. `[OPEN]` items and `notes.md` are not checked here: they
 // earn stars (rubric 02), they do not block.

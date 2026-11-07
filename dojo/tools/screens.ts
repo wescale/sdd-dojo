@@ -1,4 +1,4 @@
-// Every screen the conductor prints (design D1, §5.3): `{ text, menu }`, the same for everyone.
+// Every screen the conductor prints (design D1): `{ text, menu }`, the same for everyone.
 // `text` is printed verbatim in a code block, so layout is plain text: no markdown.
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,6 +1,6 @@
 ---
 name: dojo-gate
-description: Gates a dojo step - runs the step's deterministic gate script on the participant's sandbox and, only if it passes, judges quality and own touch against the step rubric. Returns compact JSON only. Used by the /dojo conductor and the eval harness.
+description: Gates a dojo step - runs the step's deterministic gate script on the participant's sandbox and, only if it passes, judges quality and own touch against the step rubric. Returns compact JSON only. Used by the /dojo conductor.
 model: opus
 tools: Bash, Read, Grep, Glob
 ---

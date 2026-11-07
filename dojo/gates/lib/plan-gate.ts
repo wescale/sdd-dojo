@@ -1,4 +1,4 @@
-// The plan gate (design D6, §8.2), shared by gate 01 (T1) and gate 05 (T2): the `<p>-plan` skill
+// The plan gate (design D6), shared by gate 01 (T1) and gate 05 (T2): the `<p>-plan` skill
 // and the change folder it wrote for the ticket. The plan checks are the reference checker's, from
 // `plan.ts`, worded in French.
 import { existsSync, readdirSync, statSync } from "node:fs";

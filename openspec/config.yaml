@@ -7,8 +7,6 @@ context: |
   where each participant builds their own minimal Spec-Driven Development factory in Claude Code
   (plan → implement → review loop → archive → blindspot), guided by an interactive, gamified
   `/dojo` skill that validates each step with automatic gates.
-  Reference design (source of truth for the "why" and all decisions):
-  docs/superpowers/specs/2026-10-04-sdd-dojo-design.md — cite its sections (§N) instead of copying.
   CFP: cfp.md.
 
   Audience: IT professionals (Dev and Ops), intermediate Claude Code users, Claude Code Teams
@@ -25,21 +23,16 @@ context: |
   - Gates are deterministic scripts emitting JSON `{checks:[{id,ok,msg}]}`; the LLM judge only
     awards stars and coaching, never blocks a step.
 
-  Repo layout (design §4): one repo with `dojo/` (the dojo, Terminal 1; contains
+  Repo layout: one repo with `dojo/` (the dojo, Terminal 1; contains
   `sandbox-template/`, `gates/`, `rubrics/`, `solutions/`, `steps/`, `facilitator/`) and a
   gitignored `sandbox/` created at setup as its own git repo (Terminal 2).
   The shipped workshop must have nothing Claude-related at the repo root (no CLAUDE.md, no
   `.claude/`), so nothing leaks into participant sessions. The root `.claude/` and `openspec/`
   that exist today are authoring tooling for building the workshop, not workshop content.
 
-  Roadmap (changes in dependency order): add-catalog-sandbox → add-reference-factory →
-  add-foundations → add-step-1-plan (with the setup screen) → add-step-2-implement →
-  add-step-3-review → add-step-4-archive → add-step-5-unknowns → add-bonus-retro →
-  add-facilitator-kit. Each step change builds that step's gate and dojo screens together, and
-  follows the build process of design §14.
+  Roadmap complete (add-catalog-sandbox → add-facilitator-kit, see openspec/changes/archive/).
+  The main specs under openspec/specs/ and the README are the reference.
 
 rules:
-  proposal:
-    - Reference the design doc section(s) the change implements
   tasks:
     - End each task with the command that validates it when one exists

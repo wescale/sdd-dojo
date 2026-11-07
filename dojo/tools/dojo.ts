@@ -259,7 +259,7 @@ export async function run(argv: string[]): Promise<Output> {
       const { p, steps } = journey();
       const problem = gateProblem(p, p.current.step, steps);
       if (problem) throw new DojoError(problem);
-      // The reply saved by dojo-gate, or one piped in with --stdin (tests, evals).
+      // The reply saved by dojo-gate, or one piped in with --stdin (tests).
       const raw = rest.includes("--stdin") ? readStdin() : existsSync(replyFile()) ? readFileSync(replyFile(), "utf8") : "";
       rmSync(replyFile(), { force: true });
       const reply = parseReply(raw);

@@ -1,4 +1,4 @@
-// Gate 04, archive (design §8.2, D2 of add-step-4-archive): the `<p>-archive` skill and the T1
+// Gate 04, archive (D2 of add-step-4-archive): the `<p>-archive` skill and the T1
 // change it put away. The folder must have moved, not been copied, to a dated folder of
 // `.sdd/archive/` with the same slug, and the move must be committed on a clean tree. No code
 // runs: the archive does not touch the app. The living spec is ⭐⭐ (rubric 04), never checked

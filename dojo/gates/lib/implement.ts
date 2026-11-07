@@ -1,4 +1,4 @@
-// The implement contract (design §8.2, D3 of add-step-2-implement) on a sandbox, as data: gate 02
+// The implement contract (D3 of add-step-2-implement) on a sandbox, as data: gate 02
 // and the reference checker format these findings in their own words, so both share one
 // definition of "implemented".
 import { spawnSync } from "node:child_process";

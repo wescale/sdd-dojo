@@ -1,4 +1,4 @@
-// The review record (sdd-artifacts, design §8.2) as data: gate 03 and the reference checker
+// The review record (sdd-artifacts) as data: gate 03 and the reference checker
 // (`solutions/tools/check-states.ts`) format these findings in their own words, so both share one
 // definition of a valid `review.md`.
 import { existsSync, readFileSync } from "node:fs";

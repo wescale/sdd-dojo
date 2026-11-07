@@ -1,4 +1,4 @@
-// Gate 03, review (design §8.2, D3 of add-step-3-review): the `<p>-review` skill and the T1
+// Gate 03, review (D3 of add-step-3-review): the `<p>-review` skill and the T1
 // review it recorded and fixed. The review record checks are the reference checker's, from
 // `lib/review.ts`, worded in French, without the bound on passes or how the loop ended: one
 // review is enough. Neither a subagent, an agent file nor `notes.md` is checked here.

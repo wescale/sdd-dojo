@@ -1,4 +1,4 @@
-// The participant's journey on disk (design §5.6 and D5): read and written only by the dojo tool.
+// The participant's journey on disk (design D5): read and written only by the dojo tool.
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +6,7 @@ import type { Check } from "../gates/lib/types";
 
 const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** `dojo/.dojo/` by default. Tests and evals point `DOJO_STATE_DIR` elsewhere. */
+/** `dojo/.dojo/` by default. Tests point `DOJO_STATE_DIR` elsewhere. */
 export const stateDir = () => process.env.DOJO_STATE_DIR ?? join(dojoDir, ".dojo");
 export const progressFile = () => join(stateDir(), "progress.json");
 

@@ -1,7 +1,6 @@
 # SDD Dojo : notes de l'animateur
 
-Une page, à relire avant la session. Le pourquoi de chaque choix est dans le design
-(`docs/superpowers/specs/2026-10-04-sdd-dojo-design.md`).
+Une page, à relire avant la session.
 
 ## Déroulé
 
