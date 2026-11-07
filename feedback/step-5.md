@@ -96,3 +96,7 @@ No second round needed.
 - The article link was not visible: it was only in the Objectif (not on the band). Now at the end
   of the Déroulement tab and of the ⭐⭐ text. Fixed.
 
+
+**Sign-off (2026-11-07):** after the fixes above, the author played step 5 on the band and got
+⭐, then ⭐⭐, then ⭐⭐⭐, as intended (« Tout est ok. J'ai eu 1, puis 2 puis 3 étoiles comme on a
+voulu »): add-step-5-unknowns task 7.4 is checked.
