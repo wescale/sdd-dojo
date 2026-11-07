@@ -1,0 +1,21 @@
+{
+  "v": 4,
+  "createdOnFiles": { "v": 1, "at": "2026-11-07T13:38:58Z" },
+  "lists": "css",
+  "title": "SDD Dojo — intro",
+  "cover": "cover",
+  "order": ["cover", "sdd", "factory", "thesis", "anatomy", "skill-creator", "how", "terminals"],
+  "sections": {
+    "s1": { "description": "Ouverture : l’atelier et son titre.", "start": "cover" },
+    "s2": { "description": "Le SDD et l’usine que chacun construit.", "start": "sdd" },
+    "s3": { "description": "Les briques d’une usine et l’outil pour les écrire.", "start": "anatomy" },
+    "s4": { "description": "Comment se déroule l’atelier, puis place aux terminaux.", "start": "how" }
+  },
+  "faces": {
+    "open-sans": {
+      "family": "Open Sans",
+      "href": "https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap"
+    }
+  },
+  "designSystems": []
+}

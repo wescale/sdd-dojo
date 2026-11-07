@@ -38,7 +38,7 @@ grow it.
 
 | Time | Block |
 |---|---|
-| 0:00–0:10 | **Intro** (Excalidraw slides, §3) |
+| 0:00–0:10 | **Intro** (Claude slides, §3) |
 | 0:10–1:45 | **Hands-on** — steps 0–5 + bonus, self-paced, gated |
 | 1:45–2:00 | **Wrap-up** — live demo of the real `perso-*` factory (auto-implement + review loop); reveal "the Dojo you just used *is* a mini-factory" (skills, subagents, state file, hooks); comparison with OpenSpec / spec-kit; what you'd customise for your team |
 
@@ -101,7 +101,7 @@ sdd-dojo/                              ← the one cloned repo
 │   ├── achievements.json
 │   ├── screens/                       ASCII banner, belts, celebration frames
 │   ├── sandbox-template/              the Catalog app (§6), never edited by participants
-│   ├── facilitator/                   slides.excalidraw, timing notes, dry-run checklist
+│   ├── facilitator/                   slides/ (the intro deck's source), notes.md
 │   └── .dojo/progress.json            gitignored, created at setup
 │
 └── sandbox/                           ← Terminal 2, created by setup (gitignored)
@@ -531,7 +531,7 @@ artifacts, gate verdicts, and timings.
 - The statusline reads the current model from its input and shows a warning
   (`⚠ modèle ≠ Opus`) if a participant switched model.
 - The README and the intro slide state the requirement; the setup screen repeats it.
-- Reference solutions and the dry-run (§11) are produced and validated on Opus.
+- Reference solutions are produced and validated on Opus.
 
 ## 10. CFP (French)
 
@@ -556,13 +556,16 @@ artifacts, gate verdicts, and timings.
 
 ## 11. Facilitator material
 
-- `facilitator/slides.excalidraw` — the 6 intro slides of §3.
-- `facilitator/notes.md` — timing, what to watch for (steps 2–3 are the likely rescue points),
-  wrap-up talking points.
-- **Dry-run checklist** — run the full workshop end to end on Opus with the reference factory and
-  with a "naïve participant" factory; measure step durations; tune the Speedrun threshold; confirm
-  gates pass on reference states and fail on deliberately broken ones; **confirm every step's gate
-  FAILS on a skill built from the bare seed prompt** (if it passes, trim the seed).
+- `facilitator/slides/` — the source of the intro deck, a Claude slides deck (the claude.ai
+  Slides Artifact type) in French and in the WeScale 2026 charter: `project/deck.json` and one
+  HTML file per slide, with speaker notes. Eight slides: cover, why SDD, the factory the
+  participants build, a quote (« Skills are how I like to work »), the anatomy of a factory,
+  skill-creator, how the workshop works, and a screenshot of the two terminals (no Unknowns slide: participants discover them at step 5). The
+  deck is published from this folder; an edit made on claude.ai is read back before committing.
+- `facilitator/notes.md` — one page: agenda, the deck's link, what to check before the session,
+  what to watch for (steps 2–3 are the likely rescue points), wrap-up talking points.
+- The full rehearsal checklist planned here was dropped on 2026-11-07 (author): gates, evals and the
+  author's per-step play-throughs (§14) are the only checks.
 
 ## 12. Out of scope (v1)
 
@@ -578,13 +581,13 @@ artifacts, gate verdicts, and timings.
 
 | Risk | Mitigation |
 |---|---|
-| 90 min is tight for 5 steps | rescue keeps everyone moving; the retro is an unchecked bonus; dry-run calibrates the step timings |
+| 90 min is tight for 5 steps | rescue keeps everyone moving; the retro is an unchecked bonus; step timings are estimates, rescue covers the slow ones |
 | skill-creator not available / invoked differently on some setups | setup gate checks availability; brief prompt says "use skill-creator", and the fallback is asking Claude directly |
 | Judge verdicts vary between runs | objective checks are blocking; judge only awards ⭐⭐/⭐⭐⭐ and coaching, never blocks a step |
 | Participant edits the dojo repo or sandbox template | rescue/setup work from snapshots; "restart" = delete sandbox + re-run setup |
 | Dojo session context grows over 1h30 | file-reading work in subagents; state on disk; `/dojo` resumes after `/clear` |
 | Usage limits hit mid-session (heavy Opus use for ~90 min on Team plan seats) | facilitator checks seat type and limits beforehand; pre-session email mentions it; rescue is the fallback |
-| Statusline / settings key names drift across Claude Code versions | verify against current docs during implementation; dry-run on the version participants will use |
+| Statusline / settings key names drift across Claude Code versions | verify against current docs during implementation; the setup gate and the README state the minimum Claude Code version |
 
 ## 14. Build process (decided 2026-10-30)
 
@@ -613,7 +616,3 @@ step's contract is locked, so later steps rarely force a rebuild of earlier refe
   6. iterate on that feedback, then declare the step done and commit (one branch per step).
 - `claude -p` cannot drive the dojo's menus, so evals test screens from fixtures and the gate
   behind them; the interactive flow is judged in the author's play-through.
-- **Final full run.** During the build the author may clear the dojo session between steps;
-  participants will not. Once the bonus is done, one uninterrupted run from setup through the
-  bonus to the end screen, in a single dojo session, confirms the conductor holds its context and state end to end (part of
-  the §11 dry-run).
