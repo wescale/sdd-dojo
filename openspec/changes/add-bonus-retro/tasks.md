@@ -32,4 +32,4 @@ bonus is not checked.
 
 - [x] 5.1 Write `feedback/bonus-retro.md`: how to reach the bonus (continue from step 5, or rescue step 5 then ➡️); what to try and expect (brief with no ✅ and no 🛟, `/dojo gate` refused, build `dp-retro`, a session with corrections, `/dp-retro` table, pick and apply, 🏁 → end screen with steps 1–5 only, belt 🟤, `/dojo` keeps the end); the setup panels without T3; an empty **Feedback** section. Validate: `grep -q '^## Feedback' ../feedback/bonus-retro.md`
 - [x] 5.2 Run the full suite, the band check and the reference checker. Validate: `npm test && npm run band:check && npm run solutions:check`
-- [ ] 5.3 The author plays the bonus from `feedback/bonus-retro.md` and reviews `.dojo/panels-step-6.txt`; iterate on the feedback, then commit and archive. Validate: `grep -q -i 'sign' ../feedback/bonus-retro.md`
+- [x] 5.3 The author plays the bonus from `feedback/bonus-retro.md` and reviews `.dojo/panels-step-6.txt`; iterate on the feedback, then commit and archive. Validate: `grep -q -i 'sign' ../feedback/bonus-retro.md`

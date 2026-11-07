@@ -64,3 +64,6 @@ sandbox created before this change still has `backlog/T3.md`: nothing reads it.
 
 ## Feedback
 
+**Sign-off (2026-11-07):** the author looked at the bonus brief on the band (Déroulement and
+Brief tabs) and accepted it as is (« ok, ça me va ! »), without playing the retro itself:
+add-bonus-retro task 5.3 is checked. The full run through the bonus stays for the §11 dry-run.
