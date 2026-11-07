@@ -26,10 +26,6 @@
         { "from": "overrides/step-5/skills/ref-plan", "to": ".claude/skills/ref-plan" }
       ],
       "state": "states/step-5"
-    },
-    "6": {
-      "components": [{ "from": "skills/ref-auto", "to": ".claude/skills/ref-auto" }],
-      "state": "states/step-6"
     }
   }
 }

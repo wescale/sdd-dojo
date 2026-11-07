@@ -23,7 +23,7 @@ export type Step = {
   ticket: string | null;
   /** The skill's role: the participant builds `<prefix>-<skill>`. */
   skill: string | null;
-  /** A bonus step is not counted in « étape N/M ». */
+  /** A bonus step is not counted in « étape N/M », nor checked: it may have no Contrat. */
   bonus: boolean;
   /** The dojo commits the sandbox (`dojo: <skill of the step before> <ticket>`) before showing the brief. */
   freeze: boolean;
@@ -138,7 +138,11 @@ export function parseStep(text: string, file: string): Step {
     };
   }
 
-  const [objectif, contratText, promptText, aFaire, indices] = SECTIONS.map(get);
+  // A bonus step is not checked: its `## Contrat` may be left out (D2).
+  const bonus = head.bonus;
+  const [objectif, contratText, promptText, aFaire, indices] = SECTIONS.map((t) =>
+    t === "Contrat" && bonus && section(body, t) === null ? "" : get(t),
+  );
 
   const contrat = contratText
     .split(/\r?\n/)
@@ -159,7 +163,7 @@ export function parseStep(text: string, file: string): Step {
   const [flow, brief] = bandeau(body, ["Déroulement", "Brief"], problems);
   const goal = brief.find((l) => l.trim() && !/^-\s/.test(l))?.trim() ?? "";
   const contract = brief.filter((l) => /^-\s+\S/.test(l)).map((l) => l.replace(/^-\s+/, "").trim());
-  if (brief.length && (!goal || !contract.length)) problems.push("## Bandeau ### Brief needs a goal line and `- ` contract lines");
+  if (brief.length && (!goal || (!contract.length && !bonus))) problems.push("## Bandeau ### Brief needs a goal line and `- ` contract lines");
 
   const ameliorerText = section(body, "Améliorer");
   let ameliorer: Ameliorer | null = null;

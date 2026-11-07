@@ -30,7 +30,7 @@ grow it.
   once or twice.
 - Participants never need to know or type any dojo command other than `/dojo`.
 - Each participant leaves with a working factory in their sandbox: `<p>-plan`, `<p>-implement`,
-  `<p>-review`, `<p>-archive`, `<p>-blindspot` (+ `<p>-auto` if they reach the boss).
+  `<p>-review`, `<p>-archive`, `<p>-blindspot` (+ `<p>-retro` if they try the bonus).
 - Participants can explain: why artifacts live on disk, what a skill / subagent is, why review
   runs in a fresh context, and how a factory improves iteratively.
 
@@ -88,14 +88,14 @@ sdd-dojo/                              ← the one cloned repo
 │   │   │   ├── dojo-gate.md           runs gate script + judge rubric → compact JSON
 │   │   │   └── dojo-tutor.md          answers questions needing sandbox files; never gives solutions
 │   │   └── hooks/ session-start.sh  statusline.sh
-│   ├── steps/00-setup.md … 06-boss.md brief · contract · prompt to paste · 3 hints
+│   ├── steps/00-setup.md … 06-retro.md brief · contract · prompt to paste · 3 hints (06: bonus, no contract)
 │   ├── gates/
-│   │   ├── 00.ts … 06.ts              deterministic checks → JSON {checks:[{id,ok,msg}]}
+│   │   ├── 00.ts … 05.ts              deterministic checks → JSON {checks:[{id,ok,msg}]}
 │   │   ├── lib/                       markdown parsing, git helpers, frontmatter
-│   │   └── acceptance/                hidden vitest suites for T1 and T3, run against the sandbox
-│   ├── rubrics/01.md … 06.md          judge rubric per step
+│   │   └── acceptance/                hidden vitest suite for T1 (step 2 gate), run against the sandbox
+│   ├── rubrics/01.md … 05.md          judge rubric per checked step
 │   ├── solutions/
-│   │   ├── skills/  ref-plan/ ref-implement/ ref-review/ ref-archive/ ref-auto/
+│   │   ├── skills/  ref-plan/ ref-implement/ ref-review/ ref-archive/   (no reference for the bonus)
 │   │   ├── agents/  ref-blindspot.md ref-reviewer.md
 │   │   └── states/  step-1/ … step-5/ sandbox state at the END of each step
 │   ├── achievements.json
@@ -256,7 +256,7 @@ real steps to `.dojo/panels-step-N.txt` for review.
  │   └── sandbox-template/    ← l'app modèle
  └── sandbox/                 ← ✨ NOUVEAU : ton terrain de jeu
      ├── src/ tests/ scripts/    copie de sandbox-template/
-     ├── backlog/T1.md T2.md T3.md  les tickets à traiter
+     ├── backlog/T1.md T2.md     les tickets à traiter
      └── .claude/skills/         ← ton usine poussera ici
 
  Commandes exécutées :
@@ -384,8 +384,8 @@ enough of a deterrent.
   🧘 *Sans filet*.
 - **Rescue** = ⭐, fixed.
 - **Belts** (overall progress): ⚪ setup → 🟡 plan → 🟠 implement → 🟢 review → 🔵 archive →
-  🟤 unknowns. Step 5 is the last checked step (2026-11-06: the boss and its ⚫ belt are dropped;
-  the bonus is an unchecked retro skill, built in `add-bonus-retro`).
+  🟤 unknowns. Step 5 is the last checked step; the ★ bonus (retro) never changes the belt, and
+  never counts for 🥋 or 🧘.
 - **Statusline** (Terminal 1): `🥋 dp │ 🟠 Implement 2/5 │ ⭐ 6 │ 🏆 2`
 - **Achievements** (`achievements.json`):
 
@@ -436,7 +436,7 @@ sandbox/
 │   └── lib/ env.ts  version.ts    ENVIRONMENTS, compareVersions(), …
 ├── scripts/release-notes.ts    consumes GET /services and reads `currentVersion` (untested, on purpose)
 ├── tests/ services.test.ts  deploys.test.ts
-├── backlog/ T1.md  T2.md  T3.md
+├── backlog/ T1.md  T2.md
 └── .claude/settings.json       { "model": "opus" }
 ```
 
@@ -448,7 +448,6 @@ The app must stay small (~10 source files) and readable in 5 minutes.
 |---|---|---|---|
 | **T1** | steps 1–4 | `GET /environments/:env/deploys` — deploys of one environment, newest first, `?limit=` (default 10, max 50) | real edge cases: unknown env → 404 (via `ENVIRONMENTS`), invalid limit → 400 — material for spec scenarios and review |
 | **T2** | step 5 | "Rename `currentVersion` → `version` in `GET /services` and add `lastDeployedAt`" | **the planted landmine**: `scripts/release-notes.ts` parses `currentVersion`, has no test → the change passes `npm test` yet breaks the release script. Expected outcome: a question to the ticket author (migrate the script / keep both fields temporarily?) |
-| **T3** | boss | `GET /services/:id/deploys?from=&to=` — date-range filter | must stay consistent with the **archived T1 spec** (sort order, 404 shape, limit semantics) — the knowledge loop |
 
 ## 7. Steps
 
@@ -460,7 +459,7 @@ The app must stay small (~10 source files) and readable in 5 minutes.
 | 3 | Review loop | 15 | 🟢 | `<p>-review` + a reviewer subagent: one verdict per spec scenario, CRIT/IMPT findings into `review.md`, review→fix up to N passes; run in a fresh session | T1 |
 | 4 | Archive | 10 | 🔵 | `<p>-archive`: fold spec-delta into `.sdd/specs/<domain>/spec.md`, move change folder to `.sdd/archive/<date>-<id>-<slug>/` | T1 |
 | 5 | Improve the factory: unknown unknowns | 20 | 🟤 | ⭐: nothing, the current `<p>-plan` plans T2 as is. ⭐⭐ (Améliorer **reveals** the missed consumer): a blind spot subagent dispatched by `<p>-plan`, uncovered surprises as `[OPEN]`; re-plan T2. ⭐⭐⭐: each finding with `path:line` and test coverage. Last checked step | T2 |
-| ★ | Bonus: retro | bonus | — | a retro skill: the corrections of one sandbox session become changes to the `<p>-*` skills. Unchecked, built in `add-bonus-retro` (replaces the boss, 2026-11-06) | — |
+| ★ | Bonus: retro | 10 | — | `<p>-retro`: reads the current sandbox session, traces each correction the participant made to the `<p>-*` skill that let it through, proposes one change per correction, applies nothing before their pick. **Unchecked**: no contract, gate, judge, stars, rescue or reference; menu 🏁 Terminer le parcours / 🤔 / 📜; not on the score card (`steps/06-retro.md`, `bonus: true`) | — |
 
 **Timing is tight by design.** Speeds will vary; steps 2–3 are the heaviest (real code
 generation and review, several minutes per run) and the likely rescue points. No cuts are
@@ -579,7 +578,7 @@ artifacts, gate verdicts, and timings.
 
 | Risk | Mitigation |
 |---|---|
-| 90 min is tight for 5 steps | rescue keeps everyone moving; boss is bonus; dry-run calibrates the step timings |
+| 90 min is tight for 5 steps | rescue keeps everyone moving; the retro is an unchecked bonus; dry-run calibrates the step timings |
 | skill-creator not available / invoked differently on some setups | setup gate checks availability; brief prompt says "use skill-creator", and the fallback is asking Claude directly |
 | Judge verdicts vary between runs | objective checks are blocking; judge only awards ⭐⭐/⭐⭐⭐ and coaching, never blocks a step |
 | Participant edits the dojo repo or sandbox template | rescue/setup work from snapshots; "restart" = delete sandbox + re-run setup |
@@ -615,6 +614,6 @@ step's contract is locked, so later steps rarely force a rebuild of earlier refe
 - `claude -p` cannot drive the dojo's menus, so evals test screens from fixtures and the gate
   behind them; the interactive flow is judged in the author's play-through.
 - **Final full run.** During the build the author may clear the dojo session between steps;
-  participants will not. Once step 6 is done, one uninterrupted run from setup to the boss, in
-  a single dojo session, confirms the conductor holds its context and state end to end (part of
+  participants will not. Once the bonus is done, one uninterrupted run from setup through the
+  bonus to the end screen, in a single dojo session, confirms the conductor holds its context and state end to end (part of
   the §11 dry-run).

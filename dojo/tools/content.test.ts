@@ -57,6 +57,39 @@ describe("parseStep", () => {
   });
 });
 
+describe("bonus step", () => {
+  const retroFile = join(dojo, "steps/06-retro.md");
+  const retro = readFileSync(retroFile, "utf8");
+
+  it("parses without a Contrat, its band Brief a goal line and what to try", () => {
+    const step = parseStep(retro, retroFile);
+    expect(step).toMatchObject({ step: 6, title: "Retro", belt: "★", skill: "retro", ticket: null, bonus: true, contrat: [], ameliorer: null });
+    expect(step.band!.goal).toMatch(/^Objectif : ★ bonus/);
+    expect(step.band!.flow[0]).toMatch(/^Tu construis `\{prefix\}-retro` : /);
+    expect(step.band!.flow[step.band!.flow.length - 1]).toBe("https://github.com/mattpocock/skills/tree/main/skills/engineering/retro");
+  });
+
+  it("still parses with a goal line alone in its band Brief", () => {
+    const goalOnly = retro.replace(/\n- .*(?=\n)/g, "");
+    expect(parseStep(goalOnly, retroFile).band!.contract).toEqual([]);
+  });
+
+  it("asks a step without bonus for its Contrat and its band contract", () => {
+    const notBonus = retro.replace("bonus: true\n", "");
+    expect(() => parseStep(notBonus, retroFile)).toThrow(/missing section ## Contrat/);
+    expect(() => parseStep(demo.replace(/## Contrat[\s\S]*?(?=## Prompt)/, ""), demoFile)).toThrow(/missing section ## Contrat/);
+  });
+
+  it("seeds a retro that runs on demand and applies nothing on its own", () => {
+    const { prompt, hints } = parseStep(retro, retroFile);
+    expect(prompt).toContain('"{prefix}-retro"');
+    expect(prompt).toContain("disable-model-invocation: true");
+    expect(prompt).toContain("rien n'est appliqué avant mon choix");
+    expect(prompt).toMatch(/<Mes ajouts : .*>$/);
+    expect(hints.join("\n")).not.toMatch(/\{prefix\}-(plan|implement|review|archive)/);
+  });
+});
+
 describe("setup step", () => {
   const setup = [
     "---",
@@ -91,7 +124,7 @@ describe("setup step", () => {
     "boutons",
     "",
     "### L'app et les tickets",
-    "T1, T2, T3",
+    "T1, T2",
     "",
   ].join("\n");
 
@@ -103,7 +136,7 @@ describe("setup step", () => {
       installation: "Voici ce que je vais faire.",
       vueEnsemble: "plan → implement",
       commentCaMarche: "Aucune commande à retenir.",
-      band: { bienvenue: ["Salut, court."], vueEnsemble: ["plan, court"], commentCaMarche: ["boutons"], appTickets: ["T1, T2, T3"] },
+      band: { bienvenue: ["Salut, court."], vueEnsemble: ["plan, court"], commentCaMarche: ["boutons"], appTickets: ["T1, T2"] },
     });
   });
 

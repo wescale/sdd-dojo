@@ -205,7 +205,7 @@ export function titleOf(p: Progress | null, steps: Step[]): string {
   if (p.finished) return `FIN DU PARCOURS · ${p.prefix}`;
   const step = stepOf(steps, p.current.step);
   if (step.kind === "setup") return `INSTALLATION · ${p.prefix}`;
-  return [`ÉTAPE ${position(steps, step)}`, step.title.toUpperCase(), ...(step.skill ? [`${p.prefix}-${step.skill}`] : [])].join(" · ");
+  return [step.bonus ? "BONUS" : `ÉTAPE ${position(steps, step)}`, step.title.toUpperCase(), ...(step.skill ? [`${p.prefix}-${step.skill}`] : [])].join(" · ");
 }
 
 /** 📖 Brief: the step's goal and contract, from `## Bandeau`. */
@@ -217,6 +217,8 @@ function briefTab(p: Progress | null, steps: Step[]): Line[] {
   }
   // Backticks stay in the band: everyone reads `…` as code.
   const f = (s: string) => fill(s, p.prefix, step);
+  // A bonus is not checked: its `- ` lines are what to try, not a contract.
+  if (step.bonus) return lines([`🎯 ${f(step.band.goal).replace(/^Objectif\s*:\s*/, "")}`, "", ...step.band.contract.map((c) => `- ${f(c)}`)]);
   return lines([`🎯 ${f(step.band.goal).replace(/^Objectif\s*:\s*/, "")}`, "", "📜 Ce que le gate vérifiera", "", ...step.band.contract.map((c) => `□ ${f(c)}`)]);
 }
 
@@ -238,6 +240,10 @@ function progressTab(p: Progress | null, steps: Step[], defs: Achievement[]): Li
     const rec = p.steps[step.step];
     const here = !p.finished && step.step === p.current.step;
     const mark = here ? "▶" : rec?.status === "passed" ? "✓" : "·";
+    if (step.bonus) {
+      out.push(`${mark} ${step.belt} ${step.title} — bonus, non noté`);
+      continue;
+    }
     const score = rec?.rescued ? "🛟 ⭐" : rec?.status === "passed" ? stars(rec.stars) : "";
     // The open step's attempts are in the first line; the others keep theirs here.
     const detail = !here && rec && (rec.attempts || rec.hints) ? `  (${rec.attempts} essai${rec.attempts > 1 ? "s" : ""}, ${rec.hints} indice${rec.hints > 1 ? "s" : ""})` : "";

@@ -39,3 +39,15 @@ export function freshStateDir(): string {
   process.env.DOJO_STATE_DIR = mkdtempSync(join(tmpdir(), "dojo-state-"));
   return process.env.DOJO_STATE_DIR;
 }
+
+/**
+ * A content root holding the demo step (99) and, after it, the real Retro bonus as step 100:
+ * the demo journey with a bonus ahead (add-bonus-retro).
+ */
+export function bonusContent(): string {
+  const root = mkdtempSync(join(tmpdir(), "dojo-bonus-"));
+  cpSync(demo, root, { recursive: true });
+  const retro = readFileSync(join(dojoDir, "steps/06-retro.md"), "utf8").replace("step: 6", "step: 100");
+  write(root, { "steps/100-retro.md": retro });
+  return root;
+}

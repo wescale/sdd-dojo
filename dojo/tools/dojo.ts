@@ -227,6 +227,11 @@ export async function run(argv: string[]): Promise<Output> {
     case "context": {
       // What the conductor hands to dojo-gate (and, with the question, to dojo-tutor).
       const { p, steps } = journey();
+      // `/dojo gate` asks first with --gate: a bonus step stops there, before any agent runs.
+      if (rest.includes("--gate")) {
+        const problem = gateProblem(p, p.current.step, steps);
+        if (problem) throw new DojoError(problem);
+      }
       // The judge's session window (add-session-evidence D6): the skill of the step, since the journey began.
       const skill = steps.find((s) => s.step === p.current.step)?.skill;
       return {
@@ -252,7 +257,7 @@ export async function run(argv: string[]): Promise<Output> {
     }
     case "record-gate": {
       const { p, steps } = journey();
-      const problem = gateProblem(p, p.current.step);
+      const problem = gateProblem(p, p.current.step, steps);
       if (problem) throw new DojoError(problem);
       // The reply saved by dojo-gate, or one piped in with --stdin (tests, evals).
       const raw = rest.includes("--stdin") ? readStdin() : existsSync(replyFile()) ? readFileSync(replyFile(), "utf8") : "";
@@ -311,7 +316,7 @@ export async function run(argv: string[]): Promise<Output> {
     case "rescue-plan": {
       const { p, steps } = journey();
       const step = rest[0] ? Number(rest[0]) : p.current.step;
-      const problem = gateProblem(p, step);
+      const problem = gateProblem(p, step, steps);
       if (problem) throw new DojoError(problem);
       const plan = planRescue({ step, prefix: p.prefix, sandbox: sandboxOf(p), contentRoot: p.contentRoot });
       return rescuePlanScreen(p, steps, plan, relative(dojoDir, solutionsDir(p.contentRoot)));
@@ -319,7 +324,7 @@ export async function run(argv: string[]): Promise<Output> {
     case "rescue-apply": {
       const { p, steps } = journey();
       const step = rest[0] ? Number(rest[0]) : p.current.step;
-      const problem = gateProblem(p, step);
+      const problem = gateProblem(p, step, steps);
       if (problem) throw new DojoError(problem);
       const plan = planRescue({ step, prefix: p.prefix, sandbox: sandboxOf(p), contentRoot: p.contentRoot });
       const kept = applyRescue(plan);

@@ -132,12 +132,14 @@ export type GameEvent = { kind: "gate" | "rescue"; step: number; stars: number; 
 
 type Predicate = (p: Progress, steps: Step[], e: GameEvent, arg?: string) => boolean;
 
-const allPassed = (p: Progress, steps: Step[]) => steps.every((s) => p.steps[s.step]?.status === "passed");
+/** « Every step » means every checked step: a bonus step is never passed and never counts. */
+const checked = (steps: Step[]) => steps.filter((s) => !s.bonus);
+const allPassed = (p: Progress, steps: Step[]) => checked(steps).every((s) => p.steps[s.step]?.status === "passed");
 
 export const PREDICATES: Record<string, Predicate> = {
   "first-pass": (_p, _s, e) => e.kind === "gate" && e.stars >= 1,
   "upgrade-to-3": (_p, _s, e) => e.kind === "gate" && e.previousBest === 2 && e.stars === 3,
-  "no-help-all": (p, steps) => allPassed(p, steps) && steps.every((s) => !p.steps[s.step].rescued && p.steps[s.step].hints === 0),
+  "no-help-all": (p, steps) => allPassed(p, steps) && checked(steps).every((s) => !p.steps[s.step].rescued && p.steps[s.step].hints === 0),
   "all-passed": allPassed,
   "step-passed": (p, _s, e, arg) => Number(arg) === e.step && p.steps[e.step]?.status === "passed",
   "review-passes": (p, _s, e, arg) => e.kind === "gate" && e.stars >= 1 && (p.steps[e.step]?.reviewPasses ?? 0) >= Number(arg),
@@ -161,9 +163,13 @@ export function award(p: Progress, steps: Step[], event: GameEvent, defs: Achiev
 // -------------------------------------------------------------------------------------------
 // Actions
 
-/** Gating is offered on the current step only, until it is rescued. */
-export function gateProblem(p: Progress, step: number): string | null {
+/** What the dojo answers to a gate or a rescue on a bonus step (add-bonus-retro D2). */
+export const BONUS_UNCHECKED = "le bonus n'est pas vérifié : essaie l'idée, puis 🏁 Terminer le parcours";
+
+/** Gating is offered on the current step only, until it is rescued, and never on a bonus step. */
+export function gateProblem(p: Progress, step: number, steps: Step[]): string | null {
   if (p.finished) return "le parcours est terminé";
+  if (steps.find((s) => s.step === step)?.bonus) return BONUS_UNCHECKED;
   if (step === 0) return "l'installation se vérifie avec setup-check, sans juge ni sauvetage";
   if (step !== p.current.step) return `l'étape ${step} n'est plus l'étape en cours : son résultat est figé`;
   if (p.steps[step]?.rescued) return "cette étape a été sauvée (🛟) : son étoile est fixe";
@@ -202,7 +208,7 @@ export function gateFacts(steps: Step[], step: number, sandbox: string): GateFac
  * differs from it drops the judge part, and the step gets the runner's verdict alone.
  */
 export function recordGate(p: Progress, steps: Step[], reply: unknown, runner: GateResult, now: string, defs: Achievement[], facts: GateFacts = {}): LastGate {
-  const problem = gateProblem(p, runner.step);
+  const problem = gateProblem(p, runner.step, steps);
   if (problem) throw new DojoError(problem);
   const valid = validateGateReply(reply);
   let judgeDropped: string | null = null;
@@ -282,10 +288,14 @@ export function serveHint(p: Progress, steps: Step[]): { level: number; text: st
   return { level, text: step.hints[level - 1] };
 }
 
-/** Leaves the current step, once passed. The next step becomes current; after the last, the end. */
+/**
+ * Leaves the current step, once passed (a bonus step needs no pass: 🏁 leaves it). The next step
+ * becomes current; after the last, the end.
+ */
 export function advance(p: Progress, steps: Step[], now?: string): void {
   if (p.finished) return;
-  if (record(p, p.current.step).status !== "passed") throw new DojoError(`l'étape ${p.current.step} n'est pas encore validée`);
+  const bonus = stepOf(steps, p.current.step).bonus;
+  if (!bonus && record(p, p.current.step).status !== "passed") throw new DojoError(`l'étape ${p.current.step} n'est pas encore validée`);
   const next = steps.find((s) => s.step > p.current.step);
   if (next) {
     p.current = { step: next.step, screen: "brief" };
@@ -309,7 +319,7 @@ export function recordRescue(
   defs: Achievement[],
   kept: { mineDir: string; paths: string[] } = { mineDir: `.mine/step-${step}`, paths: [] },
 ): LastRescue {
-  const problem = gateProblem(p, step);
+  const problem = gateProblem(p, step, steps);
   if (problem) throw new DojoError(problem);
   const beltBefore = beltOf(p, steps);
   const r = record(p, step);

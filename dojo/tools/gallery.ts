@@ -222,6 +222,19 @@ export function gallery(contentRoot: string, stepNumber?: number): Shot[] {
     p.summary = summarize(p, steps);
     return p;
   };
+  // A bonus step is not checked (add-bonus-retro D2): its brief, a hint, then 🏁 to the end.
+  if (step.bonus) {
+    const b = fresh();
+    shot("brief", briefScreen(b, steps));
+    shot("menu (reprise)", menuScreen(b, steps));
+    const h = serveHint(b, steps);
+    shot(`indice ${h.level}`, hintScreen(b, steps, h.level, h.text));
+    shot("progression", progressScreen(b, steps, defs));
+    advance(b, steps);
+    if (b.finished) shot("fin du parcours (🏁)", endScreen(b, steps, defs));
+    else shot("étape suivante", briefScreen(b, steps));
+    return shots;
+  }
   const r = results(step, prefix);
 
   if (step.freeze) planCommit = checkpointShots(step, prefix, fresh(), steps, shot);

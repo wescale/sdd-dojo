@@ -104,7 +104,7 @@ describe("review round 2 regressions", () => {
       const four = [pass(1, crit), pass(2, crit), pass(3, crit), pass(4, clean)].join("\n");
       expect(find(reviewChecks(four, titles, "t1", { archived: false, exists }), "t1:passes")?.ok).toBe(false);
       const three = [pass(1, crit), pass(2, crit), pass(3, crit)].join("\n");
-      expect(find(reviewChecks(three, titles, "t3", { archived: true, exists }), "t3:loop-end")?.msg).toBe("stopped after pass 3 with 1 finding(s), 1 KO, yet archived");
+      expect(find(reviewChecks(three, titles, "t1-archived", { archived: true, exists }), "t1-archived:loop-end")?.msg).toBe("stopped after pass 3 with 1 finding(s), 1 KO, yet archived");
       expect(find(reviewChecks(pass(1, crit), titles, "t1", { archived: false, exists }), "t1:loop-end")?.msg).toBe("pass 1 has 1 finding(s) and 1 KO, but the loop stopped");
       const unnumbered = [pass(2, clean), pass(3, clean)].join("\n");
       expect(find(reviewChecks(unnumbered, titles, "t1", { archived: false, exists }), "t1:passes")?.msg).toBe("2 pass block(s), numbered 2, 3");
@@ -167,9 +167,9 @@ describe("review round 2 regressions", () => {
     });
 
     it("fails a component named through subagent_type or `named`", () => {
-      const auto = readFileSync(join(solutions, "skills/ref-auto/SKILL.md"), "utf8");
-      const checks = factory({ "skills/ref-auto/SKILL.md": `${auto}\nDispatch the agent named reviewer (subagent_type: reviewer).\n` });
-      expect(find(checks, "prefix:skills/ref-auto/SKILL.md")?.msg).toContain("reviewer agent/skill (no ref- prefix)");
+      const review = readFileSync(join(solutions, "skills/ref-review/SKILL.md"), "utf8");
+      const checks = factory({ "skills/ref-review/SKILL.md": `${review}\nDispatch the agent named reviewer (subagent_type: reviewer).\n` });
+      expect(find(checks, "prefix:skills/ref-review/SKILL.md")?.msg).toContain("reviewer agent/skill (no ref- prefix)");
     });
 
     it("fails a step-1 plan that hints at the blindspot pass or says what step 5 does not", () => {
@@ -180,9 +180,9 @@ describe("review round 2 regressions", () => {
     });
 
     it("matches Catalog words between letters and digits only", () => {
-      const auto = readFileSync(join(solutions, "skills/ref-auto/SKILL.md"), "utf8");
-      expect(find(factory({ "skills/ref-auto/SKILL.md": `${auto}\nSee pre-release-notes.\n` }), "generic:skills/ref-auto/SKILL.md")?.ok).toBe(false);
-      expect(find(factory({ "skills/ref-auto/SKILL.md": `${auto}\nNo time limits.\n` }), "generic:skills/ref-auto/SKILL.md")?.ok).toBe(true);
+      const review = readFileSync(join(solutions, "skills/ref-review/SKILL.md"), "utf8");
+      expect(find(factory({ "skills/ref-review/SKILL.md": `${review}\nSee pre-release-notes.\n` }), "generic:skills/ref-review/SKILL.md")?.ok).toBe(false);
+      expect(find(factory({ "skills/ref-review/SKILL.md": `${review}\nNo time limits.\n` }), "generic:skills/ref-review/SKILL.md")?.ok).toBe(true);
     });
   });
 });

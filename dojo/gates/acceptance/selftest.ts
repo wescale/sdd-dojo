@@ -1,5 +1,5 @@
-// Proves the hidden acceptance suites are right before any gate relies on them:
-//   pristine template → RED, reference patches → GREEN, deliberately wrong variants → RED.
+// Proves the hidden acceptance suite is right before any gate relies on them:
+//   pristine template → RED, reference patch → GREEN, deliberately wrong variants → RED.
 // Usage (from dojo/): npm run selftest:acceptance
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-type Suite = "t1" | "t3";
+type Suite = "t1";
 type Mutant = { name: string; file: string; edits: [from: string, to: string][]; suites: Suite[] };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -20,7 +20,7 @@ const MUTANTS: Mutant[] = [
     name: "oldest-first sort",
     file: "src/lib/deploy-list.ts",
     edits: [["Date.parse(b.deployedAt) - Date.parse(a.deployedAt)", "Date.parse(a.deployedAt) - Date.parse(b.deployedAt)"]],
-    suites: ["t1", "t3"],
+    suites: ["t1"],
   },
   {
     name: "limit clamped to 50 instead of rejected",
@@ -29,28 +29,13 @@ const MUTANTS: Mutant[] = [
       ["limit < 1 || limit > MAX_LIMIT)", "limit < 1)"],
       ["return limit;\n}", "return Math.min(limit, MAX_LIMIT);\n}"],
     ],
-    suites: ["t1", "t3"],
+    suites: ["t1"],
   },
   {
     name: "400 instead of 404 for an unknown environment",
     file: "src/routes/deploys.ts",
     edits: [["throw notFound(`Environment", "throw invalidRequest(`Environment"]],
     suites: ["t1"],
-  },
-  {
-    name: "exclusive date bounds",
-    file: "src/routes/services.ts",
-    edits: [
-      ["time >= from", "time > from"],
-      ["time <= to", "time < to"],
-    ],
-    suites: ["t3"],
-  },
-  {
-    name: "T3 default limit of 20",
-    file: "src/routes/services.ts",
-    edits: [["const limit = parseLimit(req.query.limit);", "const limit = req.query.limit === undefined ? 20 : parseLimit(req.query.limit);"]],
-    suites: ["t3"],
   },
 ];
 
@@ -97,17 +82,10 @@ try {
   must(run("npm", ["ci", "--no-audit", "--no-fund"], sandbox), "npm ci in the template copy");
 
   expect("pristine template: T1 suite", suite(sandbox, "t1"), false);
-  expect("pristine template: T3 suite", suite(sandbox, "t3"), false);
 
   must(run("git", ["apply", join(here, "reference/t1.patch")], sandbox), "git apply t1.patch");
   expect("reference T1: sandbox npm test", ownTests(sandbox), true);
   expect("reference T1: T1 suite", suite(sandbox, "t1"), true);
-  expect("reference T1: T3 suite", suite(sandbox, "t3"), false);
-
-  must(run("git", ["apply", join(here, "reference/t3.patch")], sandbox), "git apply t3.patch");
-  expect("reference T1+T3: sandbox npm test", ownTests(sandbox), true);
-  expect("reference T1+T3: T1 suite", suite(sandbox, "t1"), true);
-  expect("reference T1+T3: T3 suite", suite(sandbox, "t3"), true);
 
   for (const mutant of MUTANTS) {
     const path = join(sandbox, mutant.file);

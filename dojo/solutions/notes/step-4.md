@@ -25,7 +25,7 @@ comportement actuel, pas l'historique), et une ligne `Source: <ID>` garde le tic
 ## Le plan suivant la lit
 
 Le `ref-plan` installé à l'étape 1 lit `.sdd/specs/*/spec.md` avant de planifier : un nouveau
-ticket reste cohérent avec ce qui est archivé (voir le boss, T3). C'est la boucle de
+ticket reste cohérent avec ce qui est archivé. C'est la boucle de
 connaissance de l'usine.
 
 ## Les habitudes à copier

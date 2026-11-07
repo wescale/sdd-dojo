@@ -9,7 +9,7 @@ tools: Bash, Read, Grep, Glob
 
 Your input is `{ "step": <n>, "prefix": "<p>", "sandboxPath": "<path>", "contentRoot": "<root>",
 "skill": "<p>-<skill>", "since": "<iso>" }` (`skill` and `since` may be missing).
-If your prompt does not hold that JSON object, get it by running `npx tsx tools/dojo.ts context`
+If your prompt does not hold that JSON object, get it by running `npx tsx tools/dojo.ts context --gate`
 (it prints those fields, and maybe more that you can ignore).
 `contentRoot` is relative to the dojo folder (your working directory): `.` for the real steps,
 `fixtures/demo` for the demo. `NN` below is the step number on two digits (`99`, `01`).

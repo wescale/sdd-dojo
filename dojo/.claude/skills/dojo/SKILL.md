@@ -28,11 +28,13 @@ Run `npx tsx tools/dojo.ts panel`. The band redraws on the participant's current
 
 ## `/dojo gate`
 
-1. Dispatch the `dojo-gate` agent with the prompt « Gate the current step. » (it reads its input
+1. Run `npx tsx tools/dojo.ts context --gate`. If it returns an error (a bonus step is not
+   checked, a finished journey…), say it in one sentence and stop: dispatch nothing.
+2. Dispatch the `dojo-gate` agent with the prompt « Gate the current step. » (it reads its input
    from the tool and saves its result there). Do not comment on its reply.
-2. Run `npx tsx tools/dojo.ts record-gate` (no input: it reads what the agent saved, re-runs the
+3. Run `npx tsx tools/dojo.ts record-gate` (no input: it reads what the agent saved, re-runs the
    gate script and trusts it over the agent). It writes the result panel the band shows.
-3. Say only « ⚖ Résultat dans le bandeau. », or the error in one sentence.
+4. Say only « ⚖ Résultat dans le bandeau. », or the error in one sentence.
 
 ## `/dojo compare`
 

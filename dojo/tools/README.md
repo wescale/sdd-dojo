@@ -153,7 +153,8 @@ belt: 🟡
 minutes: 20
 ticket: T1          # optional: fills {ticket}
 skill: plan         # optional: the participant builds <prefix>-plan (the judge reads it)
-bonus: true         # optional: not counted in « étape N/M » (the boss)
+bonus: true         # optional: not counted in « étape N/M », never checked: no Contrat needed,
+                    # no gate or rescue, menu 🏁 / 🤔 / 📜, off the score card and the belt
 ---
 
 ## Objectif

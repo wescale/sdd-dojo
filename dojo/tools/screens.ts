@@ -106,8 +106,12 @@ export function menu(question: string, options: ([string, Action] | [string, Act
 const stepOf = (steps: Step[], n: number) => steps.find((s) => s.step === n)!;
 const nextStep = (steps: Step[], n: number) => steps.find((s) => s.step > n) ?? null;
 
+/** « 🟡 ÉTAPE 1/5 — PLAN », or « ★ BONUS — RETRO » for a bonus step. */
+const where = (step: Step, steps: Step[]) =>
+  step.bonus ? ` ${step.belt} BONUS — ${step.title.toUpperCase()}` : ` ${step.belt} ÉTAPE ${position(steps, step)} — ${step.title.toUpperCase()}`;
+
 function header(step: Step, steps: Step[]): string {
-  const left = ` ${step.belt} ÉTAPE ${position(steps, step)} — ${step.title.toUpperCase()}`;
+  const left = where(step, steps);
   const right = `⏱ ~${step.minutes} min`;
   const gap = Math.max(2, WIDTH - columns(left) - columns(right));
   return [RULE, `${left}${" ".repeat(gap)}${right}`, RULE].join("\n");
@@ -208,6 +212,14 @@ function replayOption(p: Progress, steps: Step[]): [string, Action][] {
 
 /** The step menu: gate, hint and rescue (progress is a tab of the band), adapted once the step is passed or rescued. */
 export function stepMenu(p: Progress, steps: Step[]): Menu {
+  const step = stepOf(steps, p.current.step);
+  // A bonus is not checked (add-bonus-retro D2): no gate, no rescue; 🏁 leaves it.
+  if (step.bonus)
+    return menu("Que veux-tu faire ?", [
+      [nextStep(steps, step.step) ? "🚀 Étape suivante" : "🏁 Terminer le parcours", "advance"],
+      ["🤔 Un indice", "hint"],
+      ["📜 Revoir la consigne", "brief"],
+    ]);
   const r = p.steps[p.current.step];
   if (r?.rescued) return menu("Que veux-tu faire ?", [["🚀 Étape suivante", "advance"]]);
   if (r?.status === "passed")
@@ -241,9 +253,8 @@ export function briefScreen(p: Progress, steps: Step[]): ScreenOutput {
     header(step, steps),
     paragraph(" 🎯 ", f(step.objectif)),
     "",
-    " 📜 Ce que le gate vérifiera",
-    ...step.contrat.map((c) => `   □ ${f(c)}`),
-    "",
+    // A bonus step has no contract, so nothing for the gate to check.
+    ...(step.contrat.length ? [" 📜 Ce que le gate vérifiera", ...step.contrat.map((c) => `   □ ${f(c)}`), ""] : []),
     " 👉 À faire",
     ...todo,
   ].join("\n");
@@ -255,7 +266,7 @@ export function briefScreen(p: Progress, steps: Step[]): ScreenOutput {
 export function menuScreen(p: Progress, steps: Step[], lead?: string, adjust: (m: Menu) => Menu = (m) => m): ScreenOutput {
   const step = stepOf(steps, p.current.step);
   const text = [
-    ` ${step.belt} ÉTAPE ${position(steps, step)} — ${step.title.toUpperCase()}`,
+    where(step, steps),
     lead ?? " Tu travailles dans le terminal 2. Reviens ici quand tu as terminé.",
   ].join("\n");
   const m = adjust(stepMenu(p, steps));
@@ -415,6 +426,10 @@ export function progressScreen(p: Progress, steps: Step[], defs: Achievement[]):
     const r = p.steps[step.step];
     const here = !p.finished && step.step === p.current.step;
     const mark = here ? "▶" : r?.status === "passed" ? "✓" : "·";
+    if (step.bonus) {
+      lines.push(`  ${mark} ${step.belt} ${step.title} — bonus, non noté`);
+      continue;
+    }
     const score = r?.rescued ? "🛟 ⭐" : r?.status === "passed" ? stars(r.stars) : "";
     const detail = r && (r.attempts || r.hints) ? `  (${r.attempts} essai${r.attempts > 1 ? "s" : ""}, ${r.hints} indice${r.hints > 1 ? "s" : ""})` : "";
     lines.push(`  ${mark} ${step.belt} ${position(steps, step).padEnd(5)} ${step.title.padEnd(12)} ${score}${detail}`);
@@ -593,7 +608,8 @@ function orMenu(p: Progress, steps: Step[], screen: () => ScreenOutput): ScreenO
 export function endScreen(p: Progress, steps: Step[], defs: Achievement[]): ScreenOutput {
   const belt = beltOf(p, steps);
   const lines = [RULE, ` ${belt} FIN DU PARCOURS — bravo, ${p.prefix} !`, RULE, "", " Ta carte de score", ""];
-  for (const step of steps) {
+  // The score card lists the checked steps only: a bonus is not scored.
+  for (const step of steps.filter((s) => !s.bonus)) {
     const r = p.steps[step.step];
     lines.push(`   ${step.belt} ${step.title.padEnd(12)} ${r?.rescued ? "🛟 ⭐" : r?.status === "passed" ? stars(r.stars) : "—"}`);
   }
@@ -652,7 +668,7 @@ export function setupPlanScreen(steps: Step[], plan: SetupPlan): ScreenOutput {
     " │   └── sandbox-template/       ← l'app modèle",
     ` └── ${`${name}/`.padEnd(27)} ${sandboxNote}`,
     "     ├── src/ tests/ scripts/    copie de sandbox-template/",
-    "     ├── backlog/T1.md T2.md T3.md  les tickets à traiter",
+    "     ├── backlog/T1.md T2.md     les tickets à traiter",
     "     └── .claude/skills/         ← ton usine poussera ici",
   ];
   // One command per line; the commit's `-c` options on their own line, so it fits the screen.

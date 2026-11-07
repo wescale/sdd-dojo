@@ -23,7 +23,7 @@ const solutionsDir = resolve(here, "..");
 const dojoDir = resolve(solutionsDir, "..");
 const template = join(dojoDir, "sandbox-template");
 
-export const STEPS = [1, 2, 3, 4, 5, 6] as const;
+export const STEPS = [1, 2, 3, 4, 5] as const;
 export const EXCLUDES = [".git", ".claude", "node_modules"];
 
 // Catalog names (fields, routes, files, error codes) that a generic factory has no reason to use.
@@ -242,7 +242,7 @@ export function applyState(state: string, sandbox: string): void {
   if (result.status !== 0) throw new Error(`rsync failed: ${result.stderr}`);
 }
 
-function suite(sandbox: string, name: "t1" | "t3"): Check {
+function suite(sandbox: string, name: "t1"): Check {
   const r = acceptanceSuite(sandbox, name);
   const msg = r.ran
     ? `${r.total - r.failed.length}/${r.total} passed${r.failed.length ? `; failing: ${r.failed.join(" | ")}` : ""}`
@@ -517,30 +517,8 @@ export function checkStep(step: number, sandbox: string, previousState?: string)
     }
   }
 
-  if (step === 6) {
-    checks.push(...checkArchived(sandbox, "t3"));
-    const t3 = archivedFolder(sandbox, "t3");
-    if (t3) {
-      checks.push(
-        ...checkPlan(sandbox, t3, "t3", { requireNoOpen: true, base: previous ?? sandbox }),
-        ...checkImplemented(workOf(sandbox, t3, "t3"), t3, "t3"),
-        ...checkReview(sandbox, t3, "t3", { archived: true }),
-      );
-      const cited = ["proposal.md", "spec-delta.md"].flatMap((n) =>
-        existsSync(join(t3, n)) ? [...read(join(t3, n)).matchAll(/\.sdd\/specs\/[\w-]+\/spec\.md/g)].map((m) => m[0]) : [],
-      );
-      const real = [...new Set(cited)].filter((p) => existsSync(join(sandbox, p)));
-      checks.push({
-        id: "t3:cites-specs",
-        ok: real.length > 0,
-        msg: real.length ? `plan cites ${real.join(", ")}` : "neither proposal nor spec-delta cites an existing .sdd/specs/<domain>/spec.md",
-      });
-    }
-  }
-
-  if ([2, 3, 6].includes(step)) checks.push(npmTestCheck(sandbox));
+  if ([2, 3].includes(step)) checks.push(npmTestCheck(sandbox));
   if (step >= 2) checks.push(suite(sandbox, "t1"));
-  if (step === 6) checks.push(suite(sandbox, "t3"));
   return checks;
 }
 
@@ -558,7 +536,7 @@ const HELP = `Checks the reference factory and the sandbox snapshots, without ca
 Usage (from dojo/):
   npm run solutions:check                         factory + every state under solutions/states/
   npm run solutions:check -- --factory-only       factory files and manifest only
-  npm run solutions:check -- --step <n>           factory + state <n> (1-6)
+  npm run solutions:check -- --step <n>           factory + state <n> (1-5)
   npm run solutions:check -- --step <n> --states <dir>
                                                   check <dir> as the state of step <n>
 

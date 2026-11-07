@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { GateResult } from "../gates/lib/types";
 import { loadSteps } from "./content";
-import { advance, award, beltOf, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, type Achievement } from "./scoring";
+import { advance, award, beltOf, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, type Achievement } from "./scoring";
 import { dojoDir, write } from "./testkit";
 
 /** Two steps built from the demo file: 1 (🟡 Plan) and 2 (🟠 Implement). */
@@ -278,5 +278,59 @@ describe("🔍 Chasseur d'angles morts", () => {
     recordGate(p, real, { verdict: "FAIL", checks: runner(5, false).checks, tip: "t" }, runner(5, false), NOW, defs, gateFacts(real, 5, proposal(OPEN)));
     expect(p.achievements).not.toContain("chasseur-angles-morts");
     expect(p.steps[5].landmine).toBeUndefined();
+  });
+});
+
+describe("a bonus step", () => {
+  // Steps 1 (🟡) and 2 (🟠), then the real Retro bonus as step 3.
+  const bonusRoot = twoSteps();
+  write(bonusRoot, { "steps/03-retro.md": readFileSync(join(dojoDir, "steps/06-retro.md"), "utf8").replace("step: 6", "step: 3") });
+  const all = loadSteps(bonusRoot);
+  const start = () => initProgress({ prefix: "dp", sandboxPath: "../sandbox", contentRoot: bonusRoot, now: NOW }, all);
+  const pass = (p: ReturnType<typeof start>, step: number, stars: 1 | 2 | 3) => recordGate(p, all, reply(step, stars), runner(step), NOW, defs);
+
+  it("awards 🥋 and 🧘 on the last checked step's result, with the bonus still ahead", () => {
+    const p = start();
+    pass(p, 1, 1);
+    advance(p, all);
+    pass(p, 2, 1);
+    expect(p.lastGate?.newAchievements).toEqual(["sans-filet", "ceinture-noire"]);
+  });
+
+  it("is left with advance without a pass, to the end, and the belt stays 🟠", () => {
+    const p = start();
+    pass(p, 1, 1);
+    advance(p, all);
+    pass(p, 2, 1);
+    advance(p, all);
+    expect(p.current).toEqual({ step: 3, screen: "brief" });
+    expect(p.summary).toMatchObject({ position: "bonus", belt: "🟠" });
+    advance(p, all);
+    expect(p).toMatchObject({ finished: true, current: { step: 3, screen: "end" } });
+    expect(beltOf(p, all)).toBe("🟠");
+    expect(p.steps[3].status).not.toBe("passed");
+  });
+
+  it("keeps 🧘 Sans filet when hints are read on it", () => {
+    const p = start();
+    pass(p, 1, 1);
+    advance(p, all);
+    pass(p, 2, 1);
+    advance(p, all);
+    serveHint(p, all);
+    serveHint(p, all);
+    advance(p, all);
+    expect(p.achievements).toEqual(expect.arrayContaining(["sans-filet", "ceinture-noire"]));
+  });
+
+  it("refuses a gate or a rescue", () => {
+    const p = start();
+    pass(p, 1, 1);
+    advance(p, all);
+    pass(p, 2, 1);
+    advance(p, all);
+    expect(gateProblem(p, 3, all)).toMatch(/le bonus n'est pas vérifié/);
+    expect(() => recordGate(p, all, reply(3, 1), runner(3), NOW, defs)).toThrow(/le bonus n'est pas vérifié/);
+    expect(() => recordRescue(p, all, 3, NOW, defs)).toThrow(/le bonus n'est pas vérifié/);
   });
 });

@@ -36,7 +36,7 @@ minutes: 5
 
    ticket ─► 🟡 plan ─► 🟠 implement ─► 🟢 review ⟲ ─► 🔵 archive
              (T1)        (T1)            (T1)           (T1)
-   puis 🟤 tu l'améliores (T2), et ★ le boss enchaîne tout (T3).
+   puis 🟤 tu l'améliores (T2), et ★ en bonus, ta retro.
 
  🖥 Deux terminaux
 
@@ -118,4 +118,3 @@ minutes: 5
 🎫 Les tickets, dans backlog/ de ton sandbox :
    T1  lister les déploiements d'un environnement   étapes 1 à 4
    T2  harmoniser le format de GET /services        étape 5
-   T3  l'historique des déploiements d'un service   ★ boss

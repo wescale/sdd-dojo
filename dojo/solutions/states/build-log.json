@@ -45,15 +45,6 @@
     "costUsd": 0.611112
   },
   {
-    "step": 6,
-    "builtAt": "2026-10-20T19:04:05.239Z",
-    "seconds": 445,
-    "cli": "2.1.304 (Claude Code)",
-    "prompt": "/ref-auto T3",
-    "turns": 14,
-    "costUsd": 1.1571798000000002
-  },
-  {
     "step": 5,
     "builtAt": "2026-10-20T19:25:28.795Z",
     "seconds": 123,
@@ -107,15 +98,6 @@
     "prompt": "/ref-plan T2",
     "turns": 14,
     "costUsd": 0.6324813999999999
-  },
-  {
-    "step": 6,
-    "builtAt": "2026-10-21T15:56:25.880Z",
-    "seconds": 1631,
-    "cli": "2.1.306 (Claude Code)",
-    "prompt": "/ref-auto T3",
-    "turns": 14,
-    "costUsd": 1.315534
   },
   {
     "step": 5,
@@ -176,15 +158,5 @@
     "sessions": 1,
     "turns": 16,
     "costUsd": 0.73
-  },
-  {
-    "step": 6,
-    "builtAt": "2026-10-30T10:29:16.920Z",
-    "seconds": 2590,
-    "cli": "2.1.314 (Claude Code)",
-    "prompt": "/ref-auto T3",
-    "sessions": 2,
-    "turns": 57,
-    "costUsd": 3.15
   }
 ]

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { main } from "./dojo";
 import { gallery } from "./gallery";
 import { buttonOf, columns, lineText, panelFile, panelRows, promptPath, WIDTH, type Panel, type Tab } from "./panel";
-import { dojoDir, freshStateDir, passingDemoSandbox } from "./testkit";
+import { bonusContent, dojoDir, freshStateDir, passingDemoSandbox } from "./testkit";
 import type { Action } from "./screens";
 
 const option = (action: Action, label = "x") => ({ key: "A", label, description: "", action });
@@ -96,7 +96,8 @@ describe("step 0 panels", () => {
   it("the app and the tickets: skippable first, one line per ticket, ➡️ Suite alone", () => {
     const rows = flow("l'app et les tickets").split("\n");
     expect(rows[0]).toContain("pas indispensable de comprendre");
-    for (const t of ["T1", "T2", "T3"]) expect(rows.filter((l) => l.trim().startsWith(`${t} `))).toHaveLength(1);
+    for (const t of ["T1", "T2"]) expect(rows.filter((l) => l.trim().startsWith(`${t} `))).toHaveLength(1);
+    expect(rows.join("\n")).not.toMatch(/T3|boss/i);
     expect(labels("l'app et les tickets")).toEqual(["➡️ Suite"]);
     expect(panel("vue d'ensemble").buttons[0].run).toEqual({ tool: ["screen", "app-overview"] });
     expect(panel("l'app et les tickets").buttons[0].run).toEqual({ tool: ["screen", "how-it-works"] });
@@ -172,8 +173,44 @@ describe("the band's test fixtures", () => {
   });
 });
 
+describe("the bonus panels", () => {
+  const bonus = gallery(bonusContent(), 100);
+  const pick = (name: string) => bonus.find((s) => s.name === name)!.out.panel;
+
+  it("title the bonus without a position, and keep three short buttons plus the prompt", () => {
+    const brief = pick("brief");
+    expect(brief.title).toBe("BONUS · RETRO · dp-retro");
+    expect(brief.buttons.map((b) => [b.label, b.run])).toEqual([
+      ["🏁 Terminer le parcours", { tool: ["advance"] }],
+      ["🤔 Indice", { tool: ["hint"] }],
+      ["📜 Consigne", { tool: ["screen", "brief"] }],
+      ["📋 Copier le prompt", { local: "copy" }],
+      ["📋 Voir le prompt", { local: "show-prompt" }],
+    ]);
+    expect(brief.status).toContain("Retro bonus");
+  });
+
+  it("give the goal and what to try on the Brief tab, with no gate block", () => {
+    const tab = pick("brief").tabs.brief.map(lineText);
+    expect(tab[0]).toBe("🎯 ★ bonus, ton usine apprend de tes corrections.");
+    expect(tab).toContain("- pas de gate ni d'étoile : essaie, garde ce qui te sert");
+    expect(tab.join("\n")).not.toMatch(/gate vérifiera|□/);
+  });
+
+  it("start the Déroulement with what the step builds and end it on the retro URL", () => {
+    const flow = pick("brief").tabs.flow.map(lineText);
+    expect(flow[0]).toMatch(/^Tu construis `dp-retro` : /);
+    expect(flow).toContain("https://github.com/mattpocock/skills/tree/main/skills/engineering/retro");
+  });
+
+  it("show the bonus as one line on the Progression tab, and the end after 🏁", () => {
+    expect(pick("brief").tabs.progress.map(lineText)).toContain("▶ ★ Retro — bonus, non noté");
+    expect(pick("fin du parcours (🏁)").title).toBe("FIN DU PARCOURS · dp");
+  });
+});
+
 describe("every panel of steps 0, 1 and 2", () => {
-  const all = [...shots, ...gallery(".", 2), ...gallery("fixtures/demo")];
+  const all = [...shots, ...gallery(".", 2), ...gallery("fixtures/demo"), ...gallery(bonusContent(), 100)];
   const tabs: Tab[] = ["flow", "brief", "progress"];
 
   it.each(all.map((s) => [s.name, s.out.panel] as const))("%s: lines of at most 72 columns on every tab", (_, p) => {

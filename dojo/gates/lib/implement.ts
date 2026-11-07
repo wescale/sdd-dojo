@@ -113,7 +113,7 @@ type VitestReport = {
 };
 
 /** Runs a hidden acceptance suite (`gates/acceptance/<name>.acceptance.test.ts`) on the sandbox. */
-export function acceptanceSuite(sandbox: string, name: "t1" | "t3"): SuiteResult {
+export function acceptanceSuite(sandbox: string, name: "t1"): SuiteResult {
   const args = ["vitest", "run", "--config", "gates/acceptance/vitest.config.ts", "--reporter=json", name];
   const result = run("npx", args, dojoDir, { SANDBOX_PATH: sandbox });
   const start = result.stdout.indexOf("{");
@@ -193,7 +193,7 @@ export function implementFindings(
   sandbox: string,
   folder: string,
   base: string,
-  opts: { suite: "t1" | "t3"; template?: string },
+  opts: { suite: "t1"; template?: string },
 ): ImplementFindings {
   return {
     ...workFindings(sandbox, folder, base),

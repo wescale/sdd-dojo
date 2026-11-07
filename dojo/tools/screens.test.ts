@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { gallery, galleryText } from "./gallery";
 import { run } from "./dojo";
-import { freshStateDir, passingDemoSandbox, dojoDir } from "./testkit";
+import { bonusContent, freshStateDir, passingDemoSandbox, dojoDir } from "./testkit";
 import { relative } from "node:path";
 
 const shots = gallery("fixtures/demo");
@@ -166,5 +166,47 @@ describe("step 3 screens", () => {
 
   it("show the ⭐⭐ text with its why after a ⭐ PASS", () => {
     expect(out3("gate PASS ⭐ (premier sang, ceinture)").text).toContain("Une revue se lance souvent dans la session même qui vient d'implémenter");
+  });
+});
+
+describe("a bonus step after the demo", () => {
+  beforeEach(() => freshStateDir());
+  const content = bonusContent();
+  const bonus = gallery(content, 100);
+  const pic = (name: string) => bonus.find((s) => s.name === name)!.out;
+
+  it("shows its brief with no gate block and the bonus menu only", () => {
+    const brief = pic("brief");
+    expect(brief.text).toMatch(/^.*\n ★ BONUS — RETRO/);
+    expect(brief.text).not.toContain("Ce que le gate vérifiera");
+    expect(brief.text).toContain('"dp-retro"');
+    expect(brief.menu!.options.map((o) => [o.label, o.action])).toEqual([
+      ["🏁 Terminer le parcours", "advance"],
+      ["🤔 Un indice", "hint"],
+      ["📜 Revoir la consigne", "brief"],
+    ]);
+    for (const { out } of bonus) expect(out.menu?.options.map((o) => o.label).join(" ") ?? "").not.toMatch(/Vérifier|valide|Sauve-moi/);
+  });
+
+  it("lists the bonus apart in the progression, and leaves it off the score card", () => {
+    expect(pic("progression").text).toContain("▶ ★ Retro — bonus, non noté");
+    const end = pic("fin du parcours (🏁)").text;
+    expect(end).toContain("FIN DU PARCOURS");
+    expect(end).toContain("Note");
+    expect(end).not.toContain("Retro");
+  });
+
+  it("refuses /dojo gate before any agent, and a rescue, then 🏁 ends the journey", async () => {
+    const sandbox = passingDemoSandbox();
+    await run(["init", "--content", content, "--prefix", "dp", "--sandbox", relative(dojoDir, sandbox)]);
+    await run(["rescue-apply"]);
+    expect(await run(["advance"])).toMatchObject({ screen: "brief" });
+    await expect(run(["context", "--gate"])).rejects.toThrow(/le bonus n'est pas vérifié/);
+    expect(await run(["context"])).toMatchObject({ step: 100, skill: "dp-retro" });
+    await expect(run(["record-gate", "--stdin"])).rejects.toThrow(/le bonus n'est pas vérifié/);
+    await expect(run(["rescue-plan"])).rejects.toThrow(/le bonus n'est pas vérifié/);
+    expect(await run(["hint"])).toMatchObject({ screen: "menu" });
+    expect(await run(["advance"])).toMatchObject({ screen: "end" });
+    expect(await run(["state"])).toMatchObject({ screen: "end" });
   });
 });

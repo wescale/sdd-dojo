@@ -1,7 +1,7 @@
-# Acceptance suites (facilitator notes)
+# Acceptance suite (facilitator notes)
 
-Hidden vitest suites for `backlog/T1.md` and `backlog/T3.md`. They live here, outside the sandbox
-template, and are never copied into a participant's sandbox. Each suite imports `buildApp()` from
+The hidden vitest suite for `backlog/T1.md`, run by the step 2 gate. It lives here, outside the
+sandbox template, and is never copied into a participant's sandbox. The suite imports `buildApp()` from
 the sandbox's `src/app.ts` (alias `@sandbox/app`), builds the app with its own seed, and checks it
 over HTTP with supertest. They assert status codes, `error.code`, ids and order, never message
 text.
@@ -9,17 +9,16 @@ text.
 | File | Checks |
 |---|---|
 | `t1.acceptance.test.ts` | `GET /environments/:env/deploys`: env filter, newest first, default limit 10, limit 1–50 else 400, unknown env 404, empty env `[]` |
-| `t3.acceptance.test.ts` | `GET /services/:id/deploys`: inclusive `from`/`to`, invalid date or `from > to` 400, unknown service 404, and the T1 conventions (order, default limit, limit bounds) |
-| `reference/t1.patch`, `reference/t3.patch` | minimal reference implementations (T3 applies on top of T1) |
-| `selftest.ts` | proves the suites right: pristine RED, reference GREEN, wrong variants RED |
+| `reference/t1.patch` | minimal reference implementation |
+| `selftest.ts` | proves the suite right: pristine RED, reference GREEN, wrong variants RED |
 
-## Run a suite against a sandbox
+## Run the suite against a sandbox
 
 From `dojo/`, once (`npm ci`), then with the sandbox's own dependencies installed:
 
 ```bash
 SANDBOX_PATH=../sandbox npx vitest run --config gates/acceptance/vitest.config.ts t1
-SANDBOX_PATH=../sandbox npm run acceptance -- t3      # same thing, via the npm script
+SANDBOX_PATH=../sandbox npm run acceptance -- t1      # same thing, via the npm script
 ```
 
 `SANDBOX_PATH` may be relative to `dojo/` or absolute. If it is unset or has no `src/app.ts`,
@@ -44,19 +43,17 @@ npm run selftest:acceptance
 Copies the template to a temp dir, runs `npm ci`, then prints one line per case and exits 0 only
 if every case matches:
 
-- pristine template: T1 and T3 suites RED;
-- after `reference/t1.patch`: sandbox `npm test` GREEN, T1 GREEN, T3 RED;
-- after `reference/t3.patch`: sandbox `npm test` GREEN, T1 and T3 GREEN;
-- mutants on the T1+T3 copy, each RED on the suites it targets: oldest-first sort, limit clamped
-  instead of rejected, 400 instead of 404 for an unknown environment, exclusive date bounds, T3
-  default limit of 20.
+- pristine template: T1 suite RED;
+- after `reference/t1.patch`: sandbox `npm test` GREEN, T1 GREEN;
+- mutants on the T1 copy, each RED on the T1 suite: oldest-first sort, limit clamped instead of
+  rejected, 400 instead of 404 for an unknown environment.
 
 A RED only counts when tests ran and an assertion failed; a suite that crashes is a setup error.
 Mutants are exact string substitutions on the reference code, and each must match exactly once,
-so editing the reference patches means updating `MUTANTS` in `selftest.ts`.
+so editing the reference patch means updating `MUTANTS` in `selftest.ts`.
 
-To regenerate a reference patch, make the change in a git copy of the template and save
-`git diff` (T3 is diffed against the T1 state). Apply a patch from inside a directory that is
+To regenerate the reference patch, make the change in a git copy of the template and save
+`git diff`. Apply a patch from inside a directory that is
 its own git repo (or outside any repo): run from a subdirectory of another repo, such as a
 `sandbox/` without its own `git init`, `git apply` silently skips every file.
 

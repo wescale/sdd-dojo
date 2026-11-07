@@ -1,4 +1,4 @@
-// Regenerates solutions/states/step-1 … step-6 by running the reference factory headlessly on Opus
+// Regenerates solutions/states/step-1 … step-5 by running the reference factory headlessly on Opus
 // in a temp sandbox outside the repo (design D7). Needs a local, logged-in `claude` CLI.
 // Usage (from dojo/): npm run solutions:build [-- --from <n> | --only <n> [--write]] [--dry-run] [--read-skill]
 import { spawnSync } from "node:child_process";
@@ -24,11 +24,10 @@ const PHASES: Record<number, { skill: string; ticket: string }> = {
   3: { skill: "ref-review", ticket: "T1" },
   4: { skill: "ref-archive", ticket: "T1" },
   5: { skill: "ref-plan", ticket: "T2" },
-  6: { skill: "ref-auto", ticket: "T3" },
 };
 // After these steps an [OPEN] item must be answered by the author before going on (D7.4), then
 // the step runs again so the plan follows the answers.
-const PAUSE_ON_OPEN: Record<number, string> = { 1: "t1", 6: "t3" };
+const PAUSE_ON_OPEN: Record<number, string> = { 1: "t1" };
 
 const ALLOWED_TOOLS = [
   "Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task", "Skill",
@@ -48,9 +47,9 @@ const only = arg("--only");
 // `confirm/` unless `--write` asks to replace `states/step-<n>/`.
 const writeStates = only === undefined || argv.includes("--write");
 const from = only ?? arg("--from") ?? 1;
-const to = only ?? 6;
+const to = only ?? STEPS[STEPS.length - 1];
 if (!STEPS.includes(from as (typeof STEPS)[number]) || to < from) {
-  console.error("--from/--only must be a step between 1 and 6");
+  console.error(`--from/--only must be a step between 1 and ${STEPS[STEPS.length - 1]}`);
   process.exit(1);
 }
 
@@ -210,7 +209,7 @@ for (let step = from; step <= to; step++) {
   while (open) {
     waitForDecisions(open);
     commitAll(`decide(${pauseId}): answer open questions`);
-    // Run the step again: the plan follows the answers, and ref-auto goes past its gate.
+    // Run the step again: the plan follows the answers.
     runs.push(runClaude(step));
     open = openItems(pauseId);
   }
