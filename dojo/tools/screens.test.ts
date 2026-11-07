@@ -85,10 +85,13 @@ describe("step 2 screens", () => {
   const TWO = "Pour ⭐⭐, rends-le fiable";
   const THREE = "Pour ⭐⭐⭐, rends-le à toi";
 
-  it("show the ⭐⭐ text after a ⭐ PASS, and ⭐⭐ then ⭐⭐⭐ in ⭐ Améliorer", () => {
+  it("show no Améliorer text after a ⭐ PASS, and ⭐⭐ then ⭐⭐⭐ in ⭐ Améliorer", () => {
     const result = out2("gate PASS ⭐ (premier sang, ceinture)");
-    expect(result.text).toContain(TWO);
-    expect(result.text).not.toContain(THREE);
+    const flow = (o: typeof result) => o.panel.tabs.flow.map((l) => (typeof l === "string" ? l : l.text)).join("\n");
+    for (const shown of [result.text, flow(result)]) {
+      expect(shown).not.toContain(TWO);
+      expect(shown).not.toContain(THREE);
+    }
     expect(result.menu!.options.map((o) => o.label)).toContain("⭐ Améliorer pour la 2ᵉ étoile");
     expect(result.panel.buttons.map((b) => b.label)).toContain("⭐ Améliorer");
     const improve = out2("améliorer après ⭐").panel.tabs.flow.map((l) => (typeof l === "string" ? l : l.text)).join("\n");
@@ -105,9 +108,9 @@ describe("step 2 screens", () => {
     expect(out1("gate FAIL").text).not.toMatch(REPLAY);
   });
 
-  it("show only the ⭐⭐⭐ text after a ⭐⭐ PASS", () => {
+  it("show no Améliorer text after a ⭐⭐ PASS, and only ⭐⭐⭐ in ⭐ Améliorer", () => {
     const result = out2("gate PASS ⭐⭐").text;
-    expect(result).toContain(THREE);
+    expect(result).not.toContain(THREE);
     expect(result).not.toContain(TWO);
     expect(result).not.toContain("ressemble à tout le monde");
     const improve = out2("améliorer pour la 3ᵉ étoile").text;
@@ -164,8 +167,10 @@ describe("step 3 screens", () => {
     expect(out2("gate FAIL").text).toMatch(/le code revient au plan, ton skill reste\. Puis session neuve, \/dp-implement T1/);
   });
 
-  it("show the ⭐⭐ text with its why after a ⭐ PASS", () => {
-    expect(out3("gate PASS ⭐ (premier sang, ceinture)").text).toContain("Une revue se lance souvent dans la session même qui vient d'implémenter");
+  it("show the ⭐⭐ text with its why in ⭐ Améliorer, not on the ⭐ result", () => {
+    const WHY = "Une revue se lance souvent dans la session même qui vient d'implémenter";
+    expect(out3("gate PASS ⭐ (premier sang, ceinture)").text).not.toContain(WHY);
+    expect(out3("améliorer après ⭐").text).toContain(WHY);
   });
 });
 

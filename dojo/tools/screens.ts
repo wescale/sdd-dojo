@@ -352,8 +352,7 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
   if (g.verdict === "PASS") {
     verdict.push(`  ${stars(g.best)}${g.newBelt ? `   ${g.newBelt} CEINTURE ${BELT_NAMES[g.newBelt] ?? ""}` : ""}`);
     if (g.stars < g.best) verdict.push(`  Cette fois : ${stars(g.stars)}. Ton meilleur résultat est gardé.`);
-    // A step with `## Améliorer` says what the next star needs (below the achievements); the
-    // others keep the generic nudge.
+    // A step with `## Améliorer` keeps that text for ⭐ Améliorer; the others get the generic nudge.
     if (!step.ameliorer && g.best === 2 && !g.judgeDropped)
       verdict.push(
         "  Ton skill fait le job, mais il ressemble à tout le monde.",
@@ -391,8 +390,6 @@ export function gateResultScreen(p: Progress, steps: Step[], defs: Achievement[]
     if (g.newAchievements.length) lines.push("");
   }
   lines.push(...achievementLines(g.newAchievements, defs));
-  const better = g.verdict === "PASS" ? ameliorerFrom(step, g.best, p.prefix)[0] : undefined;
-  if (better) lines.push("", ...better.map((l) => `  ${l}`));
   // A fixed skill reruns from the frozen base: say it here, the brief's ④ is out of sight.
   if (replayOption(p, steps).length && (g.verdict === "FAIL" || g.best < 3)) {
     lines.push("", ...baseWords(steps, step.step).retry(step.ticket!, `/${p.prefix}-${step.skill} ${step.ticket}`));

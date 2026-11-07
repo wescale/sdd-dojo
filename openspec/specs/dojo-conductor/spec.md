@@ -105,8 +105,8 @@ Each 🤔 request SHALL show the next of the step's three hints, then repeat the
 After a gate, the result panel SHALL show each check (✓/✗ with message), the stars and any new
 belt, what the judge says the next star misses as ✗ lines, the judge's good and tip lines, any
 new achievement, and the next buttons: on PASS, next step and improve when below ⭐⭐⭐; on FAIL,
-re-gate, hint and rescue. No screen SHALL offer a pause button. A PASS below ⭐⭐⭐ of a step with
-an `## Améliorer` section SHALL also show that section's text for the next star.
+re-gate, hint and rescue. No screen SHALL offer a pause button. The result panel SHALL NOT show
+the text of a step's `## Améliorer` section: only ⭐ Améliorer shows it.
 
 #### Scenario: PASS at two stars
 - **WHEN** the gate passes with ⭐⭐
@@ -114,7 +114,11 @@ an `## Améliorer` section SHALL also show that section's text for the next star
 
 #### Scenario: PASS at one star with Améliorer texts
 - **WHEN** gate 02 passes with ⭐
-- **THEN** the result panel shows the `### ⭐⭐` text, and ⭐ Améliorer shows the `### ⭐⭐` then the `### ⭐⭐⭐` text, with ↩️ Retour back to the result
+- **THEN** the result panel shows neither the `### ⭐⭐` nor the `### ⭐⭐⭐` text, and ⭐ Améliorer shows the `### ⭐⭐` then the `### ⭐⭐⭐` text, with ↩️ Retour back to the result
+
+#### Scenario: PASS at two stars with Améliorer texts
+- **WHEN** gate 02 passes with ⭐⭐
+- **THEN** the result panel does not show the `### ⭐⭐⭐` text, and ⭐ Améliorer shows it
 
 #### Scenario: Judge's missing points
 - **WHEN** a gate passes with ⭐ and the judge lists what ⭐⭐ misses

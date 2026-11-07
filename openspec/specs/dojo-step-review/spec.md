@@ -116,11 +116,12 @@ The step file SHALL have an `## Améliorer` section. The ⭐⭐ text SHALL ask f
 reviewer (a subagent given only the change folder's path, judging without fixing) and say why:
 a review often runs in the very session that implemented the code, whose author is badly placed
 to review it. The ⭐⭐⭐ text SHALL ask for a traceable, bounded loop, and nothing of the
-participant's own. The band SHALL show them only after a PASS.
+participant's own. The band SHALL show them only after a PASS, and only on the ⭐ Améliorer
+screen.
 
 #### Scenario: First PASS
 - **WHEN** gate 03 passes with ⭐
-- **THEN** the result panel shows the ⭐⭐ text with its why, and ⭐ Améliorer shows it with the ⭐⭐⭐ text after
+- **THEN** the result panel shows no Améliorer text, and ⭐ Améliorer shows the ⭐⭐ text with its why, then the ⭐⭐⭐ text
 
 ### Requirement: Rubric 03 quality
 Rubric 03's `## Qualité` SHALL award ⭐⭐ from the skill's text (and the agent's, when there is
