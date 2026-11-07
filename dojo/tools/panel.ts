@@ -19,8 +19,8 @@ export type Panel = {
   title: string;
   tabs: Record<Tab, Line[]>;
   buttons: Button[];
-  /** A field whose value is appended as the last argument of `tool`. */
-  input?: { placeholder: string; tool: string[] };
+  /** A field whose value is appended as the last argument of `tool`; `submit` labels the button that sends it, as Enter does. */
+  input?: { placeholder: string; tool: string[]; submit?: string };
   /** For 📋 Copier le prompt and the 📋 Prompt view. */
   prompt?: { text: string; file: string };
   /** One line under the buttons, e.g. why a typed prefix was refused. */
@@ -284,7 +284,7 @@ export function prefixPanel(base: Base, suggested: string | null): Panel {
     "   <préfixe>-implement… 2 à 6 lettres minuscules ou chiffres.",
     suggested ? `   Je te propose tes initiales, ${suggested}, ou tape le tien ci-dessous.` : "   Tape-le ci-dessous (tes initiales, par exemple).",
   ]);
-  return make(base, flow, { input: { placeholder: "ton préfixe, puis Entrée", tool: ["setup-plan", "--prefix"] } });
+  return make(base, flow, { input: { placeholder: "ton préfixe, puis Entrée", tool: ["setup-plan", "--prefix"], submit: "✅ Valider" } });
 }
 
 /** The tree and the commands the setup will run, from the setup plan screen. */

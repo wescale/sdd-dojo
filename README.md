@@ -26,6 +26,10 @@ claude
 Le dojo apparaît dans un bandeau au-dessus du prompt : rien à taper, ses boutons te guident pour
 tout le reste, installation comprise. Une question ? Tape-la dans le prompt.
 
+Dans `dojo/`, Claude Code s'ouvre en plein écran : c'est ce qui permet de cliquer les boutons du
+bandeau. Tu préfères sans ? Lance `CLAUDE_CODE_NO_FLICKER=0 claude`, puis utilise le clavier
+(ctrl+x tab, puis la lettre du bouton).
+
 Pas de bandeau ? Vérifie ta version de Claude Code (ci-dessus) et que tu as lancé `claude` depuis
 le dossier `dojo/`. `/dojo` réaffiche le bandeau à tout moment.
 

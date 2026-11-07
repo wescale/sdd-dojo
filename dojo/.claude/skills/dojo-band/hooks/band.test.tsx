@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, test, type Engine } from 'claude-code/testing'
 
-import { BRIEF, PREFIX, WELCOME } from './fixtures'
+import { BRIEF, PREFIX, PREFIX_NO_NAME, WELCOME } from './fixtures'
 
 const BAND = {
   plugin: 'dojo-band',
@@ -119,6 +119,50 @@ test('a typed prefix runs setup-plan with it', async ($, on) => {
   const ui = await $.ui.mount(BAND)
   await ui.input({ key: 'input', text: 'DP-1' })
   expect(calls.tool.at(-1)).toEqual(['npx', 'tsx', 'tools/dojo.ts', 'setup-plan', '--prefix', 'DP-1'])
+  await ui.unmount()
+})
+
+test('without a git name: the field, ✅ Valider and ↩️ Retour, and no initials button', async ($, on) => {
+  dojo(on, PREFIX_NO_NAME)
+  await start($)
+  const ui = await $.ui.mount(BAND)
+  expect(await ui.find({ key: 'input' })).toBeDefined()
+  expect((await ui.find({ key: 'submit' }))?.text).toMatch(/✅ Valider/)
+  expect(await ui.find({ key: 'b-r' })).toBeDefined()
+  expect(await ui.find({ key: 'b-i' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('✅ Valider sends what the field holds, trimmed', async ($, on) => {
+  const calls = dojo(on, PREFIX_NO_NAME)
+  await start($)
+  const ui = await $.ui.mount(BAND)
+  await ui.input({ key: 'input', text: ' dmy ', kind: 'change' })
+  expect(calls.tool.at(-1)).toEqual(['npx', 'tsx', 'tools/dojo.ts', 'panel'])
+  await ui.press({ key: 'submit' })
+  expect(calls.tool.at(-1)).toEqual(['npx', 'tsx', 'tools/dojo.ts', 'setup-plan', '--prefix', 'dmy'])
+  await ui.unmount()
+})
+
+test('✅ Valider on an empty field runs nothing and says to type first', async ($, on) => {
+  const calls = dojo(on, PREFIX_NO_NAME)
+  await start($)
+  const ui = await $.ui.mount(BAND)
+  const before = calls.tool.length
+  await ui.press({ key: 'submit' })
+  expect(calls.tool.length).toBe(before)
+  expect(await ui.find({ type: 'Text', text: /Tape d'abord ton préfixe/ })).toBeDefined()
+  await ui.input({ key: 'input', text: 'd', kind: 'change' })
+  expect(await ui.find({ type: 'Text', text: /Tape d'abord ton préfixe/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('with a git name: the initials button and ✅ Valider', async ($, on) => {
+  dojo(on, PREFIX)
+  await start($)
+  const ui = await $.ui.mount(BAND)
+  expect((await ui.find({ key: 'b-i' }))?.text).toMatch(/dp \(tes initiales\)/)
+  expect(await ui.find({ key: 'submit' })).toBeDefined()
   await ui.unmount()
 })
 

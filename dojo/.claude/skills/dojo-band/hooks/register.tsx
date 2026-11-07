@@ -9,6 +9,8 @@ const view = atom({ plugin: 'dojo-band', key: 'view' } as const, null as View | 
 const tab = atom({ plugin: 'dojo-band', key: 'tab' } as const, 'flow' as Tab)
 const busy = atom({ plugin: 'dojo-band', key: 'busy' } as const, null as Busy | null)
 const note = atom({ plugin: 'dojo-band', key: 'note' } as const, null as string | null)
+/** What the panel's field holds, for its ✅ Valider button: a Button cannot read a field. */
+const typed = atom({ plugin: 'dojo-band', key: 'typed' } as const, null as string | null)
 
 const TOOL = ['npx', 'tsx', 'tools/dojo.ts']
 const PANEL = '.dojo/panel.json'
@@ -22,6 +24,7 @@ export const MESSAGES = {
   notDojo: 'Lance claude dans le dossier dojo/ pour voir le dojo.',
   noDeps: 'Lance npm ci dans dojo/, puis relance claude.',
   unreadable: 'Tape /dojo pour afficher le dojo.',
+  emptyField: "✗ Tape d'abord ton préfixe dans le champ.",
 }
 
 type $ = EngineInterface
@@ -50,6 +53,8 @@ async function refresh($: $, isNewScreen = false): Promise<void> {
   await update($, view, () => next)
   if (isNewScreen || changed) {
     await update($, tab, () => 'flow' as Tab)
+    // A new screen, or the same one after a submit (a refused prefix), starts on an empty field.
+    await update($, typed, () => null)
     // Without this, the ring left on a pressed button lands on whatever button now holds its
     // place (📋 Voir le prompt on the step 2 brief after ✅ Vas-y). A band without the keys denies it.
     if (bandRequest) await $.ui.focus({ requestId: bandRequest, key: 'tab-flow' }).catch(() => undefined)
@@ -118,6 +123,13 @@ async function copyPrompt($: $, panel: Panel, surface: RenderSurface): Promise<v
     await update($, tab, () => 'prompt' as Tab)
     $.ui.toast('📋 Copie impossible ici : sélectionne le prompt dans le bandeau')
   }
+}
+
+/** Enter in the field and its ✅ Valider button: the trimmed text, or one line when there is none. */
+async function submit($: $, tool: string[], value: string): Promise<void> {
+  const v = value.trim()
+  if (v) return runTool($, [...tool, v])
+  if ((await read($, busy)) === null) await update($, note, () => MESSAGES.emptyField)
 }
 
 async function press($: $, b: PanelButton, panel: Panel, surface: RenderSurface): Promise<void> {
@@ -234,6 +246,7 @@ export const register: Register = on => {
     const current = await read($, tab)
     const b = await read($, busy)
     const local = await read($, note)
+    const field = await read($, typed)
     // Inside the frame: the band's width less the border and the padding.
     const inner = Math.max(20, e.props.bodyColumns - 4)
     const body: Line[] =
@@ -308,14 +321,29 @@ export const register: Register = on => {
           })}
         </Box>
         {Input && panel.input && current === 'flow' ? (
-          <Box marginTop={1}>
-            <Input
-              key="input"
-              label="› "
-              placeholder={panel.input.placeholder}
-              submitLabel="valider"
-              onSubmit={(value: string) => (value.trim() ? runTool($, [...panel.input!.tool, value.trim()]) : undefined)}
-            />
+          <Box flexDirection="row" columnGap={2} marginTop={1}>
+            <Box flexGrow={1}>
+              <Input
+                key="input"
+                label="› "
+                placeholder={panel.input.placeholder}
+                value={field ?? ''}
+                submitLabel="valider"
+                onInput={async (value: string) => {
+                  await update($, typed, () => value)
+                  if ((await read($, note)) === MESSAGES.emptyField) await update($, note, () => null)
+                }}
+                onSubmit={(value: string) => submit($, panel.input!.tool, value)}
+              />
+            </Box>
+            {panel.input.submit ? (
+              <Button
+                key="submit"
+                label={panel.input.submit}
+                dimColor={b !== null}
+                onPress={async () => submit($, panel.input!.tool, (await read($, typed)) ?? '')}
+              />
+            ) : null}
           </Box>
         ) : null}
         {promptRow.length ? (

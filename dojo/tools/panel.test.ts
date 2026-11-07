@@ -68,7 +68,10 @@ describe("step 0 panels", () => {
     const p = panel("préfixe (initiales proposées)");
     expect(p.buttons[0]).toMatchObject({ label: "dp (tes initiales)", run: { tool: ["setup-plan", "--prefix", "dp"] } });
     expect(p.input?.tool).toEqual(["setup-plan", "--prefix"]);
-    expect(panel("préfixe (sans nom git)").input).toBeDefined();
+    expect(p.input?.submit).toBe("✅ Valider");
+    const none = panel("préfixe (sans nom git)");
+    expect(none.input).toMatchObject({ tool: ["setup-plan", "--prefix"], submit: "✅ Valider" });
+    expect(none.buttons.map((b) => b.label)).toEqual(["↩️ Retour"]);
   });
 
   it("setup plan: the tree, the commands, ✅ Vas-y and ✏️ Changer de préfixe", () => {
@@ -166,6 +169,7 @@ describe("the band's test fixtures", () => {
       "// Written by dojo/tools/panel.test.ts from the real panels (vitest -u to refresh): do not edit.",
       `export const WELCOME: string = ${pick("accueil")}`,
       `export const PREFIX: string = ${pick("préfixe (initiales proposées)")}`,
+      `export const PREFIX_NO_NAME: string = ${pick("préfixe (sans nom git)")}`,
       `export const BRIEF: string = ${pick("brief")}`,
       "",
     ].join("\n");

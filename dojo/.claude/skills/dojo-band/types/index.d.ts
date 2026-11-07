@@ -10,7 +10,7 @@ export type Panel = {
   title: string
   tabs: { flow: Line[]; brief: Line[]; progress: Line[] }
   buttons: PanelButton[]
-  input?: { placeholder: string; tool: string[] }
+  input?: { placeholder: string; tool: string[]; submit?: string }
   prompt?: { text: string; file: string }
   note?: Line
   status: string
@@ -25,6 +25,6 @@ export type Busy = { label: string; by: 'tool' | 'conductor' }
 
 declare module 'claude-code' {
   interface PluginState {
-    'dojo-band': { view: View | null; tab: Tab; busy: Busy | null; note: string | null }
+    'dojo-band': { view: View | null; tab: Tab; busy: Busy | null; note: string | null; typed: string | null }
   }
 }
