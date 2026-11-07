@@ -2,7 +2,7 @@
 
 ## Purpose
 Step 2 of the SDD Dojo: the participant builds `<p>-implement`, which turns the T1 plan into
-committed, tested code, and the dojo checks it with gate 02 and rubric 02 (design §7, §8.2).
+committed, tested code, and the dojo checks it with gate 02 and rubric 02.
 
 ## Requirements
 
@@ -146,16 +146,6 @@ clean tree), then a near-literal set of rules. No hint SHALL contain a full skil
 #### Scenario: Third hint
 - **WHEN** the participant asks for a third hint
 - **THEN** it lists the missing rules in one paragraph and says to press 🔄 Rejouer T1, restart claude and rerun `/<p>-implement T1`
-
-### Requirement: Step 2 evals
-Step 2 SHALL have an eval input (base: step 1 rescued and frozen, ticket T1, the improve and own
-additions) and one broken copy of `states/step-2` per gate 02 check, each expected to fail that
-check. The improve-level skill SHALL also be run on a plan with an `[OPEN]` item and SHALL leave
-`src/` and `tests/` unchanged.
-
-#### Scenario: Broken copies
-- **WHEN** the broken evals run on step 2
-- **THEN** every mutation makes gate 02 fail with its expected check id, without any model call
 
 ### Requirement: Rubric 02 own touch asked by the participant
 On top of `notes.md` with `## Deviations` and the rule seen in the diff, rubric 02's own touch

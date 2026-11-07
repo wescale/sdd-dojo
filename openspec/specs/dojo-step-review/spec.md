@@ -3,7 +3,7 @@
 ## Purpose
 Step 3 of the SDD Dojo: the participant builds `<p>-review`, which has the T1 change reviewed,
 records the review in `review.md` and fixes what it finds, and the dojo checks the result with
-gate 03 and rubric 03 (design §7, §8.2).
+gate 03 and rubric 03.
 
 ## Requirements
 
@@ -173,17 +173,3 @@ two `## Pass` blocks.
 #### Scenario: Two passes
 - **WHEN** gate 03 passes with a pass 1 that has a finding and a clean pass 2
 - **THEN** the result panel shows 🔁 Boucle vertueuse as a new achievement
-
-### Requirement: Step 3 evals
-Step 3 SHALL have an eval input (base: step 2 rescued and frozen as `dojo: implement T1`, ticket
-T1) and one broken copy of `states/step-3` per gate 03 check, each
-expected to fail that check. The improve-level skill SHALL also run on a sandbox where the test of
-one scenario was removed, and SHALL report that scenario and end with a test for it.
-
-#### Scenario: Broken copies
-- **WHEN** the broken evals run on step 3
-- **THEN** every mutation makes gate 03 fail with its expected check id, without any model call
-
-#### Scenario: Defect found
-- **WHEN** the `defect-found` variant runs
-- **THEN** `review.md` has a `KO` or a finding for the scenario whose test was removed, and `tests/` has a test for it again

@@ -53,7 +53,7 @@ print one line per check, and exit non-zero if any check fails.
 - **THEN** the check command reports that step-2 check as failed and exits non-zero
 
 ### Requirement: Each checked state meets its step contract
-Each snapshot SHALL satisfy the file-level blocking checks of design §8.2 for its step and the
+Each snapshot SHALL satisfy the file-level blocking checks of its step's gate and the
 `sdd-artifacts` contract. Code-changing states (2 and 3) SHALL have a green `npm test`.
 
 #### Scenario: Step 2 state

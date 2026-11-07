@@ -3,7 +3,7 @@
 ## Purpose
 The dojo's screen in Terminal 1: a band above the prompt, drawn by a Claude Code mod from what the
 dojo tool writes, that shows where the participant is and offers every next action as a button,
-without relying on the model to print anything (design §5.1–5.3).
+without relying on the model to print anything.
 
 ## Requirements
 

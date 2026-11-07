@@ -2,8 +2,7 @@
 
 ## Purpose
 « Sauve-moi »: puts a stuck participant's sandbox on the known-good state of the current step
-with the reference factory under their own prefix, without losing anything they made (design
-§5.4).
+with the reference factory under their own prefix, without losing anything they made.
 
 ## Requirements
 

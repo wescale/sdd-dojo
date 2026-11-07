@@ -55,7 +55,7 @@ URL on a line of its own at the end of the Déroulement tab.
 - **THEN** its last line is the URL of Matt Pocock's `retro` skill
 
 ### Requirement: Unchecked bonus
-The Retro step SHALL have no gate, rubric, judge, stars, rescue, evals or reference skill. Its
+The Retro step SHALL have no gate, rubric, judge, stars, rescue or reference skill. Its
 menu SHALL offer only 🏁 Terminer le parcours, 🤔 Indice and 📜 Consigne, and the dojo SHALL
 refuse a gate run on it.
 

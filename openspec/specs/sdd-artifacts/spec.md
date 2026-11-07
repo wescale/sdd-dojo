@@ -3,7 +3,7 @@
 ## Purpose
 The on-disk contract between the stages of an SDD factory in the sandbox: where each artifact
 lives under `.sdd/` and what it must contain. The reference factory produces exactly this format,
-and it satisfies every file-level blocking check of design §8.2.
+and it satisfies every file-level blocking check of the step gates.
 
 ## Requirements
 

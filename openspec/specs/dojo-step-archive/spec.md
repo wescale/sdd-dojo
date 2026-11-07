@@ -27,7 +27,7 @@ the change `.sdd/changes/<id>-<slug>/` into the archive, and SHALL NOT name the 
 name, the commit or the clean tree, so that a skill built from the seed alone fails gate 04.
 
 #### Scenario: Seed only
-- **WHEN** the eval builds the skill from the seed prompt alone and runs it on T1
+- **WHEN** a skill built from the seed prompt alone runs on T1
 - **THEN** gate 04 returns FAIL
 
 ### Requirement: notes.md never required
@@ -144,14 +144,3 @@ text to give skill-creator. They SHALL NOT mention specs, the domain or `<p>-pla
 #### Scenario: Third hint
 - **WHEN** the participant asks for the third hint
 - **THEN** it gives a text naming `.sdd/archive/<AAAA-MM-JJ>-<id>-<slug>/`, `git mv`, the commit and `git status --short`, and no `.sdd/specs/`
-
-### Requirement: Step 4 evals
-`evals/steps/04.ts` SHALL start from step 3 rescued and frozen as `dojo: review T1`, with the
-simulated participant's `ev-plan` stripped of every `.sdd/specs` mention, and SHALL expect: seed →
-FAIL, contract → ⭐ or ⭐⭐ (specs may be guessed), improve → ⭐⭐, pasted → ⭐⭐⭐. It SHALL list one
-broken copy of `states/step-4` per gate 04 check, and one positive copy without `notes.md`. It
-SHALL declare no variant.
-
-#### Scenario: Broken copies without a model
-- **WHEN** the author runs `npm run evals -- --step 4 --only broken`
-- **THEN** the unbroken reference passes and each copy fails on its named check

@@ -3,8 +3,7 @@
 ## Purpose
 
 Step 0 of the SDD Dojo: takes a participant from a fresh clone and `/dojo` to a working sandbox,
-a chosen prefix and the first step's brief, showing every file operation before running it
-(design §5.1–5.3).
+a chosen prefix and the first step's brief, showing every file operation before running it.
 
 ## Requirements
 
@@ -187,7 +186,7 @@ at most 70 columns.
 ### Requirement: No planted trap revealed before its step
 The app-and-tickets panel SHALL NOT name `scripts/release-notes.ts`, the release notes, any
 consumer of `GET /services`, or a risk or difficulty of any ticket. Ticket lines SHALL give only
-the ticket's subject, so that step 5 can still reveal T2's missed consumer (design §6, §7).
+the ticket's subject, so that step 5 can still reveal T2's missed consumer.
 
 #### Scenario: T2 line
 - **WHEN** the participant reads T2's line on the app-and-tickets panel

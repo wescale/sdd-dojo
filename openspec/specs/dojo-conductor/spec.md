@@ -3,7 +3,7 @@
 ## Purpose
 The `/dojo` guide in Terminal 1: one command that resumes the journey, shows each step's brief,
 offers every next action as a menu, answers questions without giving solutions, and dispatches
-gates, hints and rescue (design §5.1–5.3).
+gates, hints and rescue.
 
 ## Requirements
 

@@ -3,7 +3,7 @@
 ## Purpose
 Keeps each participant's journey on disk (current step and screen, stars, belts, hints,
 achievements) so `/dojo` resumes after `/clear` or a restart, and the scoring stays the same for
-everyone (design §5.5, §5.6).
+everyone.
 
 ## Requirements
 

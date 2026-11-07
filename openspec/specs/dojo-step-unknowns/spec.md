@@ -144,13 +144,3 @@ Step 5 SHALL be the last step with a gate: passing it SHALL leave no further gat
 #### Scenario: After step 5
 - **WHEN** the participant chooses ➡️ Étape suivante after gate 05
 - **THEN** the band shows the end of the journey
-
-### Requirement: Step 5 evals
-`evals/steps/05.ts` SHALL start from step 4 rescued, run the `contract` level as the base's
-`ev-plan` on T2 with nothing built, and expect: contract → ⭐, improve → ⭐⭐, pasted → ⭐⭐⭐. It
-SHALL list one broken copy of `states/step-5` per gate 05 check, and one allowed copy whose
-`release-notes` item is no longer `[OPEN]`. It SHALL declare no variant and no seed or own level.
-
-#### Scenario: Broken copies without a model
-- **WHEN** the author runs `npm run evals -- --step 5 --only broken`
-- **THEN** the unbroken reference passes, the allowed copy passes, and each broken copy fails on its named check

@@ -2,7 +2,7 @@
 
 ## Purpose
 Decides whether a participant's step is done (deterministic script) and how good it is (Opus
-judge), and returns one compact result the dojo can render and record (design §8.1).
+judge), and returns one compact result the dojo can render and record.
 
 ## Requirements
 

@@ -3,7 +3,7 @@
 ## Purpose
 
 Step 1 of the SDD Dojo: the participant builds `<p>-plan`, which turns a ticket into a change
-folder on disk, and the dojo checks it on T1 (design §5.3, §7, §8.2).
+folder on disk, and the dojo checks it on T1.
 
 ## Requirements
 
@@ -127,12 +127,3 @@ SHALL contain a full skill.
 #### Scenario: Third hint
 - **WHEN** the participant asks for a third hint
 - **THEN** it lists the missing format rules in one paragraph and says to restart claude and rerun `/<p>-plan T1`
-
-### Requirement: Step 1 evals
-Step 1 SHALL have an eval input (base template, ticket T1, one own rule) and one broken copy of
-`states/step-1` per gate 01 check, each expected to fail that check. The eval rounds SHALL meet
-the expectations of design §14 before hand-off to the author.
-
-#### Scenario: Broken copies
-- **WHEN** the broken evals run on step 1
-- **THEN** every mutation makes gate 01 fail with its expected check id, without any model call

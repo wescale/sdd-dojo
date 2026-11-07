@@ -19,12 +19,12 @@ Commands run from the repo root unless stated otherwise. Before editing: `ListAg
 ## 3. Specs
 
 - [x] 3.1 Validate the change before archive. Validate: `openspec validate remove-dev-leftovers --strict`
-- [ ] 3.2 Commit on `remove-dev-leftovers` (WeScale address, no co-author line), archive the change, and delete the emptied `openspec/specs/dojo-evals/` (D1). Validate: `openspec archive remove-dev-leftovers -y && test ! -e openspec/specs/dojo-evals`
-- [ ] 3.3 Hand-edit after archive: drop « (design §N) » from the Purpose of dojo-band, dojo-conductor, dojo-gates, dojo-progress, dojo-rescue, dojo-session-evidence, dojo-setup, dojo-step-implement, dojo-step-plan, dojo-step-review, sdd-artifacts; rename the two dojo-session-evidence scenarios per D2. Validate: `! grep -rn -e '§[0-9]' -e 'design doc' -e 'Eval sandbox' -e 'Headless judge' -e 'eval harness' openspec/specs && openspec validate --specs --strict`
+- [x] 3.2 Commit on `remove-dev-leftovers` (WeScale address, no co-author line), archive the change, and delete the emptied `openspec/specs/dojo-evals/` (D1). Validate: `openspec archive remove-dev-leftovers -y && test ! -e openspec/specs/dojo-evals`
+- [x] 3.3 Hand-edit after archive: drop « (design §N) » from the Purpose of dojo-band, dojo-conductor, dojo-gates, dojo-progress, dojo-rescue, dojo-session-evidence, dojo-setup, dojo-step-implement, dojo-step-plan, dojo-step-review, sdd-artifacts; rename the two dojo-session-evidence scenarios per D2. Validate: `! grep -rn -e '§[0-9]' -e 'design doc' -e 'Eval sandbox' -e 'Headless judge' -e 'eval harness' openspec/specs && openspec validate --specs --strict`
 
 ## 4. Branches
 
-- [ ] 4.1 Fast-forward `main` to `remove-dev-leftovers`, then delete the merged branches `add-bonus-retro`, `add-facilitator-kit`, `add-step-4-archive`, `add-step-5-unknowns` and `remove-dev-leftovers` with `git branch -d`. Validate: `git branch` lists only `main`, `backup/main-before-email` and `explore-docker-dojo`
+- [x] 4.1 Fast-forward `main` to `remove-dev-leftovers`, then delete the merged branches `add-bonus-retro`, `add-facilitator-kit`, `add-step-4-archive`, `add-step-5-unknowns` and `remove-dev-leftovers` with `git branch -d`. Validate: `git branch` lists only `main`, `backup/main-before-email` and `explore-docker-dojo`
 
 ## Workflow follow-up
 
