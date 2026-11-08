@@ -230,6 +230,8 @@ function spawn(cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv 
 
 const rsyncArgs = (from: string, to: string) => [
   "-a",
+  // Compare by content: a ticked checkbox keeps the file size, and fresh clones share one mtime.
+  "--checksum",
   "--delete",
   ...EXCLUDES.flatMap((e) => ["--exclude", e]),
   `${from.replace(/\/$/, "")}/`,

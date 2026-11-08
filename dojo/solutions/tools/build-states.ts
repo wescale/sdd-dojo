@@ -82,7 +82,7 @@ function sh(cmd: string, args: string[], cwd = work): string {
 }
 
 const rsync = (src: string, dest: string, del = true) =>
-  sh("rsync", ["-a", ...(del ? ["--delete"] : []), ...EXCLUDES.flatMap((e) => ["--exclude", e]), `${src}/`, `${dest}/`], solutionsDir);
+  sh("rsync", ["-a", "--checksum", ...(del ? ["--delete"] : []), ...EXCLUDES.flatMap((e) => ["--exclude", e]), `${src}/`, `${dest}/`], solutionsDir);
 
 const git = (...args: string[]) => sh("git", ["-c", "user.name=SDD Dojo build", "-c", "user.email=build@sdd-dojo.local", ...args]);
 const commitAll = (message: string): boolean => {
