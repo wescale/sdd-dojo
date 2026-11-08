@@ -1,0 +1,6 @@
+# Only dojo/ and docker/ go into the image: nothing personal, no sandbox, no authoring tooling.
+*
+!dojo
+!docker
+**/node_modules
+dojo/.dojo

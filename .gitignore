@@ -2,3 +2,4 @@ sandbox/*
 !sandbox/.gitkeep
 node_modules/
 dojo/.dojo/
+.env

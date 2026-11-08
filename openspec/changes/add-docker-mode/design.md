@@ -7,33 +7,40 @@ See proposal.md for the motivation. Constraints from the current dojo that shape
 - Both sessions must share one Claude config folder: gate 00 looks for skill-creator in
   `$CLAUDE_CONFIG_DIR/plugins/installed_plugins.json` (`dojo/gates/00.ts`), and the session
   extract reads the sandbox transcripts in `$CLAUDE_CONFIG_DIR/projects/` (`dojo/tools/sessions.ts`).
-- The sandbox path is `../sandbox`, relative to `dojo/`, and the setup treats any existing folder
-  as « sandbox kept » (`dojo/tools/setup.ts`, `existsSync`). `reset` removes the folder itself
-  (`dojo/tools/dojo.ts`, `rmSync`).
+- The sandbox path is `../sandbox`, relative to `dojo/`. Once `add-committed-sandbox` is on main,
+  `sandbox/` is committed with a placeholder, the setup takes an empty (or placeholder-only)
+  sandbox as a new one, and `npm run reset -- --yes` empties the sandbox and `.dojo/` instead of
+  removing them. A mount point is then set up and reset like any other folder: this change needs
+  nothing more from the dojo.
 - The sandbox guard turns on Claude Code's Bash sandbox (`guardSettings` in `dojo/tools/setup.ts`),
-  which on Linux needs bubblewrap. Tested on Docker Desktop 29.9 (2026-11-02): bwrap fails in a
-  default container (`Creating new namespace failed: Operation not permitted`) and works with
-  `--security-opt seccomp=unconfined`, as a non-root user.
+  which on Linux runs bubblewrap with its own PID namespace and a fresh `/proc` (spike,
+  `spike-notes.md`).
 - skill-creator's scripts call `python` (`quick_validate.py`, `package_skill.py`, …).
-- Band texts give the terminal 2 command literally (`cd sandbox && claude`) in
-  `dojo/steps/00-setup.md`, `01-plan.md` and `02-implement.md`, including inside a fixed-width
-  box drawing.
+- Band texts give the host terminal commands (`cd sandbox && claude`, `cd dojo && claude`) in
+  `dojo/steps/00-setup.md` and `01-plan.md`; the setup screen's fresh-start command comes from
+  `dojo/tools/screens.ts`. They stay as they are in Docker mode.
+- Steps 3 to 5 and the bonus add nothing that depends on where the dojo runs: gates 03 to 05 and
+  the rescue of states 3 to 5 (`dojo/tools/rescue.ts`, from `dojo/solutions/`) work inside the
+  sandbox folder with `git` and file copies, and never remove or rename the folder itself.
+- The band's mouse needs the fullscreen TUI; `dojo/.claude/settings.json` already sets
+  `"tui": "fullscreen"` for terminal 1.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Same dojo behaviour in both modes: same gates, same panels (except the terminal commands),
-  same sandbox guard.
+- Same dojo in both modes: same gates, same panels, same sandbox guard, and not one line of
+  `dojo/` changed for Docker.
 - A participant who only has Docker and a Teams account reaches the welcome panel with the
   README's commands, and no shell script to trust.
 
 **Non-Goals:**
+- Support: Docker mode is experimental, at the participant's own risk.
+- Docker commands in the band: participants read them in the README.
+- Host mode and Docker mode on the same sandbox: switching modes means a reset.
+- Linux hosts whose user is not uid 1000 (no uid remapping).
 - Docker runtimes other than Docker Desktop (OrbStack, Colima, Podman): best effort, untested.
 - A network firewall in the container, VS Code dev containers, tmux.
 - CI publishing of the image.
-- Automatic, repeated evals in the container. A pass of the dojo's evals in the container stays
-  possible on explicit request (`docker compose exec dojo npm run evals …`, with the container
-  logged in), as today on the host.
 
 ## Decisions
 
@@ -46,9 +53,8 @@ See proposal.md for the motivation. Constraints from the current dojo that shape
  | compose.yml         |   pull      |   node_modules/        (npm ci, build)|
  | docker/Dockerfile   | ----------> |   .dojo/    <-- volume dojo-progress  |
  | dojo/ ...           |             |                                       |
- | sandbox/  (host     |             | /workspace/sandbox/  <--+             |
- |   mode, untouched)  |             |                         |             |
- | sandbox-docker/ <------- bind mount ----------------------+              |
+ | sandbox/  <------------ bind mount ---> /workspace/sandbox/              |
+ |   .gitkeep          |             |                                       |
  +---------------------+             | /home/node/.claude/ <-- volume        |
                                      |   claude-home (CLAUDE_CONFIG_DIR)     |
   terminal 1: compose exec dojo claude          (cwd /workspace/dojo)       |
@@ -57,58 +63,67 @@ See proposal.md for the motivation. Constraints from the current dojo that shape
 ```
 
 The service runs `sleep infinity` as user `node`. `compose exec` allocates a TTY by default, so
-the README gives plain commands. Alternatives: two services (dojo/ physically absent from the work
-container, no bwrap needed) was rejected because both sessions need the same config folder and
-gate 00's `guard` check would change; tmux in one `run -it` adds a tool to learn; wrapper `.sh`
-scripts were rejected by the author (participants distrust scripts run on their machine).
+the README gives plain commands. Alternatives: two services was rejected because both sessions
+need the same config folder; tmux in one `run -it` adds a tool to learn; wrapper `.sh` scripts
+were rejected by the author (participants distrust scripts run on their machine).
 
 Container paths mirror the repo (`/workspace/dojo`, `/workspace/sandbox`) so the band's
 `../sandbox`, the guard's real path and the transcripts' folder name work unchanged.
 
-### Only the sandbox on the host, under another name
+### The clone's `sandbox/` is the only shared folder
 
-The host sees `sandbox-docker/` only: it holds everything the participant needs (skills, plan,
-code, git history). Its own name lets both modes coexist in one clone. The dojo lives in the image
-(it cannot be edited by mistake and matches the tested version); its progress and the Claude
-config are named volumes, so `docker compose down` keeps them and `down -v` is the fresh start.
+The container mounts the clone's committed `sandbox/` on `/workspace/sandbox`: the participant
+sees their skills, plan, code and git history in the same folder as in host mode, the folder
+exists from the clone (on Linux, Docker never creates it as root), and it belongs to the host
+user. The dojo lives in the image (it cannot be edited by mistake and matches the tested version);
+its progress and the Claude config are named volumes, so `docker compose down` keeps them and
+`down -v` drops them.
 
-Mounting onto `/workspace/sandbox` makes that folder exist before the setup and impossible to
-delete, hence two dojo tweaks that are neutral in host mode:
-- the setup treats an **empty** sandbox folder as missing and copies the template into it;
-- `reset` empties a folder's contents when removing the folder fails because it is busy: the
-  sandbox (bind mount) and `dojo/.dojo` (named volume).
+Trade-off: a sandbox set up in one mode carries that mode's traces (the guard holds the dojo's
+real path, `node_modules` holds Linux or macOS binaries). Switching modes is a fresh start
+(`npm run reset -- --yes`). Rejected: a separate `sandbox-docker/` folder so both modes coexist
+(extra mount name, extra `.gitignore` line, a folder Docker creates as root on Linux).
 
-Alternative: a configurable sandbox path (`DOJO_SANDBOX`) with the mount on a parent folder. It
-gives `sandbox-docker/sandbox/` on the host and touches the progress file's `sandboxPath`: more
-change for no gain.
+### The guard keeps the Bash sandbox (seccomp and system paths unconfined)
 
-### The guard keeps the Bash sandbox (seccomp unconfined)
+The image installs `bubblewrap` and `socat`; the service sets
+`security_opt: [seccomp:unconfined, systempaths=unconfined]`. Spike (Docker Desktop 29.9.2):
+Docker's default seccomp profile blocks bwrap's namespaces, and Docker's masked `/proc` paths
+block the fresh `/proc` mount Claude Code's sandbox needs (`Can't mount proc on /newroot/proc`);
+with both options, commands in terminal 2 run inside the sandbox. The guard then works as on the
+host and gate 00 is unchanged.
 
-The image installs `bubblewrap` and `socat`; the service sets `security_opt: [seccomp:unconfined]`.
-The guard then works exactly as on the host and gate 00 is unchanged. Trade-off: the container's
-syscall filter is off (larger kernel attack surface), but it stays unprivileged (no
-`--privileged`, no `SYS_ADMIN`) and the host still only shares `sandbox-docker/`; on Docker
-Desktop the kernel is a VM's. The author judges the risk measured, far below host mode where the
-agent runs on the participant's own machine. Alternative kept for later (optional task): a custom
-seccomp profile, Docker's default plus the namespace syscalls (`unshare`, `clone`, `setns`). Settings
-`sandbox.failIfUnavailable` is not used: a missing bwrap is caught by the spike, not at runtime.
+Trade-off, accepted by the author for an experimental mode: the container's syscall filter is off
+and `/proc` and `/sys` are unmasked (larger kernel attack surface), but it stays unprivileged (no
+`--privileged`, no `SYS_ADMIN`) and the host still only shares `sandbox/`; on Docker Desktop the
+kernel is a VM's. The README says why the options are there. Not pursued (no time, author
+2026-11-08): a custom seccomp profile; the `/proc` unmasking has no finer-grained option anyway.
 
 ### Image contents
 
 - Base `node:22-bookworm-slim`; `git`, `python3`, `bubblewrap`, `socat`, `ca-certificates`,
   `curl`; `LANG=C.UTF-8`.
 - Claude Code pinned to the README's minimum version, installed with the native installer at that
-  version (fallback: the npm package at the same version); `DISABLE_AUTOUPDATER=1`.
+  version; `DISABLE_AUTOUPDATER=1`.
 - `CLAUDE_CONFIG_DIR=/home/node/.claude`, so `.claude.json` (onboarding, trust) lives inside the
-  config volume instead of the home folder.
-- skill-creator installed at build time (`claude plugin install skill-creator@claude-plugins-official`)
-  into the config folder; a seed `.claude.json` marks onboarding done and trusts
-  `/workspace/dojo` and `/workspace/sandbox`. A named volume copies the image's folder content on
-  first use, so a fresh volume starts with both.
+  config volume.
+- skill-creator installed at build time, without login: `claude plugin marketplace add
+  anthropics/claude-plugins-official`, then `claude plugin install
+  skill-creator@claude-plugins-official` (the install alone fails: the marketplace is unknown in a
+  fresh config). Any `claude` command rewrites `.claude.json` with a `machineID`, a `userID` and
+  migration flags, so the same `RUN` copies the seed back over it: a seed that marks onboarding
+  done and trusts `/workspace/dojo` and `/workspace/sandbox`. A named volume copies the image's
+  folder content on first use, so a fresh volume starts with both.
+- No `tui` setting in the image: terminal 1 gets it from `dojo/.claude/settings.json`.
+- `TZ` from `.env`, `Europe/Paris` by default (compose `environment`): the band shows local times
+  (« étape ouverte à 11:00 ») and the container runs in UTC otherwise. Node carries its own time
+  zone data, so no `tzdata` package.
+- The dojo's test-only inputs stay out of the image: `sandbox-template/node_modules` (gates 02 and
+  03 tests link it) and the repository's `.gitignore` (reset tests read it). Participants never
+  need them: the setup runs `npm ci` in their sandbox.
 - The dojo copied to `/workspace/dojo` with `npm ci` run at build time (Linux binaries, no host
-  `node_modules`). `.dockerignore` keeps out `sandbox/`, `sandbox-docker/`, `**/node_modules`,
-  `dojo/.dojo`, `dojo/evals/reports`, the root `.claude/`, `openspec/`, `feedback/`, `.git`.
-- `DOJO_RUNTIME=docker`.
+  `node_modules`). `.dockerignore` keeps out the content of `sandbox/`, `**/node_modules`,
+  `dojo/.dojo`, the root `.claude/`, `openspec/`, `.env`, `.git`.
 
 ### Published image and local build in one compose file
 
@@ -129,14 +144,19 @@ docker compose push` by the facilitator.
 ### The image is public
 
 The image will be shared publicly (registry still to choose), so it holds only what any
-participant may see: no credential, no personal config, no `.env`. The login is personal (one Teams
-seat each) and is never baked in: it is made on the participant's machine and kept in their
-config volume. `.env` is read by compose at run time only, never passed as a build argument, and
-`.dockerignore` keeps it, `sandbox-docker/` and `dojo/.dojo` out of the build context. If the
-skill-creator install needs a login at build time (spike 1.2), it moves to the first launch after
-login instead of using a login during the build.
+participant may see: no credential, no personal config, no machine or user id, no `.env`. The
+login is personal (one Teams seat each) and is never baked in: it is made on the participant's
+machine and kept in their config volume. `.env` is read by compose at run time only, never passed
+as a build argument, and `.dockerignore` keeps it, the sandbox content and `dojo/.dojo` out of
+the build context.
 
 ### Auth and identity
+
+What comes with the login is not the host's: after `/login`, the CLI syncs the plugins the
+participant's organization distributes into `plugins/synced/` of the config volume, and
+Anthropic's skills come with the account. They load in both modes; the container only keeps out
+the host's own config (user skills, `CLAUDE.md`, MCP servers, plugins). Checked in task 3.4: no
+host skill listed, the organization's plugin listed, no `plugins/synced/` in the image.
 
 First `claude` in terminal 1 asks for `/login`: with no browser, the CLI prints the URL and the
 participant pastes the code. Credentials go to `.credentials.json` in the config volume and serve
@@ -148,49 +168,53 @@ CLI on the host, token in a plain file) stays possible through `.env` for the fa
 from `DOJO_NAME` when it is set; otherwise the prefix panel offers no initials and the input field
 is used.
 
-### Band commands in Docker mode
+### The band keeps the host commands
 
-When `DOJO_RUNTIME=docker`, band texts replace the host commands with their Docker form at render
-time, from one map in the dojo tools:
+The band is not touched. Where it says `cd sandbox && claude` or `cd dojo && claude`, the README's
+Docker section gives the equivalent, once:
 
-| Host text | Docker text |
+| Band says | Docker mode |
 |---|---|
-| `cd sandbox && claude` | `docker compose exec -w /workspace/sandbox dojo claude` |
-| `cd dojo && claude` | `docker compose exec dojo claude` |
-| inside the two-terminal box | `voir README (Docker)` (fits the box width) |
+| `cd dojo && claude` (terminal 1) | `docker compose exec dojo claude` |
+| `cd sandbox && claude` (terminal 2) | `docker compose exec -w /workspace/sandbox dojo claude` |
+| fresh start | `docker compose exec dojo npm run reset -- --yes` |
 
-The step files keep the host text; a test fails when a step file holds a host command with no
-mapping. Host mode renders exactly as today. The setup screen's `rm -rf` fresh-start command
-becomes `npm run reset -- --yes` in Docker mode (run in terminal 1's container shell).
+Rejected: a `DOJO_RUNTIME` switch that rewrites band texts (a dojo change, tests and a command map
+to maintain for every new step, for an experimental mode).
+
+### Linux hosts: uid 1000
+
+Spike (simulated native Linux engine): files the container writes in the mount belong to uid
+1000; a host user with another uid cannot share the folder with the container, and `user:` alone
+does not fix it (the config volume and `$HOME` stay owned by 1000). The README asks Linux users
+to be uid 1000 (the default on a single-user desktop). Rejected for an experimental mode: a root
+entrypoint that remaps `node`'s uid, and a local build with uid build arguments. Docker Desktop on
+Linux and macOS maps the mount to the host user and is not affected.
 
 ## Risks / Trade-offs
 
-- [The band misbehaves through `docker exec -it` (rendering, buttons)] → spike first; stop the
-  change if it fails.
-- [`$.ui.copy` fails in the container (no `pbcopy`/`xclip`, OSC 52 unknown)] → the band's
-  « 📋 Prompt » view stays as fallback; the `dojo/.dojo/prompts/` file is not on the host in
-  Docker mode, so the README says to use the view.
-- [skill-creator install at build time needs auth or a TTY] → spike; fallback: the
-  « J'ai installé, revérifie » path of gate 00 with the install typed in terminal 2.
-- [Linux hosts: files in `sandbox-docker/` owned by uid 1000] → spike; if it bites, the compose
-  file takes `user:` from `.env` (`DOJO_UID`/`DOJO_GID`).
-- [`seccomp:unconfined` reads as weaker isolation] → README states what is shared (only
-  `sandbox-docker/`) and why the setting is there (the dojo's guard).
+- [The band misbehaves through `docker exec -it`] → spike 1.4: renders and responds with the
+  fullscreen TUI, which `dojo/.claude/settings.json` sets.
+- [`$.ui.copy` fails in the container] → spike 1.5: works on macOS + Docker Desktop; elsewhere the
+  « 📋 Prompt » view stays selectable.
+- [`seccomp:unconfined` + `systempaths=unconfined` read as weaker isolation] → README states what
+  is shared (only `sandbox/`) and why the options are there; the mode is experimental.
+- [A participant switches modes on the same sandbox] → the guard or `node_modules` no longer fit;
+  the README says to reset when switching.
 - [Old config volume after an image upgrade keeps an older skill-creator] → `down -v` is the
   documented fresh start; acceptable for a 2-hour workshop.
-- [Step files written on main after this change started (step 3 in progress) hold host commands
-  with no Docker form] → at every rebase on main, map the new commands (task 2.4); the
-  unmapped-command test catches any miss.
 - [The dojo changes on main but the release date in `compose.yml` is not bumped, so a pull gets
   an image whose dojo differs from the clone] → publishing is the only time an image reaches the
   registry, and its checklist starts with the bump; images built locally always match the clone.
 - [Docker's `ctrl-p ctrl-q` detach sequence] → Docker forwards Ctrl-P when the next key is not
-  Ctrl-Q; checked in the spike, no setting planned.
+  Ctrl-Q; checked in spike 1.4.
+- [`add-committed-sandbox` is not merged when this change is applied] → the image and compose
+  tasks wait for it; without it, the setup takes the empty mount point as a kept sandbox.
 
 ## Migration Plan
 
-Additive. Host mode and existing sandboxes are untouched. Rollback: delete the Docker files and
-the README section; the two setup/reset tweaks are harmless to keep.
+Additive, after `add-committed-sandbox`. Host mode and `dojo/` are untouched. Rollback: delete
+the Docker files and the README section.
 
 ## Open Questions
 

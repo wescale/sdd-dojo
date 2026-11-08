@@ -1,0 +1,33 @@
+# SDD Dojo, experimental Docker mode (see README, « Mode Docker »).
+#   docker compose up -d                                       start (pull, else build)
+#   docker compose exec dojo claude                            terminal 1, the dojo
+#   docker compose exec -w /workspace/sandbox dojo claude      terminal 2, your sandbox
+services:
+  dojo:
+    # The tag is the dojo release: bump it before publishing a new image.
+    image: sdd-dojo:2026.11.08
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        CLAUDE_VERSION: 2.1.316
+      labels:
+        org.opencontainers.image.title: sdd-dojo
+        org.opencontainers.image.version: 2.1.316
+        org.opencontainers.image.revision: ${GIT_COMMIT:-unknown}
+    # Claude Code's Bash sandbox (the dojo's guard) needs namespaces and its own /proc.
+    security_opt:
+      - seccomp:unconfined
+      - systempaths=unconfined
+    environment:
+      DOJO_NAME: ${DOJO_NAME:-}
+      # The band shows local times (step opened at…): the container runs in UTC otherwise.
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - ./sandbox:/workspace/sandbox
+      - dojo-progress:/workspace/dojo/.dojo
+      - claude-home:/home/node/.claude
+
+volumes:
+  dojo-progress:
+  claude-home:
