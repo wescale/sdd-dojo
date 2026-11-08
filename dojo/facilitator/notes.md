@@ -39,6 +39,10 @@ relue dans `slides/` avant le commit.
 - Les questions se tapent dans le prompt du terminal 1 : le dojo répond sans donner la solution.
 - Pas de bandeau ? Version de Claude Code, et `claude` lancé depuis `dojo/`. `/dojo` le
   réaffiche.
+- Filet de sécurité, à taper toi-même dans le terminal 1 du participant (rien n'est modifié, le
+  bandeau ne bouge pas) : `/dojo check` dit si la progression colle aux traces (gates lancés,
+  commits de sauvetage) ; `/dojo doctor` dit pourquoi il est bloqué et quoi faire, bouton ou
+  commande. Accepte les demandes de permission (`grep`, `git`) : la lecture reste seule.
 - Les rapides ont le bonus (la retro) : rien à faire de plus pour eux.
 
 ## Clôture

@@ -8,10 +8,13 @@ described here.
 dojo/
 ├── .claude/
 │   ├── settings.json            Opus, statusline, SessionStart hook, allowlist, deny on solutions/
-│   ├── skills/dojo/SKILL.md     the /dojo conductor: refreshes the band, runs /dojo gate and /dojo compare
+│   ├── skills/dojo/SKILL.md     the /dojo conductor: refreshes the band, runs /dojo gate and /dojo compare,
+│   │                            and the facilitator's /dojo check and /dojo doctor
 │   ├── skills/dojo-band/        the band mod: draws .dojo/panel.json above the prompt (see « The band »)
 │   ├── agents/dojo-gate.md      runs the gate script, judges on PASS, replies in JSON
 │   ├── agents/dojo-tutor.md     answers questions from the sandbox files, never gives solutions
+│   ├── agents/dojo-facilitator.md  /dojo check (progression vs. gate runs and git) and /dojo doctor
+│   │                            (why stuck, how to unblock): read-only, answers the facilitator in the chat
 │   └── hooks/                   statusline.sh/.mjs, session-start.sh/.mjs
 ├── CLAUDE.md                    always-on rules: band shows screens, sandbox untouched, questions, solution policy
 ├── steps/NN-<name>.md           one file per step (format below); 00-setup.md is step 0

@@ -1,6 +1,6 @@
 ---
 name: dojo
-description: The SDD Dojo conductor - refreshes the dojo band above the prompt, and runs the two flows that need agents - the gate (/dojo gate) and the rescue comparison (/dojo compare). Use when the participant types /dojo, or when a band button runs /dojo gate or /dojo compare.
+description: The SDD Dojo conductor - refreshes the dojo band above the prompt, runs the two flows that need agents - the gate (/dojo gate) and the rescue comparison (/dojo compare) - and the facilitator's read-only safety net (/dojo check, /dojo doctor). Use when the participant types /dojo, when a band button runs /dojo gate or /dojo compare, or when the facilitator types /dojo check or /dojo doctor.
 ---
 
 # /dojo — the SDD Dojo conductor
@@ -41,3 +41,13 @@ Run `npx tsx tools/dojo.ts panel`. The band redraws on the participant's current
 Dispatch `dojo-tutor` with « Compare la version du participant gardée dans `mineDir` avec la
 référence installée au même chemin relatif dans le sandbox. » (it reads the paths from the tool).
 Relay its answer as is: that is the only text you write.
+
+## `/dojo check`
+
+For the facilitator. Dispatch `dojo-facilitator` with « Mode check. ». Relay its answer as is:
+that is the only text you write. Do not run `panel`: the band keeps its screen.
+
+## `/dojo doctor`
+
+For the facilitator. Dispatch `dojo-facilitator` with « Mode doctor. ». Relay its answer as is:
+that is the only text you write. Do not run `panel`: the band keeps its screen.

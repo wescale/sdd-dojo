@@ -7,9 +7,9 @@ import { dojoDir } from "./testkit";
 const skill = readFileSync(join(dojoDir, ".claude/skills/dojo/SKILL.md"), "utf8");
 
 describe("the /dojo skill", () => {
-  it("has exactly three entries: /dojo, /dojo gate, /dojo compare", () => {
+  it("has exactly five entries: /dojo, /dojo gate, /dojo compare, /dojo check, /dojo doctor", () => {
     const entries = [...skill.matchAll(/^## `(\/dojo[^`]*)`/gm)].map((m) => m[1]);
-    expect(entries).toEqual(["/dojo", "/dojo gate", "/dojo compare"]);
+    expect(entries).toEqual(["/dojo", "/dojo gate", "/dojo compare", "/dojo check", "/dojo doctor"]);
   });
 
   it("never asks a question dialog and never prints a screen", () => {
