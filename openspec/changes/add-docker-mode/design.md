@@ -101,8 +101,9 @@ kernel is a VM's. The README says why the options are there. Not pursued (no tim
 
 ### Image contents
 
-- Base `node:22-bookworm-slim`; `git`, `python3`, `bubblewrap`, `socat`, `ca-certificates`,
-  `curl`; `LANG=C.UTF-8`.
+- Base `node:22-bookworm-slim`; `git`, `python3` with `python-is-python3` and `python3-yaml`
+  (skill-creator's scripts call `python` and import `yaml`), `bubblewrap`, `socat`,
+  `ca-certificates`, `curl`; `LANG=C.UTF-8`.
 - Claude Code pinned to the README's minimum version, installed with the native installer at that
   version; `DISABLE_AUTOUPDATER=1`.
 - `CLAUDE_CONFIG_DIR=/home/node/.claude`, so `.claude.json` (onboarding, trust) lives inside the

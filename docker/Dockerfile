@@ -4,11 +4,11 @@ FROM node:22-bookworm-slim
 
 ARG CLAUDE_VERSION=2.1.316
 
-# git for the sandbox, python for skill-creator's scripts, bubblewrap and socat for the
+# git for the sandbox, python and PyYAML for skill-creator's scripts, bubblewrap and socat for the
 # sandbox guard (Claude Code's Bash sandbox).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      git python3 python-is-python3 bubblewrap socat ca-certificates curl \
+      git python3 python-is-python3 python3-yaml bubblewrap socat ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
 
 ENV LANG=C.UTF-8 \
