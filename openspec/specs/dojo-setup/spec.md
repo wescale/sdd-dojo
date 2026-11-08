@@ -143,14 +143,19 @@ button.
 - **THEN** the band shows the same gate 00 result with « Revérifie »
 
 ### Requirement: Root README
-The repository root SHALL have a short French README: prerequisites (Node ≥ 20, git, Claude Code
-Teams with a CLI version that supports mods, Opus, skill-creator, a terminal: the desktop app is
-not supported), and how to start (`cd dojo && npm ci && claude`). The root SHALL hold nothing
-Claude-related.
+The repository root SHALL have a short French README describing two modes. Host mode, the
+default: prerequisites (Node ≥ 20, git, Claude Code Teams with a CLI version that supports mods,
+Opus, skill-creator, a terminal, not the desktop app) and how to start (`cd dojo && npm ci &&
+claude`). Docker mode, marked experimental and at the participant's own risk. The root SHALL hold
+nothing Claude-related.
 
 #### Scenario: First read
 - **WHEN** a participant opens the cloned repo
 - **THEN** the README tells them the three commands and the minimum Claude Code version, and nothing else is needed to reach the welcome panel
+
+#### Scenario: Docker mode chosen
+- **WHEN** a participant reads the README's Docker section
+- **THEN** it says the mode is experimental, gives its prerequisites (Docker, a Claude Teams account, a terminal; on a Linux engine, a host user with uid 1000), says that only `sandbox/` is shared and why seccomp and system paths are relaxed, gives the commands to start the container and open terminals 1 and 2, the Docker form of each command the band shows, and the fresh-start command
 
 ### Requirement: Missing dojo dependencies flagged
 When `dojo/node_modules` is missing, the dojo session start SHALL tell the participant to run
