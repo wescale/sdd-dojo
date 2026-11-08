@@ -38,7 +38,9 @@ le dossier `dojo/`. `/dojo` réaffiche le bandeau à tout moment.
 Quitte `claude`, puis, depuis `dojo/` :
 
 ```bash
-npm run reset            # montre ce qui sera supprimé
-npm run reset -- --yes   # supprime ton sandbox et la progression du dojo
+npm run reset            # montre ce qui sera vidé
+npm run reset -- --yes   # vide ton sandbox et la progression du dojo
 claude                   # le dojo repart de l'accueil
 ```
+
+Le dossier `sandbox/` n'est pas supprimé : il est vidé, seul `.gitkeep` y reste.

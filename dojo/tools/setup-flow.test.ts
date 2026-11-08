@@ -70,18 +70,19 @@ describe("before setup", () => {
     expect(text(out)).toContain("✨ NOUVEAU");
     expect(text(out)).toContain("npm ci");
     expect(text(out)).toContain('   3. git init\n      git add -A\n      git -c user.name=dp -c user.email=dp@dojo.local \\\n          commit -m "initial catalog app"');
-    expect(text(out)).not.toContain("rm -rf");
+    expect(text(out)).not.toContain("npm run reset");
     expect(actions(out)).toEqual(["setup-apply:dp", "setup-prefix"]);
     expect(labels(out)).toEqual(["✅ Vas-y", "✏️ Changer de préfixe"]);
     expect(existsSync(sandbox)).toBe(false);
     expect(existsSync(progressFile())).toBe(false);
   });
 
-  it("keeps an existing sandbox and shows the rm -rf line without running it", async () => {
+  it("keeps an existing sandbox and shows the reset command without running it", async () => {
     const sandbox = gitSandbox();
     const out = await run(["setup-plan", "--prefix", "dp", "--sandbox", sandbox, "--content", content()]);
     expect(text(out)).toContain("déjà là : je le garde tel quel");
-    expect(text(out)).toContain(`rm -rf ${sandbox}`);
+    expect(text(out)).toContain("   Pour repartir de zéro, depuis dojo/ :\n     npm run reset -- --yes\n   puis relance claude dans dojo/.");
+    expect(text(out)).not.toContain("rm -rf");
     expect(text(out)).toContain("1. (déjà fait) copie de sandbox-template/");
     expect(existsSync(join(sandbox, "src/app.ts"))).toBe(true);
   });

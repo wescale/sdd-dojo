@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { applySetup, planSetup, prefixProblem, suggestPrefix } from "./setup";
+import { setupPlanScreen } from "./screens";
+import { loadSteps } from "./content";
 import { gitSandbox } from "./testkit";
 
 describe("prefix", () => {
@@ -28,6 +30,18 @@ describe("setup plan", () => {
     expect(plan.steps.map((s) => [s.kind, s.run])).toEqual([["copy", true], ["deps", true], ["git", true], ["guard", true], ["tests", true]]);
     expect(plan.steps[0]).toMatchObject({ command: null, label: expect.stringContaining("(sans node_modules)") });
     expect(plan.steps[2].command).toBe('git init && git add -A && git -c user.name=dp -c user.email=dp@dojo.local commit -m "initial catalog app"');
+  });
+
+  it("treats an empty or placeholder-only folder as a new sandbox", () => {
+    for (const files of [[], [".gitkeep"]]) {
+      const sandbox = join(mkdtempSync(join(tmpdir(), "setup-")), "sandbox");
+      mkdirSync(sandbox);
+      for (const f of files) writeFileSync(join(sandbox, f), "");
+      const plan = planSetup({ prefix: "dp", sandbox });
+      expect(plan.exists).toBe(false);
+      expect(plan.steps.find((s) => s.kind === "copy")!.run).toBe(true);
+      expect(setupPlanScreen(loadSteps("."), plan).text).toContain("✨ NOUVEAU");
+    }
   });
 
   it("keeps an existing sandbox and runs only its missing parts", () => {
@@ -67,6 +81,19 @@ describe.skipIf(process.env.DOJO_OFFLINE === "1")("setup apply (network)", () =>
     expect(log).toEqual(["dp initial catalog app"]);
     // node_modules is not committed.
     expect(spawnSync("git", ["ls-files", "node_modules"], { cwd: sandbox, encoding: "utf8" }).stdout).toBe("");
+  }, 180_000);
+
+  it("fills the committed placeholder folder and keeps the placeholder out of git", () => {
+    const sandbox = join(mkdtempSync(join(tmpdir(), "setup-")), "sandbox");
+    mkdirSync(sandbox);
+    writeFileSync(join(sandbox, ".gitkeep"), "");
+    expect(applySetup(planSetup({ prefix: "dp", sandbox }))).toEqual({ ok: true });
+    expect(existsSync(join(sandbox, "src/app.ts"))).toBe(true);
+    expect(readdirSync(sandbox)).toContain(".gitkeep");
+    const git = (...args: string[]) => spawnSync("git", args, { cwd: sandbox, encoding: "utf8" }).stdout.trim();
+    expect(git("log", "--format=%s").split("\n")).toEqual(["initial catalog app"]);
+    expect(git("ls-files", ".gitkeep")).toBe("");
+    expect(git("status", "--porcelain")).toBe("");
   }, 180_000);
 });
 

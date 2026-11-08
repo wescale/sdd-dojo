@@ -47,7 +47,7 @@ and the tests; the conductor no longer prints them.
 | `init --prefix <p> [--content <root>] [--sandbox <path>] [--force]` | new journey on the first step of `<root>`, skipping setup (default `.`; sandbox default `../sandbox`, relative to `dojo/`). Authors and the demo only |
 | `state` | the screen the participant left, with a « Bon retour » line; the welcome screen (step 0) before any journey |
 | `panel` | `state`, written as the band's panel; prints one line. The band runs it at session start, `/dojo` too |
-| `reset [--yes]` | (`npm run reset`) without `--yes`, lists what it would delete; with it, deletes the journey's sandbox (only if it holds `backlog/T1.md` and is outside `dojo/`) and `.dojo/`, then writes the welcome panel |
+| `reset [--yes]` | (`npm run reset`) without `--yes`, lists what it would empty; with it, empties the journey's sandbox (only if it holds `backlog/T1.md` and is outside `dojo/`) keeping or recreating its `.gitkeep`, and empties `.dojo/`, both folders staying in place, then writes the welcome panel |
 | `screen brief\|menu\|improve\|progress\|current` | one screen; `menu` returns only the current menu |
 | `screen setup-prefix\|big-picture\|app-overview\|how-it-works` | step 0's prefix question, then its three screens after gate 00 passes |
 | `setup-plan [--prefix <p>] [--sandbox <path>]` | the tree and commands setup would run, creates nothing; an invalid prefix is an `{ error }` |

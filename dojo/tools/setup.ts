@@ -1,7 +1,7 @@
 // Step 0 setup (design D2, D4): plan first, then copy the template to the sandbox, install its
 // dependencies and commit it. Like rescue, the screen and the run read the same plan.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lastLines } from "../gates/00";
@@ -66,24 +66,45 @@ export function hasGuard(sandbox: string, dojo = dojoDir): boolean {
   }
 }
 
-/** Writes the guard after the initial commit, and keeps it out of git (it holds this machine's path). */
+/** The committed placeholder of the repo's sandbox/ folder: never the participant's work. */
+export const PLACEHOLDER = ".gitkeep";
+
+/**
+ * Keeps the guard file (it holds this machine's path) and the placeholder out of the sandbox's
+ * git, idempotently. Called right after `git init`, before the initial commit, and by the guard.
+ */
+export function writeExclude(sandbox: string): void {
+  if (!existsSync(join(sandbox, ".git"))) return;
+  const exclude = join(sandbox, ".git/info/exclude");
+  mkdirSync(dirname(exclude), { recursive: true });
+  let current = existsSync(exclude) ? readFileSync(exclude, "utf8") : "";
+  const missing = [`/${GUARD_FILE}`, `/${PLACEHOLDER}`].filter((line) => !current.split("\n").includes(line));
+  if (missing.length === 0) return;
+  if (current && !current.endsWith("\n")) current += "\n";
+  writeFileSync(exclude, `${current}${missing.join("\n")}\n`);
+}
+
+/** Writes the guard after the initial commit, and keeps it out of git. */
 export function writeGuard(sandbox: string): void {
   const file = join(sandbox, GUARD_FILE);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(guardSettings(), null, 2)}\n`);
-  const exclude = join(sandbox, ".git/info/exclude");
-  if (existsSync(join(sandbox, ".git"))) {
-    mkdirSync(dirname(exclude), { recursive: true });
-    const current = existsSync(exclude) ? readFileSync(exclude, "utf8") : "";
-    if (!current.split("\n").includes(`/${GUARD_FILE}`)) writeFileSync(exclude, `${current}${current && !current.endsWith("\n") ? "\n" : ""}/${GUARD_FILE}\n`);
-  }
+  writeExclude(sandbox);
+}
+
+/** A sandbox to keep: the folder exists and holds something other than the placeholder. */
+function hasContent(sandbox: string): boolean {
+  return existsSync(sandbox) && readdirSync(sandbox).some((name) => name !== PLACEHOLDER);
 }
 
 const commitArgs = (prefix: string) => ["-c", `user.name=${prefix}`, "-c", `user.email=${prefix}@dojo.local`, "commit", "-q", "-m", "initial catalog app"];
 
-/** What setup would do for `sandbox`: an existing sandbox is kept, only its missing parts are added. */
+/**
+ * What setup would do for `sandbox`: an existing sandbox is kept, only its missing parts are added.
+ * A missing, empty or placeholder-only folder is a new sandbox.
+ */
 export function planSetup({ prefix, sandbox, shown = relative(dojoDir, sandbox) || "." }: { prefix: string; sandbox: string; shown?: string }): SetupPlan {
-  const exists = existsSync(sandbox);
+  const exists = hasContent(sandbox);
   return {
     prefix,
     sandbox,
@@ -139,6 +160,7 @@ export function applySetup(plan: SetupPlan): SetupResult {
       for (const args of [["init", "-q"], ["add", "-A"], commitArgs(plan.prefix)]) {
         const git = run("git", args, plan.sandbox);
         if (git.status !== 0) return fail(`${git.stdout ?? ""}\n${git.stderr ?? ""}`);
+        if (args[0] === "init") writeExclude(plan.sandbox);
       }
     }
   }

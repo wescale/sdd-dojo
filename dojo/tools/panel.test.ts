@@ -1,7 +1,9 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { main } from "./dojo";
+import { main, run } from "./dojo";
 import { gallery } from "./gallery";
 import { buttonOf, columns, lineText, panelFile, panelRows, promptPath, WIDTH, type Panel, type Tab } from "./panel";
 import { bonusContent, dojoDir, freshStateDir, passingDemoSandbox } from "./testkit";
@@ -259,16 +261,45 @@ describe("on disk", () => {
     expect(existsSync(promptPath(1))).toBe(false);
   });
 
-  it("reset shows what it would delete, then deletes the sandbox and .dojo/ and shows the welcome", async () => {
-    const sandbox = passingDemoSandbox();
+  /** A clone of the repo in a temp folder: the new .gitignore, the tracked placeholder, a played sandbox in it. */
+  function playedClone(): { outer: string; sandbox: string } {
+    const outer = mkdtempSync(join(tmpdir(), "dojo-clone-"));
+    const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: outer, encoding: "utf8" });
+    git("init", "-q");
+    writeFileSync(join(outer, ".gitignore"), readFileSync(join(dojoDir, "../.gitignore"), "utf8"));
+    mkdirSync(join(outer, "sandbox"));
+    writeFileSync(join(outer, "sandbox/.gitkeep"), "");
+    git("add", "-A");
+    git("commit", "-q", "-m", "clone");
+    cpSync(passingDemoSandbox(), join(outer, "sandbox"), { recursive: true });
+    return { outer, sandbox: join(outer, "sandbox") };
+  }
+  const outerStatus = (outer: string) => spawnSync("git", ["status", "--porcelain"], { cwd: outer, encoding: "utf8" }).stdout;
+
+  it("reset shows what it would empty, then empties the sandbox and .dojo/ and shows the welcome", async () => {
+    const { outer, sandbox } = playedClone();
     await main(["init", "--content", "fixtures/demo", "--prefix", "dp", "--sandbox", relative(dojoDir, sandbox)]);
+    expect(outerStatus(outer)).toBe("");
     expect(await main(["reset"])).toContain("--yes");
-    expect(existsSync(sandbox)).toBe(true);
+    expect(existsSync(join(sandbox, "backlog/T1.md"))).toBe(true);
     const out = await main(["reset", "--yes"]);
-    expect(out).toContain("Supprimé");
-    expect(existsSync(sandbox)).toBe(false);
+    expect(out).toContain("Vidé");
+    expect(readdirSync(sandbox)).toEqual([".gitkeep"]);
     expect(existsSync(join(process.env.DOJO_STATE_DIR!, "progress.json"))).toBe(false);
     expect(read().title).toBe("SDD DOJO");
+    expect(outerStatus(outer)).toBe("");
+  });
+
+  it("reset leaves the state folder in place and empty, and puts back a deleted placeholder", async () => {
+    const { outer, sandbox } = playedClone();
+    await main(["init", "--content", "fixtures/demo", "--prefix", "dp", "--sandbox", relative(dojoDir, sandbox)]);
+    rmSync(join(sandbox, ".gitkeep"));
+    await run(["reset", "--yes"]);
+    expect(readdirSync(sandbox)).toEqual([".gitkeep"]);
+    expect(readdirSync(process.env.DOJO_STATE_DIR!)).toEqual([]);
+    expect(outerStatus(outer)).toBe("");
+    // Already at zero: nothing to empty, nothing refused.
+    expect(await main(["reset"])).toContain("rien : le dojo est déjà à zéro");
   });
 
   it("reset never deletes a folder that is not a dojo sandbox", async () => {

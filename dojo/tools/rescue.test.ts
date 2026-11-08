@@ -7,6 +7,7 @@ import { run } from "./dojo";
 import { runGate } from "../gates/run";
 import { loadProgress, progressFile, saveProgress } from "./progress";
 import { applyRescue, planRescue } from "./rescue";
+import { writeExclude } from "./setup";
 import { dojoDir, freshStateDir, gitSandbox, passingDemoSandbox, write } from "./testkit";
 
 const solutions = join(dojoDir, "solutions");
@@ -63,6 +64,18 @@ describe("rescue on the real reference factory", () => {
     expect(git(sandbox, "log", "-1", "--format=%s %an")).toBe("dojo: rescue step 5 dp\n");
     expect(readFileSync(join(sandbox, ".git/info/exclude"), "utf8")).toMatch(/^\.mine\/$/m);
     expect(git(sandbox, "show", "--stat", "--format=", "HEAD")).not.toContain(".mine");
+  });
+
+  it("leaves the .gitkeep placeholder at the sandbox root", () => {
+    const sandbox = participant();
+    write(sandbox, { ".gitkeep": "" });
+    writeExclude(sandbox);
+    const plan = planRescue({ step: 5, prefix: "dp", sandbox, contentRoot: "." });
+    expect(plan.remove).not.toContain(".gitkeep");
+    applyRescue(plan);
+    expect(existsSync(join(sandbox, ".gitkeep"))).toBe(true);
+    expect(existsSync(join(sandbox, ".mine/step-5/.gitkeep"))).toBe(false);
+    expect(git(sandbox, "status", "--porcelain")).toBe("");
   });
 
   it("keeps a step-1 skill outside .claude/, so it is not loaded as a skill", () => {

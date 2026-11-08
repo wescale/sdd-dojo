@@ -7,7 +7,7 @@ import { walk } from "../gates/lib/files";
 import { contentDir } from "../gates/run";
 
 /** Never touched by the snapshot: the sandbox's git, factory, dependencies and set-aside files. */
-const KEEP = [".git", ".claude", "node_modules"];
+const KEEP = [".git", ".claude", "node_modules", ".gitkeep"];
 
 type Manifest = { steps: Record<string, { components: { from: string; to: string }[]; state: string }> };
 

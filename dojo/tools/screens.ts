@@ -687,9 +687,9 @@ export function setupPlanScreen(steps: Step[], plan: SetupPlan): ScreenOutput {
       ? [
           "",
           ` ⚠ ${plan.shown}/ existe déjà : je ne supprime et n'écrase rien.`,
-          "   Pour repartir de zéro, supprime-le toi-même, depuis dojo/ :",
-          `     rm -rf ${plan.shown}`,
-          "   puis relance /dojo.",
+          "   Pour repartir de zéro, depuis dojo/ :",
+          "     npm run reset -- --yes",
+          "   puis relance claude dans dojo/.",
         ]
       : []),
   ];

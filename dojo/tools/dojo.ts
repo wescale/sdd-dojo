@@ -1,6 +1,6 @@
 // The deterministic dojo tool (design D1). The /dojo conductor calls it for every screen and every
 // state change, and prints `text` verbatim. Usage (from dojo/): npm run dojo -- <command> [args]
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runGate } from "../gates/run";
@@ -10,7 +10,7 @@ import { applyRescue, planRescue, readNote, solutionsDir } from "./rescue";
 import { advance, DojoError, gateFacts, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, validateGateReply } from "./scoring";
 import { gate as setupGate } from "../gates/00";
 import type { GateResult } from "../gates/lib/types";
-import { applySetup, gitUserName, planSetup, prefixProblem, suggestPrefix } from "./setup";
+import { applySetup, gitUserName, PLACEHOLDER, planSetup, prefixProblem, suggestPrefix } from "./setup";
 import {
   appOverviewScreen,
   bigPictureScreen,
@@ -340,14 +340,15 @@ export async function run(argv: string[]): Promise<Output> {
       return { screen: "rescue-note", text: plainNote(p ? note.replaceAll("ref-", `${p.prefix}-`) : note).join("\n"), menu: null };
     }
     case "reset": {
-      // Start the dojo from the beginning: the journey's sandbox and dojo/.dojo/ go, the band shows the welcome.
+      // Start the dojo from the beginning: the journey's sandbox and dojo/.dojo/ are emptied (the
+      // folders stay, so a mount point keeps working), the band shows the welcome.
       const plan = resetPlan();
       if (!rest.includes("--yes")) {
-        return { screen: "reset", text: ["Pour repartir de zéro, je supprimerais :", ...plan.remove.map((r) => `  ${r}`), ...plan.refused.map((r) => `  (pas touché : ${r})`), "", "Relance avec --yes pour le faire, puis relance claude dans dojo/."].join("\n"), menu: null };
+        return { screen: "reset", text: ["Pour repartir de zéro, je viderais :", ...plan.remove.map((r) => `  ${r}`), ...plan.refused.map((r) => `  (pas touché : ${r})`), "", "Relance avec --yes pour le faire, puis relance claude dans dojo/."].join("\n"), menu: null };
       }
-      for (const path of plan.paths) rmSync(path, { recursive: true, force: true });
+      for (const { dir, keep } of plan.paths) emptyFolder(dir, keep);
       const welcome = welcomeScreen(loadSteps("."));
-      return { ...welcome, text: [`Supprimé :`, ...plan.remove.map((r) => `  ${r}`), ...plan.refused.map((r) => `  (pas touché : ${r})`), "", "Le dojo repart de l'accueil : relance claude dans dojo/."].join("\n"), menu: null };
+      return { ...welcome, text: [`Vidé :`, ...plan.remove.map((r) => `  ${r}`), ...plan.refused.map((r) => `  (pas touché : ${r})`), "", "Le dojo repart de l'accueil : relance claude dans dojo/."].join("\n"), menu: null };
     }
     case "sessions": {
       // The judge's session extract (add-session-evidence D5): no journey needed, never fails.
@@ -368,8 +369,17 @@ export async function run(argv: string[]): Promise<Output> {
   }
 }
 
-/** What `reset` deletes: the journey's sandbox when it looks like one (outside dojo/, the template's backlog in it), and dojo/.dojo/. */
-function resetPlan(): { paths: string[]; remove: string[]; refused: string[] } {
+/**
+ * Removes every entry of `dir` but the folder itself; each name in `keep` stays, and is written
+ * empty if it is missing (the sandbox's placeholder is tracked by the repo).
+ */
+function emptyFolder(dir: string, keep: string[]): void {
+  for (const name of readdirSync(dir)) if (!keep.includes(name)) rmSync(join(dir, name), { recursive: true, force: true });
+  for (const name of keep) if (!existsSync(join(dir, name))) writeFileSync(join(dir, name), "");
+}
+
+/** What `reset` empties: the journey's sandbox when it looks like one (outside dojo/, the template's backlog in it), and dojo/.dojo/. */
+function resetPlan(): { paths: { dir: string; keep: string[] }[]; remove: string[]; refused: string[] } {
   let sandboxPath = DEFAULT_SANDBOX;
   try {
     sandboxPath = loadProgress()?.sandboxPath ?? DEFAULT_SANDBOX;
@@ -377,19 +387,20 @@ function resetPlan(): { paths: string[]; remove: string[]; refused: string[] } {
     // An unreadable progress file goes with .dojo/; the default sandbox is used.
   }
   const sandbox = resolve(dojoDir, sandboxPath);
-  const paths: string[] = [];
+  const paths: { dir: string; keep: string[] }[] = [];
   const remove: string[] = [];
   const refused: string[] = [];
   const inside = (a: string, b: string) => !relative(b, a).startsWith("..") && relative(b, a) !== "";
-  if (existsSync(sandbox)) {
+  const hasEntries = (dir: string, keep: string[] = []) => existsSync(dir) && readdirSync(dir).some((name) => !keep.includes(name));
+  if (hasEntries(sandbox, [PLACEHOLDER])) {
     const looksLikeSandbox = existsSync(join(sandbox, "backlog/T1.md")) && !inside(dojoDir, sandbox) && sandbox !== dojoDir && !inside(sandbox, dojoDir);
     if (looksLikeSandbox) {
-      paths.push(sandbox);
-      remove.push(`${relative(process.cwd(), sandbox) || sandbox}/  (ton sandbox, ses skills et son historique git)`);
+      paths.push({ dir: sandbox, keep: [PLACEHOLDER] });
+      remove.push(`${relative(process.cwd(), sandbox) || sandbox}/  (ton sandbox, ses skills, son git ; ${PLACEHOLDER} reste)`);
     } else refused.push(`${sandbox} : ne ressemble pas à un sandbox du dojo`);
   }
-  if (existsSync(stateDir())) {
-    paths.push(stateDir());
+  if (hasEntries(stateDir())) {
+    paths.push({ dir: stateDir(), keep: [] });
     remove.push(`${relative(process.cwd(), stateDir()) || stateDir()}/  (progression, bandeau, prompts)`);
   }
   if (!remove.length) remove.push("rien : le dojo est déjà à zéro");
