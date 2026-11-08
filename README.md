@@ -75,7 +75,6 @@ Le dojo tourne dans un conteneur, avec une version de Claude Code figée. Tes sk
 Depuis la racine du clone :
 
 ```bash
-cp .env.example .env    # facultatif : ton nom, pour que le dojo propose tes initiales
 docker compose up -d    # la première fois, construit l'image (quelques minutes)
 ```
 

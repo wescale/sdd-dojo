@@ -44,3 +44,12 @@ After the Docker play and its reset: `dojo/` is identical to main (`git diff ori
 -- dojo` empty); in host mode `npm ci` and `setup-apply --prefix dp` pass the nine setup checks;
 `npm test` 536/536, `npm run band:check` and `npm run solutions:check` pass (with
 `sandbox-template` dependencies installed for the tests).
+
+## 4.4 Author play-through (2026-11-08)
+
+The author cloned the branch into `/tmp/dojo-docker-test` and followed the README's Docker
+commands: steps 0 and 1 OK in both terminals, then stopped there.
+
+Feedback: drop `cp .env.example .env` from the README: the dojo already asks for the prefix, so
+the step is not worth it. Done: the README starts with `docker compose up -d`; `.env` stays
+optional (`DOJO_NAME`, `TZ`) and `.env.example` documents it.
