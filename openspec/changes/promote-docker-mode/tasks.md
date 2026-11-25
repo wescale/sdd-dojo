@@ -32,8 +32,8 @@ Work on a branch `promote-docker-mode` from main. Fresh clones for tests go unde
 
 ## 5. Author play and sign-off
 
-- [ ] 5.1 Author plays steps 0 and 1 in Docker mode from a fresh clone under `~/` (welcome → big picture → step 1 brief → terminal 2 with the band's commands → `/exit` + `claude` → ✅ Vérifier), then a host-mode run of step 0 to confirm nothing changed; feedback applied
-- [ ] 5.2 Author's go recorded in this change (commit « docs: record the author's go on promote-docker-mode »)
+- [x] 5.1 Author plays steps 0 and 1 in Docker mode from a fresh clone under `~/` (welcome → big picture → step 1 brief → terminal 2 with the band's commands → `/exit` + `claude` → ✅ Vérifier), then a host-mode run of step 0 to confirm nothing changed; feedback applied
+- [x] 5.2 Author's go recorded in this change (commit « docs: record the author's go on promote-docker-mode »)
 
 ## Workflow follow-up
 

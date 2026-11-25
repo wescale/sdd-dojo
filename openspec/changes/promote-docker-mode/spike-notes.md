@@ -48,3 +48,17 @@ Recommendation: keep `-u node` (design D3), no `.bashrc` magic. The fallback sta
 if players trip on it.
 
 Author's go (2026-11-17): 📋 Copier and `/exit` + `claude` work; `-u node` kept, no fallback.
+
+## 5.1 Author play (2026-11-25)
+
+Docker mode, played in the spike clone (`~/dojo-spike`, already logged in, setup already run
+headless with prefix `dp`; step texts and `content.ts` copied into its container by hand): big
+picture (Terminal 2 line with the shell command), step 1 brief (① with the shell command),
+terminal 2 in the same container with no new login, `/exit` + `claude` in the container, the
+skill run, ✅ Vérifier. Host mode in the main checkout: step 0 and the step 1 brief as before, no
+Docker text.
+
+Not played by the author on a fresh clone: first login on new volumes, first setup in Docker
+mode, the Docker SessionStart line. Covered by the spike (1.1–1.3: setup and gate 00 green on
+Docker Desktop and on a native Linux engine) and by the tests (hooks.test.ts). Author accepted
+this as the go. No feedback to apply.
