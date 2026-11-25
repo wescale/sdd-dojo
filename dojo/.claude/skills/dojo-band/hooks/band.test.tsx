@@ -7,7 +7,7 @@ const BAND = {
   plugin: 'dojo-band',
   surface: 'terminal',
   component: 'AbovePrompt',
-  props: { hasSurvey: false, isWorking: false, maxRows: 30, bodyColumns: 76, scroll: { offset: 0, bodyRows: 30 }, view: {} },
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 30, bodyColumns: 76, scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
 /** A dojo folder whose panel file holds `panel`; counts the tool runs and /dojo calls. */
