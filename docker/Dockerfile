@@ -1,5 +1,7 @@
-# SDD Dojo, experimental Docker mode: the dojo and a pinned Claude Code, isolated from the host.
-# Built by `docker compose up -d` from the repository root (see README, « Mode Docker »).
+# SDD Dojo, Docker mode: the dojo and a pinned Claude Code, isolated from the host.
+# Built by `docker compose up -d` from the repository root (see README, « Avec Docker »).
+# The container starts as root (compose `user: root`) so the entrypoint can align node's uid;
+# terminals are shells opened as node with `docker compose exec -u node dojo bash`.
 FROM node:22-bookworm-slim
 
 ARG CLAUDE_VERSION=2.1.316
@@ -35,6 +37,6 @@ RUN cd /workspace/dojo \
  && mkdir -p /workspace/dojo/.dojo /workspace/sandbox
 
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/dojo-entrypoint
-WORKDIR /workspace/dojo
+WORKDIR /workspace
 ENTRYPOINT ["dojo-entrypoint"]
 CMD ["sleep", "infinity"]

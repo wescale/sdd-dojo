@@ -29,6 +29,10 @@ relue dans `slides/` avant le commit.
   (GitLab WeScale : vérifie que les participants y ont accès).
 - Le README est envoyé à l'avance : Node.js ≥ 20, git, un terminal d'au moins 80 colonnes,
   `npm ci` déjà fait si le réseau de la salle est incertain.
+- **Docker**, au choix : un participant qui ne veut installer ni Node ni Claude Code joue dans un
+  conteneur (README, « Avec Docker »). `docker compose up -d` construit l'image en quelques
+  minutes : à faire avant la session. Ses terminaux sont des shells dans le conteneur
+  (`docker compose exec -u node dojo bash`), où les commandes du bandeau marchent telles quelles.
 
 ## Pendant l'atelier
 
@@ -37,8 +41,8 @@ relue dans `slides/` avant le commit.
 - 🛟 Sauve-moi installe la référence et garde tout le monde en mouvement (⭐ fixe) : propose-le
   sans gêne, mieux vaut finir la boucle que rester bloqué.
 - Les questions se tapent dans le prompt du terminal 1 : le dojo répond sans donner la solution.
-- Pas de bandeau ? Version de Claude Code, et `claude` lancé depuis `dojo/`. `/dojo` le
-  réaffiche.
+- Pas de bandeau ? Version de Claude Code (sauf en Docker, où elle est figée), et `claude`
+  lancé depuis `dojo/`. `/dojo` le réaffiche.
 - Filet de sécurité, à taper toi-même dans le terminal 1 du participant (rien n'est modifié, le
   bandeau ne bouge pas) : `/dojo check` dit si la progression colle aux traces (gates lancés,
   commits de sauvetage) ; `/dojo doctor` dit pourquoi il est bloqué et quoi faire, bouton ou

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runGate } from "../gates/run";
-import { loadSteps, type Step } from "./content";
+import { loadSteps, runtimeFromEnv, type Step } from "./content";
 import { loadProgress, saveProgress, stateDir, type Progress } from "./progress";
 import { applyRescue, planRescue, readNote, solutionsDir } from "./rescue";
 import { advance, DojoError, gateFacts, gateProblem, initProgress, loadAchievements, recordGate, recordRescue, recordSetup, serveHint, validateGateReply } from "./scoring";
@@ -243,6 +243,8 @@ export async function run(argv: string[]): Promise<Output> {
         since: p.startedAt,
         ...(p.lastGate ? { lastGate: { verdict: p.lastGate.verdict, checks: p.lastGate.checks } } : {}),
         ...(p.lastRescue ? { mineDir: p.lastRescue.mineDir, keptPaths: p.lastRescue.kept } : {}),
+        // Docker mode only, for dojo-facilitator: terminals are shells in the container.
+        ...(runtimeFromEnv() === "docker" ? { runtime: "docker" } : {}),
       };
     }
     case "save-gate-reply": {

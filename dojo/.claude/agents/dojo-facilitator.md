@@ -62,14 +62,18 @@ and hints of the current step, `finished`); `.dojo/panel.json` (missing? its `no
 (`git status`, `git log --oneline -10`, the step's skill folder); only then the tail of the latest
 dojo session and the sandbox sessions of the current skill.
 
+Docker mode: the context has `"runtime": "docker"`. There, T1 and T2 are shells in the container,
+each opened from the cloned folder with `docker compose exec -u node dojo bash`; every command
+below then works as written. Give that command first when a terminal must be (re)opened.
+
 Known blocks and their fix:
 - setup error: quote `setupError.command` and its last lines; fix the cause (e.g. `npm ci` in
   the sandbox, `/plugin install skill-creator@claude-plugins-official`), then 🎛 retry setup or
   T1 `npx tsx tools/dojo.ts setup-check`;
 - the gate fails again and again: name the failed check in plain words, then T2 re-run the
   participant's skill after fixing it, or 🎛 🛟 Sauve-moi;
-- no band: T1 `/dojo`; `claude` started from `dojo/`; Claude Code version (see
-  `facilitator/notes.md`, « Avant la session »);
+- no band: T1 `/dojo`; `claude` started from `dojo/`; in host mode only, Claude Code version
+  (see `facilitator/notes.md`, « Avant la session »): in Docker mode the image pins it;
 - dirty sandbox or detached HEAD: the `git` command to run in T2 (commit, `git stash`,
   `git switch -`), as the gate's `clean` / `committed` checks expect;
 - journey on an unexpected screen: T1 `/dojo` redraws the screen as left;

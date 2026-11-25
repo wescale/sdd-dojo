@@ -40,7 +40,7 @@ lancerai moi-même dans une session neuve.
 
 ## À faire
 
-① Ouvre un 2ᵉ terminal, depuis le dossier cloné : `cd sandbox && claude`
+① Ouvre un 2ᵉ terminal, depuis le dossier cloné : {shell}`cd sandbox && claude`
 ② Colle ce message. ⚠ Il ne suffit pas : ajoute ce que le contrat ci-dessus exige et que le
    message ne dit pas, puis ta touche perso (ta façon de travailler). Réponds à skill-creator.
 ③ Teste-le dans une session neuve : quitte claude (`/exit`), relance `claude`, puis
@@ -81,7 +81,7 @@ Ne cite que des fichiers que tu as ouverts, ou qu'une tâche crée. » Puis supp
 
 Tu construis `{prefix}-plan` : à partir d'un ticket, il écrit sur disque le plan du changement.
 
-① Ouvre le terminal 2 : `cd sandbox && claude`
+① Ouvre le terminal 2 : {shell}`cd sandbox && claude`
 ② Colle le prompt (📋) et complète-le avec le contrat (onglet 📖 Brief) et ta touche perso
    💡 Le prompt fait plusieurs lignes : fais ⌘V deux fois pour voir tout le texte collé
 ③ Session neuve : `/exit`, `claude`, puis `/{prefix}-plan {ticket}`

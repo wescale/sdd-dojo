@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ContentError, fill, parseRubric, parseStep } from "./content";
+import { ContentError, fill, fillRuntime, parseRubric, parseStep, runtimeFromEnv, SHELL_COMMAND } from "./content";
 import { columns, WIDTH } from "./panel";
 
 const dojo = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -217,6 +217,42 @@ describe("the setup step's band", () => {
   it.each(setups)("the app-and-tickets text of $file reveals no planted trap", ({ band }) => {
     // Whole words, so « TypeScript » is fine while `scripts/release-notes.ts` is not.
     expect(band!.appTickets.join("\n")).not.toMatch(/\b(?:release|scripts?|risques?|currentversion)\b/i);
+  });
+});
+
+describe("runtime placeholders", () => {
+  const text = ["Terminal 2 : {shell}`cd sandbox && claude`", "   └──┘", "   {shell-line}", "", "fin"].join("\n");
+
+  it("reads the runtime from DOJO_RUNTIME", () => {
+    expect(runtimeFromEnv({ DOJO_RUNTIME: "docker" })).toBe("docker");
+    expect(runtimeFromEnv({})).toBe("host");
+    expect(runtimeFromEnv({ DOJO_RUNTIME: "other" })).toBe("host");
+  });
+
+  it("vanish in host mode, the placeholder-only line with them", () => {
+    expect(fillRuntime(text, "host")).toBe(["Terminal 2 : `cd sandbox && claude`", "   └──┘", "", "fin"].join("\n"));
+  });
+
+  it("give the shell command in Docker mode", () => {
+    expect(fillRuntime(text, "docker")).toBe(
+      [
+        `Terminal 2 : \`${SHELL_COMMAND}\`, puis \`cd sandbox && claude\``,
+        "   └──┘",
+        `   🐳 Chaque terminal : \`${SHELL_COMMAND}\` depuis le dossier cloné`,
+        "",
+        "fin",
+      ].join("\n"),
+    );
+  });
+
+  it("keep blank lines that held no placeholder", () => {
+    expect(fillRuntime("a\n\nb", "host")).toBe("a\n\nb");
+  });
+
+  it.each(files("steps"))("are all filled in %s, in both modes", (file) => {
+    for (const runtime of ["host", "docker"] as const) {
+      expect(JSON.stringify(parseStep(readFileSync(file, "utf8"), file, runtime))).not.toMatch(/\{shell(-line)?\}/);
+    }
   });
 });
 

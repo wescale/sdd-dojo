@@ -45,6 +45,7 @@ minutes: 5
    │ /dojo : consignes, gates │   │ skill-creator construit  │
    │ indices, progression     │   │ tes skills, tu les lances│
    └──────────────────────────┘   └──────────────────────────┘
+   {shell-line}
 
  🔁 À chaque étape, la même boucle
 
@@ -90,7 +91,7 @@ minutes: 5
    🟡 plan ─► 🟠 implement ─► 🟢 review ⟲ ─► 🔵 archive
 
 🖥 Terminal 1 (ici) : le dojo, ses consignes et ses boutons.
-   Terminal 2 : `cd sandbox && claude`, là où tu construis.
+   Terminal 2 : {shell}`cd sandbox && claude`, là où tu construis.
 
 🔁 À chaque étape : consigne, construis, lance, relis, valide.
 

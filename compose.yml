@@ -1,11 +1,12 @@
-# SDD Dojo, experimental Docker mode (see README, « Mode Docker »).
-#   docker compose up -d                                       start (pull, else build)
-#   docker compose exec dojo claude                            terminal 1, the dojo
-#   docker compose exec -w /workspace/sandbox dojo claude      terminal 2, your sandbox
+# SDD Dojo, Docker mode (see README, « Avec Docker »).
+#   docker compose up -d                       start (pull, else build)
+#   docker compose exec -u node dojo bash      a terminal: a shell in /workspace, then
+#                                              `cd dojo && claude` (terminal 1) or
+#                                              `cd sandbox && claude` (terminal 2)
 services:
   dojo:
     # The tag is the dojo release: bump it before publishing a new image.
-    image: sdd-dojo:2026.11.08
+    image: sdd-dojo:2026.11.17
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -19,7 +20,10 @@ services:
     security_opt:
       - seccomp:unconfined
       - systempaths=unconfined
+    # The entrypoint starts as root to align node's uid with sandbox/'s owner (Linux engines).
+    user: root
     environment:
+      DOJO_RUNTIME: docker
       DOJO_NAME: ${DOJO_NAME:-}
       # The band shows local times (step opened at…): the container runs in UTC otherwise.
       TZ: ${TZ:-Europe/Paris}

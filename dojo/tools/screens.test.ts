@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { gallery, galleryText } from "./gallery";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { gallery, galleryText, render } from "./gallery";
+import { loadSteps, SHELL_COMMAND, type Runtime } from "./content";
+import { newRecord } from "./progress";
+import { initProgress } from "./scoring";
+import { bigPictureScreen, briefScreen, type ScreenOutput } from "./screens";
 import { run } from "./dojo";
 import { bonusContent, freshStateDir, passingDemoSandbox, dojoDir } from "./testkit";
 import { relative } from "node:path";
@@ -213,5 +217,51 @@ describe("a bonus step after the demo", () => {
     expect(await run(["hint"])).toMatchObject({ screen: "menu" });
     expect(await run(["advance"])).toMatchObject({ screen: "end" });
     expect(await run(["state"])).toMatchObject({ screen: "end" });
+  });
+});
+
+describe("Docker mode", () => {
+  beforeEach(() => freshStateDir());
+  const NOW = "2026-10-30T10:00:00.000Z";
+  /** Every line of a screen and of its band panel, strings of the panel flattened. */
+  const linesOf = (out: ScreenOutput) => {
+    const strings = (v: unknown): string[] =>
+      typeof v === "string" ? v.split("\n") : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
+    return [...render(out).split("\n"), ...strings(out.panel)];
+  };
+  const screens = (runtime: Runtime) => {
+    const steps = loadSteps(".", runtime);
+    const p = initProgress({ prefix: "dp", sandboxPath: "../sandbox", contentRoot: ".", now: NOW }, steps);
+    p.steps[0] = { ...newRecord(), status: "passed", attempts: 1 };
+    p.current = { step: 1, screen: "brief" };
+    p.steps[1] = { ...newRecord(), openedAt: NOW };
+    return { "big picture": linesOf(bigPictureScreen(steps)), "step 1 brief": linesOf(briefScreen(p, steps)) };
+  };
+  const host = screens("host");
+  const docker = screens("docker");
+
+  it.each(Object.keys(host) as (keyof typeof host)[])("the %s differs from host mode only on the terminal lines", (name) => {
+    const hostOnly = host[name].filter((l) => !docker[name].includes(l));
+    const dockerOnly = docker[name].filter((l) => !host[name].includes(l));
+    expect(dockerOnly.length).toBeGreaterThan(0);
+    for (const l of dockerOnly) expect(l).toContain(SHELL_COMMAND);
+    for (const l of hostOnly) expect(l).toContain("cd sandbox && claude");
+    // Everything else is the same, in the same order.
+    expect(docker[name].filter((l) => !dockerOnly.includes(l))).toEqual(host[name].filter((l) => !hostOnly.includes(l)));
+  });
+
+  it("tells dojo-facilitator through the context, in Docker mode only", async () => {
+    await run(["init", "--content", "fixtures/demo", "--prefix", "dp"]);
+    expect(await run(["context"])).not.toHaveProperty("runtime");
+    vi.stubEnv("DOJO_RUNTIME", "docker");
+    try {
+      expect(await run(["context"])).toMatchObject({ runtime: "docker" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("gives the shell command before cd sandbox && claude in the step 1 brief", () => {
+    expect(docker["step 1 brief"].join("\n")).toContain(`Ouvre le terminal 2 : \`${SHELL_COMMAND}\`, puis \`cd sandbox && claude\``);
   });
 });

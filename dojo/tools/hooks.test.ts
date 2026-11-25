@@ -6,8 +6,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { run } from "./dojo";
 import { dojoDir, freshStateDir } from "./testkit";
 
-const hook = (name: string, input = "") =>
-  spawnSync("sh", [join(dojoDir, ".claude/hooks", name)], { input, encoding: "utf8", env: process.env }).stdout.trim();
+/** A hook's output in host mode, or in Docker mode with `runtime: "docker"`. */
+const hook = (name: string, input = "", runtime: "host" | "docker" = "host") => {
+  const { DOJO_RUNTIME: _, ...env } = process.env;
+  return spawnSync("sh", [join(dojoDir, ".claude/hooks", name)], { input, encoding: "utf8", env: runtime === "docker" ? { ...env, DOJO_RUNTIME: "docker" } : env }).stdout.trim();
+};
 const statusline = (modelId: string | null) => hook("statusline.sh", modelId === null ? "" : JSON.stringify({ model: { id: modelId, display_name: "x" } }));
 
 beforeEach(() => freshStateDir());
@@ -46,5 +49,15 @@ describe("SessionStart hook", () => {
     const out = spawnSync("sh", [join(dir, ".claude/hooks/session-start.sh")], { encoding: "utf8", env: process.env }).stdout.trim();
     expect(out).toContain("« Lance d'abord `npm ci` dans `dojo/`, puis relance claude. »");
     expect(hook("session-start.sh")).not.toContain("npm ci");
+  });
+
+  it("names Docker mode and gives no update advice there", async () => {
+    expect(hook("session-start.sh", "", "docker")).toMatch(/^SDD Dojo session \(Docker mode\)\. No journey has started/);
+    await run(["init", "--content", "fixtures/demo", "--prefix", "dp"]);
+    const line = hook("session-start.sh", "", "docker");
+    expect(line).toMatch(/^SDD Dojo session \(Docker mode\)\. Participant "dp" is at step 99/);
+    expect(line).toContain("« Relance claude depuis dojo/, dans un terminal, puis tape /dojo. »");
+    expect(line).not.toMatch(/à jour|version/);
+    expect(hook("session-start.sh")).not.toContain("Docker");
   });
 });

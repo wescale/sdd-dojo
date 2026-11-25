@@ -84,8 +84,12 @@ function bandeau(body: string, titles: string[], problems: string[]): string[][]
   });
 }
 
-/** Parses one step file, or throws a ContentError naming the file and every problem found. */
-export function parseStep(text: string, file: string): Step {
+/**
+ * Parses one step file, or throws a ContentError naming the file and every problem found. The
+ * runtime placeholders are filled first, so every screen and panel reads the mode's text.
+ */
+export function parseStep(raw: string, file: string, runtime: Runtime = "host"): Step {
+  const text = fillRuntime(raw, runtime);
   const problems: string[] = [];
   const fm = parseFrontmatter(text);
   const data = fm?.data ?? {};
@@ -200,19 +204,49 @@ export function parseRubric(text: string, file: string): Rubric {
   return { qualite: qualite!, touche: touche!, file };
 }
 
-/** Every step of a content root, in order. */
-export function loadSteps(root = "."): Step[] {
+/** Every step of a content root, in order, in the texts of the runtime (from `DOJO_RUNTIME`). */
+export function loadSteps(root = ".", runtime: Runtime = runtimeFromEnv()): Step[] {
   const dir = join(contentDir(root), "steps");
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((name) => name.endsWith(".md"))
-    .map((name) => parseStep(readFileSync(join(dir, name), "utf8"), join(dir, name)))
+    .map((name) => parseStep(readFileSync(join(dir, name), "utf8"), join(dir, name), runtime))
     .sort((a, b) => a.step - b.step);
 }
 
 export function loadRubric(step: number, root = "."): Rubric | null {
   const file = join(contentDir(root), "rubrics", `${String(step).padStart(2, "0")}.md`);
   return existsSync(file) ? parseRubric(readFileSync(file, "utf8"), file) : null;
+}
+
+/** Where the dojo runs: on the participant's machine, or in the container of the compose file. */
+export type Runtime = "host" | "docker";
+
+/** `docker` when the compose file says so (`DOJO_RUNTIME=docker`), `host` otherwise. */
+export const runtimeFromEnv = (env: NodeJS.ProcessEnv = process.env): Runtime => (env.DOJO_RUNTIME === "docker" ? "docker" : "host");
+
+/** The README's command that opens a terminal in the container. */
+export const SHELL_COMMAND = "docker compose exec -u node dojo bash";
+
+const RUNTIME_TEXT: Record<Runtime, { shell: string; line: string }> = {
+  host: { shell: "", line: "" },
+  docker: { shell: `\`${SHELL_COMMAND}\`, puis `, line: `🐳 Chaque terminal : \`${SHELL_COMMAND}\` depuis le dossier cloné` },
+};
+
+/**
+ * Fills the runtime placeholders of a step file: `{shell}` (how to open a terminal, before a
+ * command) and `{shell-line}` (the same, as a line of its own). A line that only held
+ * placeholders resolving to nothing is dropped, so host mode reads as if they were not there.
+ */
+export function fillRuntime(text: string, runtime: Runtime): string {
+  const { shell, line } = RUNTIME_TEXT[runtime];
+  return text
+    .split("\n")
+    .flatMap((l) => {
+      const out = l.replaceAll("{shell-line}", line).replaceAll("{shell}", shell);
+      return out !== l && !out.trim() ? [] : [out];
+    })
+    .join("\n");
 }
 
 /** Fills `{prefix}` and `{ticket}`. */
