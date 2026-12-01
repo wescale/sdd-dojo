@@ -9,13 +9,16 @@ par étape et valide chacune, depuis un bandeau au-dessus du prompt de Claude Co
 Deux façons de jouer, au choix : sur ta machine, ou dans un conteneur Docker. Le dojo est le
 même ; seule la façon d'ouvrir un terminal change.
 
+Compte environ 1h30 dans deux terminaux, avec des subagents à chaque gate : un abonnement Pro
+peut atteindre sa limite d'usage en route.
+
 ### Sur ta machine
 
 Prérequis :
 
 - **Node.js ≥ 20** et **git**
 - **Claude Code 2.1.316 ou plus** (`claude --version`, et `claude update` si besoin), avec un
-  abonnement **Teams**, réglé sur le modèle **Opus**
+  abonnement **Teams**, **Pro** ou **Max**, réglé sur le modèle **Opus**
 - **un terminal** d'au moins **80 colonnes** de large : le dojo vit dans le terminal, l'app de
   bureau Claude n'est pas prise en charge
 - le plugin **skill-creator**. Pour l'installer, dans une session `claude` :
@@ -38,8 +41,8 @@ le dossier `dojo/`.
 Le dojo tourne dans un conteneur, avec une version de Claude Code figée. Tes skills perso, ton
 `CLAUDE.md` global et tes serveurs MCP n'y sont pas chargés.
 
-Prérequis : **Docker**, un compte **Claude Teams**, un terminal d'au moins 80 colonnes. Ni Node
-ni Claude Code à installer.
+Prérequis : **Docker**, un abonnement Claude **Teams**, **Pro** ou **Max**, un terminal d'au
+moins 80 colonnes. Ni Node ni Claude Code à installer.
 
 Depuis la racine du clone :
 
@@ -86,6 +89,18 @@ le bandeau à tout moment.
 Dans `dojo/`, Claude Code s'ouvre en plein écran : c'est ce qui permet de cliquer les boutons du
 bandeau. Tu préfères sans ? Lance `CLAUDE_CODE_NO_FLICKER=0 claude`, puis utilise le clavier
 (ctrl+x tab, puis la lettre du bouton).
+
+## Bloqué ?
+
+- **Pas de bandeau** : vérifie ta version de Claude Code (sur ta machine), que tu as lancé
+  `claude` depuis le dossier `dojo/`, puis tape `/dojo`.
+- **L'installation échoue** : le bandeau dit quoi corriger pour chaque ✗. Corrige, puis
+  🔁 revérifie.
+- **Limite d'usage atteinte** : ta progression est gardée. Reprends quand la limite revient :
+  `claude` dans `dojo/`, et le bandeau repart où tu en étais.
+- **Une étape ne passe pas** : 🤔 un indice (gratuit), 🛟 Sauve-moi (la solution de référence,
+  ⭐ fixe), ou une question tapée dans le prompt du terminal 1.
+- **Tout recommencer** : voir « Recommencer de zéro » ci-dessous.
 
 ## Recommencer de zéro
 

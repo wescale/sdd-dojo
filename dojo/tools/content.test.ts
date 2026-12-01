@@ -126,6 +126,15 @@ describe("setup step", () => {
     "### L'app et les tickets",
     "T1, T2",
     "",
+    "### Pourquoi le SDD",
+    "intention",
+    "",
+    "### Tes skills",
+    "ta façon",
+    "",
+    "### skill-creator",
+    "il t'interroge",
+    "",
   ].join("\n");
 
   it("parses its four sections, without Contrat, Prompt or Indices", () => {
@@ -136,7 +145,7 @@ describe("setup step", () => {
       installation: "Voici ce que je vais faire.",
       vueEnsemble: "plan → implement",
       commentCaMarche: "Aucune commande à retenir.",
-      band: { bienvenue: ["Salut, court."], vueEnsemble: ["plan, court"], commentCaMarche: ["boutons"], appTickets: ["T1, T2"] },
+      band: { bienvenue: ["Salut, court."], vueEnsemble: ["plan, court"], commentCaMarche: ["boutons"], appTickets: ["T1, T2"], intro: { sdd: ["intention"], skills: ["ta façon"], skillCreator: ["il t'interroge"] } },
     });
   });
 
@@ -146,6 +155,10 @@ describe("setup step", () => {
 
   it("reports a missing ### L'app et les tickets", () => {
     expect(() => parseStep(setup.replace("### L'app et les tickets", "### L'app"), "steps/00-setup.md")).toThrow("steps/00-setup.md: ## Bandeau has no ### L'app et les tickets");
+  });
+
+  it("reports a missing ### Tes skills", () => {
+    expect(() => parseStep(setup.replace("### Tes skills", "### Skills"), "steps/00-setup.md")).toThrow("steps/00-setup.md: ## Bandeau has no ### Tes skills");
   });
 
   it("reports a missing Vue d'ensemble", () => {
@@ -210,7 +223,8 @@ describe("the setup step's band", () => {
   });
 
   it.each(setups)("every band line of $file fits the band", ({ band }) => {
-    const long = Object.values(band!).flat().filter((l) => columns(l) > WIDTH);
+    const { intro, ...rest } = band!;
+    const long = [...Object.values(rest), ...Object.values(intro)].flat().filter((l) => columns(l) > WIDTH);
     expect(long).toEqual([]);
   });
 

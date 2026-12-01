@@ -49,7 +49,7 @@ and the tests; the conductor no longer prints them.
 | `panel` | `state`, written as the band's panel; prints one line. The band runs it at session start, `/dojo` too |
 | `reset [--yes]` | (`npm run reset`) without `--yes`, lists what it would empty; with it, empties the journey's sandbox (only if it holds `backlog/T1.md` and is outside `dojo/`) keeping or recreating its `.gitkeep`, and empties `.dojo/`, both folders staying in place, then writes the welcome panel |
 | `screen brief\|menu\|improve\|progress\|current` | one screen; `menu` returns only the current menu |
-| `screen setup-prefix\|big-picture\|app-overview\|how-it-works` | step 0's prefix question, then its three screens after gate 00 passes |
+| `screen setup-prefix\|intro-sdd\|intro-skills\|intro-skill-creator\|big-picture\|app-overview\|how-it-works` | step 0's prefix question, then its screens after gate 00 passes (⏭ Passer l'intro runs `screen big-picture`) |
 | `setup-plan [--prefix <p>] [--sandbox <path>]` | the tree and commands setup would run, creates nothing; an invalid prefix is an `{ error }` |
 | `setup-apply --prefix <p> [--sandbox <path>]` | writes `progress.json` (step 0), copies the template without `node_modules`, `npm ci`, `git init` and commits as `<p>`, then runs gate 00. An existing sandbox is kept: only its missing parts are added |
 | `setup-check` | re-runs gate 00 only (after a fix or installing skill-creator) |
@@ -120,13 +120,14 @@ from `git config user.name`), then the setup plan: the tree and the exact comman
 after « Vas-y » (`setup-apply`). Gate 00 (`gates/00.ts`) checks the sandbox, its git commit,
 `node_modules`, `npm test`, the prefix, the guard, the Opus pin and skill-creator (installed plugin in
 `${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/installed_plugins.json`, or a user skill). It is recorded
-by `recordSetup`: no judge, no stars, no achievement, step 0 passed gives ⚪. After it passes, the
-big-picture, app-overview (the Catalog app and the three tickets, skippable) and how-it-works
+by `recordSetup`: no judge, no stars, no achievement, step 0 passed gives ⚪. After it passes, three intro
+screens (intro-sdd, intro-skills, intro-skill-creator: the deck's ideas, band text only; ⏭ Passer
+l'intro on the first goes straight on), then the big-picture, app-overview (the Catalog app and the three tickets, skippable) and how-it-works
 screens lead to step 1. The wording lives in `steps/00-setup.md` (`kind: setup`, sections
-`Bienvenue`, `Installation`, `Vue d'ensemble`, `Comment ça marche`, the long versions the
-facilitator presents, and `## Bandeau` with the band's short `### Bienvenue`, `### Vue
-d'ensemble`, `### Comment ça marche` and `### L'app et les tickets`, the only version of that
-one); the tree and command list come from the setup
+`Bienvenue`, `Installation`, `Vue d'ensemble`, `Comment ça marche`, the long versions, and
+`## Bandeau` with the band's short `### Bienvenue`, `### Vue d'ensemble`, `### Comment ça
+marche`, and `### L'app et les tickets`, `### Pourquoi le SDD`, `### Tes skills` and
+`### skill-creator`, the only version of those); the tree and command list come from the setup
 plan in `tools/setup.ts`.
 
 ### The sandbox guard

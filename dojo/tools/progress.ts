@@ -10,8 +10,11 @@ const dojoDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const stateDir = () => process.env.DOJO_STATE_DIR ?? join(dojoDir, ".dojo");
 export const progressFile = () => join(stateDir(), "progress.json");
 
-/** `setup`, `big-picture`, `app-overview` and `how-it-works` are step 0's screens (design D3). */
-export type Screen = "brief" | "menu" | "gate-result" | "rescue-done" | "end" | "setup" | "big-picture" | "app-overview" | "how-it-works" | "freeze" | "replay";
+/**
+ * `setup`, the intro panels (`intro-*`, add-self-guided-intro D3), `big-picture`, `app-overview`
+ * and `how-it-works` are step 0's screens (design D3).
+ */
+export type Screen = "brief" | "menu" | "gate-result" | "rescue-done" | "end" | "setup" | "intro-sdd" | "intro-skills" | "intro-skill-creator" | "big-picture" | "app-overview" | "how-it-works" | "freeze" | "replay";
 
 export type StepRecord = {
   status: "open" | "passed";

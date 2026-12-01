@@ -6,7 +6,9 @@ import { parseFrontmatter, section } from "../gates/lib/parsers";
 import { contentDir } from "../gates/run";
 
 /** The band's short texts of the setup step (`## Bandeau`), one entry per line. */
-export type SetupBand = { bienvenue: string[]; vueEnsemble: string[]; commentCaMarche: string[]; appTickets: string[] };
+/** The three intro panels after the setup (add-self-guided-intro D4): band text only. */
+export type SetupIntro = { sdd: string[]; skills: string[]; skillCreator: string[] };
+export type SetupBand = { bienvenue: string[]; vueEnsemble: string[]; commentCaMarche: string[]; appTickets: string[]; intro: SetupIntro };
 export type SetupTexts = { bienvenue: string; installation: string; vueEnsemble: string; commentCaMarche: string; band: SetupBand };
 /** The band's short texts of a phase step (`## Bandeau`): the ①–⑤ lines, the goal, the contract. */
 export type PhaseBand = { flow: string[]; goal: string; contract: string[] };
@@ -126,7 +128,11 @@ export function parseStep(raw: string, file: string, runtime: Runtime = "host"):
 
   if (kind === "setup") {
     const [bienvenue, installation, vueEnsemble, commentCaMarche] = SETUP_SECTIONS.map(get);
-    const [bandWelcome, bandPicture, bandHow, bandApp] = bandeau(body, ["Bienvenue", "Vue d'ensemble", "Comment ça marche", "L'app et les tickets"], problems);
+    const [bandWelcome, bandPicture, bandHow, bandApp, introSdd, introSkills, introSkillCreator] = bandeau(
+      body,
+      ["Bienvenue", "Vue d'ensemble", "Comment ça marche", "L'app et les tickets", "Pourquoi le SDD", "Tes skills", "skill-creator"],
+      problems,
+    );
     if (problems.length) throw new ContentError(`${file}: ${problems.join("; ")}`);
     return {
       ...head,
@@ -136,7 +142,7 @@ export function parseStep(raw: string, file: string, runtime: Runtime = "host"):
       prompt: "",
       aFaire: "",
       hints: ["", "", ""],
-      setup: { bienvenue, installation, vueEnsemble, commentCaMarche, band: { bienvenue: bandWelcome, vueEnsemble: bandPicture, commentCaMarche: bandHow, appTickets: bandApp } },
+      setup: { bienvenue, installation, vueEnsemble, commentCaMarche, band: { bienvenue: bandWelcome, vueEnsemble: bandPicture, commentCaMarche: bandHow, appTickets: bandApp, intro: { sdd: introSdd, skills: introSkills, skillCreator: introSkillCreator } } },
       band: null,
       ameliorer: null,
     };

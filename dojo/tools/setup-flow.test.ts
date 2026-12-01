@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { run } from "./dojo";
+import { argvOf } from "./panel";
 import { loadProgress, progressFile } from "./progress";
 import type { ScreenOutput } from "./screens";
 import { dojoDir, freshStateDir, gitSandbox, write } from "./testkit";
@@ -98,6 +99,13 @@ describe.skipIf(!existsSync(templateDeps))("setup and resume", { timeout: 60_000
     expect(actions(failed)).toEqual(["setup-check", "setup-plan"]);
     expect(loadProgress()).toMatchObject({ prefix: "dp", current: { step: 0, screen: "setup" }, steps: { 0: { status: "open" } } });
 
+    // The intro panels follow a passed setup only, like the big picture.
+    const before = readFileSync(progressFile(), "utf8");
+    for (const name of ["intro-sdd", "intro-skills", "intro-skill-creator"]) {
+      await expect(run(["screen", name])).rejects.toThrow("cet écran suit une installation réussie");
+    }
+    expect(readFileSync(progressFile(), "utf8")).toBe(before);
+
     // A new conductor session only has the file to go on.
     const resumed = await run(["state"]);
     expect(text(resumed)).toContain("Bon retour, dp");
@@ -107,8 +115,22 @@ describe.skipIf(!existsSync(templateDeps))("setup and resume", { timeout: 60_000
     process.env.CLAUDE_CONFIG_DIR = configDir(true);
     const passed = await run(["setup-check"]);
     expect(text(passed)).toContain("⚪ CEINTURE BLANCHE");
-    expect(actions(passed)).toEqual(["big-picture"]);
+    expect(actions(passed)).toEqual(["intro-sdd"]);
     expect(loadProgress()).toMatchObject({ steps: { 0: { status: "passed", stars: 0 } }, achievements: [] });
+
+    const sdd = await run(["screen", "intro-sdd"]);
+    expect(sdd).toMatchObject({ screen: "intro-sdd" });
+    expect(actions(sdd)).toEqual(["intro-skills", "skip-intro"]);
+    const skills = await run(["screen", "intro-skills"]);
+    expect(actions(skills)).toEqual(["intro-skill-creator"]);
+    // A new conductor session resumes on « Tes skills ».
+    const again = await run(["state"]);
+    expect(again).toMatchObject({ screen: "intro-skills" });
+    expect(actions(again)).toEqual(["intro-skill-creator"]);
+    expect(loadProgress()?.current).toEqual({ step: 0, screen: "intro-skills" });
+    const creator = await run(["screen", "intro-skill-creator"]);
+    expect(creator).toMatchObject({ screen: "intro-skill-creator" });
+    expect(actions(creator)).toEqual(["big-picture"]);
 
     const picture = await run(["screen", "big-picture"]);
     expect(picture).toMatchObject({ screen: "big-picture" });
@@ -124,6 +146,18 @@ describe.skipIf(!existsSync(templateDeps))("setup and resume", { timeout: 60_000
     expect(await run(["advance"])).toMatchObject({ screen: "brief" });
     expect(loadProgress()?.current).toEqual({ step: 1, screen: "brief" });
     await expect(run(["setup-check"])).rejects.toThrow(/installation est terminée/);
+  });
+
+  it("⏭ Passer l'intro lands on the big picture and changes nothing else", async () => {
+    await run(["setup-apply", "--prefix", "dp", "--sandbox", readySandbox(), "--content", content()]);
+    await run(["screen", "intro-sdd"]);
+    const before = loadProgress()!;
+    const skip = argvOf("skip-intro")!;
+    expect(skip).toEqual(["screen", "big-picture"]);
+    const picture = await run(skip);
+    expect(picture).toMatchObject({ screen: "big-picture" });
+    expect(actions(picture)).toEqual(["app-overview"]);
+    expect(loadProgress()).toEqual({ ...before, current: { step: 0, screen: "big-picture" } });
   });
 
   it("resumes on a failed npm test with « revérifie » in the menu", async () => {

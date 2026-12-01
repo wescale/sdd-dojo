@@ -9,8 +9,9 @@ context: |
   `/dojo` skill that validates each step with automatic gates.
   CFP: cfp.md.
 
-  Audience: IT professionals (Dev and Ops), intermediate Claude Code users, Claude Code Teams
-  subscription. Never assume they know any dojo command other than `/dojo`.
+  Audience: IT professionals (Dev and Ops), intermediate Claude Code users, on a Claude Teams,
+  Pro or Max plan (Claude Code with Opus). Never assume they know any dojo command other than
+  `/dojo`.
 
   Stack (sandbox app "Catalog" and gate scripts): TypeScript, Express, vitest + supertest,
   in-memory store seeded from JSON, run with tsx. No DB, no Docker: `npm install && npm test` is

@@ -3,7 +3,7 @@ step: 0
 kind: setup
 title: Installation
 belt: ⚪
-minutes: 5
+minutes: 8
 ---
 
 ## Bienvenue
@@ -83,6 +83,49 @@ minutes: 5
 
 🔍 Pour les étoiles, le juge lit aussi ce que tu tapes dans tes
    sessions Claude Code du terminal 2 (le dossier sandbox).
+
+### Pourquoi le SDD
+
+📄 Vibe coding : ton intention ne vit que dans le chat. Au premier
+   /clear, ou quand le contexte se compacte, elle disparaît.
+
+📁 SDD : elle vit dans des fichiers (plan, spec, tâches, revue).
+   Chaque étape les relit, dans une session neuve, et la revue
+   compare le code à ce qui était écrit.
+
+🔧 OpenSpec ou spec-kit le font très bien, sans magie : des skills,
+   des subagents et des fichiers Markdown. Ici, tu forges le tien.
+
+### Tes skills
+
+💡 « Skills are how I like to work.
+    Not teaching the agent anything new. »
+
+   Claude sait déjà planifier, coder, relire. Un skill capture TA
+   façon de faire : ce que tu attends d'un plan, ce que tu vérifies
+   dans une revue, l'ordre dans lequel tu avances.
+
+🧱 Une usine, ce sont quelques briques simples :
+   skill         une étape, faite à ta façon
+   subagent      un contexte isolé, un regard neuf
+   références    tes conventions, exemples, checklists
+   fichiers      la mémoire entre les sessions, le contrat
+   garde-fous    hooks, permissions, gates : ce qui ne passe pas
+
+🤔 À chaque étape, demande-toi : moi, comment je travaille ?
+
+### skill-creator
+
+🛠 Tes skills, tu ne les écris pas à la main : skill-creator,
+   le skill d'Anthropic qui écrit des skills, le fait avec toi.
+
+   ① il t'interroge : l'intention, les cas, ce qu'il doit produire
+   ② il écrit le SKILL.md
+   ③ tu lances le skill dans une session neuve, tu juges le
+     résultat, il corrige
+
+🎯 Ton travail n'est pas d'écrire le prompt parfait : c'est de
+   savoir ce que tu veux, et de juger le résultat.
 
 ### Vue d'ensemble
 

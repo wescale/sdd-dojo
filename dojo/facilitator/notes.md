@@ -36,6 +36,8 @@ relue dans `slides/` avant le commit.
 
 ## Pendant l'atelier
 
+- Après l'installation, trois écrans d'intro reprennent les idées du deck : ⏭ Passer l'intro,
+  sur le premier, mène droit à la vue d'ensemble.
 - Les étapes 2 (implement) et 3 (review) sont les plus longues : c'est là que les retards se
   creusent. Passe voir ceux qui y restent bien après les autres.
 - 🛟 Sauve-moi installe la référence et garde tout le monde en mouvement (⭐ fixe) : propose-le

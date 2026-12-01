@@ -115,6 +115,10 @@ const HOTKEY: Record<string, string> = {
   "setup-plan": "l",
   "setup-apply": "v",
   "setup-check": "v",
+  "intro-sdd": "e",
+  "intro-skills": "e",
+  "intro-skill-creator": "e",
+  "skip-intro": "n",
   "big-picture": "e",
   "app-overview": "e",
   "how-it-works": "e",
@@ -138,6 +142,9 @@ export function argvOf(action: Action): string[] | null {
   const [name, arg] = action.split(/:(.*)/s) as [string, string | undefined];
   switch (name) {
     case "setup-prefix":
+    case "intro-sdd":
+    case "intro-skills":
+    case "intro-skill-creator":
     case "big-picture":
     case "app-overview":
     case "how-it-works":
@@ -146,6 +153,9 @@ export function argvOf(action: Action): string[] | null {
       return ["screen", name];
     case "back":
       return ["screen", "current"];
+    // ⏭ Passer l'intro: its own action, so its hotkey differs from ➡️ Suite's (add-self-guided-intro D3).
+    case "skip-intro":
+      return ["screen", "big-picture"];
     case "setup-plan":
     case "setup-apply":
       return arg ? [name, "--prefix", arg] : [name];
@@ -294,6 +304,18 @@ export function setupPlanPanel(base: Base, body: string[]): Panel {
 
 export function setupResultPanel(base: Base, body: string[]): Panel {
   return make(base, lines(body));
+}
+
+export function introSddPanel(base: Base): Panel {
+  return make(base, lines(setupOf(base.steps).setup!.band.intro.sdd));
+}
+
+export function introSkillsPanel(base: Base): Panel {
+  return make(base, lines(setupOf(base.steps).setup!.band.intro.skills));
+}
+
+export function introSkillCreatorPanel(base: Base): Panel {
+  return make(base, lines(setupOf(base.steps).setup!.band.intro.skillCreator));
 }
 
 export function bigPicturePanel(base: Base): Panel {

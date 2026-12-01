@@ -23,6 +23,9 @@ import {
   gateResultScreen,
   hintScreen,
   howItWorksScreen,
+  introSddScreen,
+  introSkillCreatorScreen,
+  introSkillsScreen,
   improveScreen,
   menuScreen,
   plainNote,
@@ -166,11 +169,19 @@ export async function run(argv: string[]): Promise<Output> {
       // Before any journey, « Retour » leads back to the welcome screen.
       if (!loadProgress() && (name === "current" || name === "menu")) return welcomeScreen(loadSteps(arg(rest, "--content") ?? "."));
       const { p, steps } = journey();
-      if (name === "big-picture" || name === "app-overview" || name === "how-it-works") {
+      const afterSetup = {
+        "intro-sdd": introSddScreen,
+        "intro-skills": introSkillsScreen,
+        "intro-skill-creator": introSkillCreatorScreen,
+        "big-picture": bigPictureScreen,
+        "app-overview": appOverviewScreen,
+        "how-it-works": howItWorksScreen,
+      } as const;
+      if (Object.hasOwn(afterSetup, name)) {
         if (p.current.step !== 0 || p.steps[0]?.status !== "passed") throw new DojoError("cet écran suit une installation réussie");
-        p.current.screen = name;
-        const screen = { "big-picture": bigPictureScreen, "app-overview": appOverviewScreen, "how-it-works": howItWorksScreen }[name];
-        return commit(p, screen(steps, p));
+        const screen = name as keyof typeof afterSetup;
+        p.current.screen = screen;
+        return commit(p, afterSetup[screen](steps, p));
       }
       if (p.current.step === 0 && (name === "brief" || name === "improve")) return currentScreen(p, steps, defs, note(p));
       if (name === "brief") {
@@ -184,7 +195,7 @@ export async function run(argv: string[]): Promise<Output> {
       }
       if (name === "progress") return progressScreen(p, steps, defs);
       if (name === "current") return currentScreen(p, steps, defs, note(p));
-      throw new DojoError(`unknown screen "${name}" (brief, menu, improve, progress, current, setup-prefix, big-picture, app-overview, how-it-works)`);
+      throw new DojoError(`unknown screen "${name}" (brief, menu, improve, progress, current, setup-prefix, intro-sdd, intro-skills, intro-skill-creator, big-picture, app-overview, how-it-works)`);
     }
     case "progress": {
       const { p, steps } = journey();

@@ -22,6 +22,9 @@ import {
   gateResultScreen,
   hintScreen,
   howItWorksScreen,
+  introSddScreen,
+  introSkillCreatorScreen,
+  introSkillsScreen,
   improveScreen,
   menuScreen,
   prefixScreen,
@@ -93,7 +96,7 @@ function setupChecks(fail: "skill-creator" | "deps" | null): Check[] {
   return checks;
 }
 
-/** Step 0's screens: welcome, prefix, plan, gate 00 results, big picture, how it works. */
+/** Step 0's screens: welcome, prefix, plan, gate 00 results, the intro, big picture, how it works. */
 function setupGallery(contentRoot: string, steps: Step[]): Shot[] {
   const shots: Shot[] = [];
   const shot = (name: string, out: ScreenOutput) => shots.push({ name, out });
@@ -128,6 +131,9 @@ function setupGallery(contentRoot: string, steps: Step[]): Shot[] {
   const ok = journey();
   recordSetup(ok, steps, result(null), NOW);
   shot("gate 00 PASS", setupResultScreen(ok, steps));
+  shot("pourquoi le SDD", introSddScreen(steps));
+  shot("tes skills", introSkillsScreen(steps));
+  shot("skill-creator", introSkillCreatorScreen(steps));
   shot("vue d'ensemble", bigPictureScreen(steps));
   shot("l'app et les tickets", appOverviewScreen(steps));
   shot("comment ça marche", howItWorksScreen(steps));

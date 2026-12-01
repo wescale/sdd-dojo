@@ -3,7 +3,7 @@ import { gallery, galleryText, render } from "./gallery";
 import { loadSteps, SHELL_COMMAND, type Runtime } from "./content";
 import { newRecord } from "./progress";
 import { initProgress } from "./scoring";
-import { bigPictureScreen, briefScreen, type ScreenOutput } from "./screens";
+import { bigPictureScreen, briefScreen, introSddScreen, introSkillCreatorScreen, introSkillsScreen, type ScreenOutput } from "./screens";
 import { run } from "./dojo";
 import { bonusContent, freshStateDir, passingDemoSandbox, dojoDir } from "./testkit";
 import { relative } from "node:path";
@@ -259,6 +259,14 @@ describe("Docker mode", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("draws the intro panels the same in both modes (no {shell} in them)", () => {
+    const intro = (runtime: Runtime) => {
+      const steps = loadSteps(".", runtime);
+      return [introSddScreen(steps), introSkillsScreen(steps), introSkillCreatorScreen(steps)].map(linesOf);
+    };
+    expect(intro("docker")).toEqual(intro("host"));
   });
 
   it("gives the shell command before cd sandbox && claude in the step 1 brief", () => {

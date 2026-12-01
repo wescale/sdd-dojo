@@ -20,6 +20,10 @@ describe("buttonOf", () => {
     ["setup-apply", { tool: ["setup-apply"] }],
     ["setup-apply:dp", { tool: ["setup-apply", "--prefix", "dp"] }],
     ["setup-check", { tool: ["setup-check"] }],
+    ["intro-sdd", { tool: ["screen", "intro-sdd"] }],
+    ["intro-skills", { tool: ["screen", "intro-skills"] }],
+    ["intro-skill-creator", { tool: ["screen", "intro-skill-creator"] }],
+    ["skip-intro", { tool: ["screen", "big-picture"] }],
     ["big-picture", { tool: ["screen", "big-picture"] }],
     ["app-overview", { tool: ["screen", "app-overview"] }],
     ["how-it-works", { tool: ["screen", "how-it-works"] }],
@@ -89,6 +93,25 @@ describe("step 0 panels", () => {
     expect(flow("gate 00 FAIL (skill-creator manquant)")).toContain("/plugin install skill-creator");
     expect(labels("gate 00 FAIL (skill-creator manquant)")[0]).toBe("🔁 J'ai installé, revérifie");
     expect(panel("gate 00 PASS").tabs.flow).toContainEqual({ text: expect.stringMatching(/^\s*✓ sandbox/), tone: "ok" });
+  });
+
+  it("intro: three panels after the setup, ⏭ Passer l'intro on the first only", () => {
+    expect(panel("gate 00 PASS").buttons.map((b) => b.run)).toEqual([{ tool: ["screen", "intro-sdd"] }]);
+    expect(panel("pourquoi le SDD").buttons).toEqual([
+      { label: "➡️ Suite", hotkey: "e", run: { tool: ["screen", "intro-skills"] } },
+      { label: "⏭ Passer l'intro", hotkey: "n", run: { tool: ["screen", "big-picture"] } },
+    ]);
+    expect(panel("tes skills").buttons).toEqual([{ label: "➡️ Suite", hotkey: "e", run: { tool: ["screen", "intro-skill-creator"] } }]);
+    expect(panel("skill-creator").buttons).toEqual([{ label: "➡️ Suite", hotkey: "e", run: { tool: ["screen", "big-picture"] } }]);
+    expect(flow("pourquoi le SDD")).toContain("Vibe coding");
+    expect(flow("tes skills")).toContain("Skills are how I like to work");
+    expect(flow("skill-creator")).toContain("juger le résultat");
+  });
+
+  it("intro: no talk, deck or facilitator assumed, and no trap revealed", () => {
+    const text = ["pourquoi le SDD", "tes skills", "skill-creator"].map(flow).join("\n");
+    expect(text).not.toMatch(/\b(?:deck|slides?|talk|facilitat\w*|animat\w*|présentation|release|risques?)\b/i);
+    expect(text).not.toContain("release-notes");
   });
 
   it("big picture and how it works: the short versions", () => {

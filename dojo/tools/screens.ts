@@ -14,6 +14,9 @@ import {
   briefPanel,
   freezePanel,
   howItWorksPanel,
+  introSddPanel,
+  introSkillCreatorPanel,
+  introSkillsPanel,
   prefixPanel,
   setupPlanPanel,
   setupResultPanel,
@@ -23,7 +26,18 @@ import {
 } from "./panel";
 
 /** Step 0's actions. `setup-plan` and `setup-apply` carry the prefix: `setup-plan:dp`. */
-export type SetupAction = "setup-prefix" | "setup-plan" | "setup-apply" | "setup-check" | "big-picture" | "app-overview" | "how-it-works";
+export type SetupAction =
+  | "setup-prefix"
+  | "setup-plan"
+  | "setup-apply"
+  | "setup-check"
+  | "intro-sdd"
+  | "intro-skills"
+  | "intro-skill-creator"
+  | "skip-intro"
+  | "big-picture"
+  | "app-overview"
+  | "how-it-works";
 
 export type Action =
   | SetupAction
@@ -77,6 +91,10 @@ const DESCRIPTIONS: Record<string, string> = {
   "setup-plan": "Je te montre ce que je vais créer : rien ne se lance sans ton accord",
   "setup-apply": "Copie, npm ci, git init et commit, puis les tests (≈ 1 min)",
   "setup-check": "Je relance les vérifications, sans rien réinstaller",
+  "intro-sdd": "Pourquoi garder ton intention dans des fichiers",
+  "intro-skills": "Ce qu'un skill capture, et les briques d'une usine",
+  "intro-skill-creator": "Le skill qui t'aide à écrire les tiens",
+  "skip-intro": "Tu connais déjà ces idées : direction la vue d'ensemble",
   "big-picture": "L'usine que tu vas construire, les deux terminaux, la boucle",
   "app-overview": "L'app Catalog et les trois tickets du backlog",
   "how-it-works": "Comment on avance ensemble dans le dojo",
@@ -718,7 +736,7 @@ export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
   lines.push("");
   if (g.verdict === "PASS") {
     lines.push(`  ✅ Ton sandbox est prêt.   ⚪ CEINTURE ${BELT_NAMES["⚪"]}`);
-    const m = menu("On continue ?", [["➡️ Suite", "big-picture"]]);
+    const m = menu("On continue ?", [["➡️ Suite", "intro-sdd"]]);
     return { screen: "setup", text: lines.join("\n"), menu: m, panel: setupResultPanel({ p, steps, menu: m }, body(lines)) };
   }
   const onlySkillCreator = g.checks.filter((c) => !c.ok).every((c) => c.id === "skill-creator");
@@ -732,6 +750,33 @@ export function setupResultScreen(p: Progress, steps: Step[]): ScreenOutput {
     ["📋 Revoir le plan", "setup-plan", "Le plan d'installation, pour relancer ce qui manque"],
   ]);
   return { screen: "setup", text: lines.join("\n"), menu: m, panel: setupResultPanel({ p, steps, menu: m }, body(lines)) };
+}
+
+/** The three intro panels between the setup and the big picture: band text only (add-self-guided-intro D4). */
+export function introSddScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
+  const { step, band } = setupTexts(steps);
+  const m = menu("On continue ?", [
+    ["➡️ Suite", "intro-skills"],
+    ["⏭ Passer l'intro", "skip-intro"],
+  ]);
+  return { screen: "intro-sdd", text: [header(step, steps), ...band.intro.sdd].join("\n"), menu: m, panel: introSddPanel({ p, steps, menu: m }) };
+}
+
+export function introSkillsScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
+  const { step, band } = setupTexts(steps);
+  const m = menu("On continue ?", [["➡️ Suite", "intro-skill-creator"]]);
+  return { screen: "intro-skills", text: [header(step, steps), ...band.intro.skills].join("\n"), menu: m, panel: introSkillsPanel({ p, steps, menu: m }) };
+}
+
+export function introSkillCreatorScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
+  const { step, band } = setupTexts(steps);
+  const m = menu("On continue ?", [["➡️ Suite", "big-picture"]]);
+  return {
+    screen: "intro-skill-creator",
+    text: [header(step, steps), ...band.intro.skillCreator].join("\n"),
+    menu: m,
+    panel: introSkillCreatorPanel({ p, steps, menu: m }),
+  };
 }
 
 export function bigPictureScreen(steps: Step[], p: Progress | null = null): ScreenOutput {
@@ -760,6 +805,9 @@ export function howItWorksScreen(steps: Step[], p: Progress | null = null): Scre
 export function currentScreen(p: Progress, steps: Step[], defs: Achievement[], note: (step: number) => string | null): ScreenOutput {
   if (p.finished) return endScreen(p, steps, defs);
   if (p.current.step === 0) {
+    if (p.current.screen === "intro-sdd") return introSddScreen(steps, p);
+    if (p.current.screen === "intro-skills") return introSkillsScreen(steps, p);
+    if (p.current.screen === "intro-skill-creator") return introSkillCreatorScreen(steps, p);
     if (p.current.screen === "big-picture") return bigPictureScreen(steps, p);
     if (p.current.screen === "app-overview") return appOverviewScreen(steps, p);
     if (p.current.screen === "how-it-works") return howItWorksScreen(steps, p);
