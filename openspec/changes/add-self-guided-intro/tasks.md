@@ -30,8 +30,11 @@ a clean worktree, or with an empty `sandbox/`.
 
 ## 5. Author play and sign-off
 
-- [ ] 5.1 Write the panels of step 0 to `dojo/.dojo/panels-step-1.txt` (from `npm run dojo -- screens --content . --step 1`: `--step 0` writes an empty gallery, step 0's shots open the first phase step's) for the author to read, then the author plays step 0 from a reset (`npm run reset -- --yes`): read the three panels once, then a second run with ⏭ Passer l'intro, and a restart on « Tes skills »; feedback applied
-- [ ] 5.2 Author's go recorded in this change (commit « docs: record the author's go on add-self-guided-intro »)
+- [x] 5.1 Write the panels of step 0 to `dojo/.dojo/panels-step-1.txt` (from `npm run dojo -- screens --content . --step 1`: `--step 0` writes an empty gallery, step 0's shots open the first phase step's) for the author to read, then the author plays step 0 from a reset (`npm run reset -- --yes`): read the three panels once, then a second run with ⏭ Passer l'intro, and a restart on « Tes skills »; feedback applied
+- [x] 5.2 Author's go recorded in this change (commit « docs: record the author's go on add-self-guided-intro »)
+
+Author's go (2026-12-01): step 0 played and tested, « all good », no change requested. The quota
+line was shortened before the go (« d'Opus » dropped: the prerequisites already say Opus).
 
 ## Workflow follow-up
 
