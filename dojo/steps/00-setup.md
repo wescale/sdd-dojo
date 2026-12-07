@@ -15,7 +15,7 @@ minutes: 8
  ███████║██████╔╝██████╔╝    ██████╔╝╚██████╔╝╚█████╔╝╚██████╔╝
  ╚══════╝╚═════╝ ╚═════╝     ╚═════╝  ╚═════╝  ╚════╝  ╚═════╝
 
- 🥋 Bienvenue au dojo ! En 1h30, tu forges TA propre usine SDD :
+ 🥋 Bienvenue au dojo ! En 2h, tu forges TA propre usine SDD :
     des skills Claude Code qui planifient un ticket, l'implémentent,
     le relisent en boucle et l'archivent, avec des fichiers sur
     disque comme contrat entre chaque étape.
@@ -75,7 +75,7 @@ minutes: 8
 
 ### Bienvenue
 
-🥋 Bienvenue au dojo ! En 1h30, tu forges TA propre usine SDD :
+🥋 Bienvenue au dojo ! En 2h, tu forges TA propre usine SDD :
    des skills Claude Code qui planifient un ticket, l'implémentent,
    le relisent et l'archivent, avec des fichiers comme contrat.
 

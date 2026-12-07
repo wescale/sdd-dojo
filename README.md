@@ -14,7 +14,7 @@ cd sdd-dojo
 Deux façons de jouer, au choix : sur ta machine, ou dans un conteneur Docker. Le dojo est le
 même ; seule la façon d'ouvrir un terminal change.
 
-Compte environ 1h30 dans deux terminaux, avec des subagents à chaque gate : un abonnement Pro
+Compte environ 2h dans deux terminaux, avec des subagents à chaque gate : un abonnement Pro
 peut atteindre sa limite d'usage en route.
 
 ### Sur ta machine

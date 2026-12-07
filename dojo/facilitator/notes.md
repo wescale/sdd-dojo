@@ -21,12 +21,11 @@ relue dans `slides/` avant le commit.
 ## Avant la session
 
 - **Teams** : chaque participant a un siège qui donne accès à Claude Code, et assez de quota
-  pour 1h30 d'Opus (deux terminaux, des sous-agents à chaque gate).
+  pour 2h d'Opus (deux terminaux, des sous-agents à chaque gate).
 - **Claude Code 2.1.316 ou plus** : c'est la version qui affiche le bandeau du dojo.
 - **skill-creator installé** (`/plugin install skill-creator@claude-plugins-official`).
 - **Opus** dans les deux terminaux ; le dojo n'est réglé et testé que sur Opus.
-- Le repo à cloner : <https://github.com/wescale/sdd-dojo>
-  (GitLab WeScale : vérifie que les participants y ont accès).
+- Le repo à cloner : <https://github.com/wescale/sdd-dojo> (public).
 - Le README est envoyé à l'avance : Node.js ≥ 20, git, un terminal d'au moins 80 colonnes,
   `npm ci` déjà fait si le réseau de la salle est incertain.
 - **Docker**, au choix : un participant qui ne veut installer ni Node ni Claude Code joue dans un

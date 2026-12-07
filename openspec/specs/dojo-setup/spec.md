@@ -174,7 +174,7 @@ Claude-related.
 
 #### Scenario: Plans named
 - **WHEN** a participant reads the prerequisites of either mode
-- **THEN** they name the plans checked to give Claude Code with Opus (Teams, and Pro or Max when checked), and say once that about 1h30 in two terminals, with subagents at each gate, can use up a small plan's quota
+- **THEN** they name the plans checked to give Claude Code with Opus (Teams, and Pro or Max when checked), and say once that about 2h in two terminals, with subagents at each gate, can use up a small plan's quota
 
 #### Scenario: Stuck alone
 - **WHEN** a participant playing with no facilitator is stuck
