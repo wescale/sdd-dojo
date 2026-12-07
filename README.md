@@ -4,6 +4,11 @@ Un atelier où tu construis, dans Claude Code, ta propre petite usine de Spec-Dr
 plan → implement → review en boucle → archive. Un guide interactif, le dojo, t'accompagne étape
 par étape et valide chacune, depuis un bandeau au-dessus du prompt de Claude Code.
 
+![Le début du parcours, en accéléré](docs/images/dojo.gif)
+
+*Le début du parcours, en accéléré : l'installation, l'étape 1, le skill construit avec
+skill-creator, puis le gate et ses deux étoiles.*
+
 ## Démarrer
 
 ```bash
@@ -90,6 +95,11 @@ docker compose up -d    # reprend où tu en étais
 Le dojo apparaît dans un bandeau au-dessus du prompt : rien à taper, ses boutons te guident pour
 tout le reste, installation comprise. Une question ? Tape-la dans le prompt. `/dojo` réaffiche
 le bandeau à tout moment.
+
+![Le dojo à l'étape 2 : le bandeau dans le terminal 1, skill-creator dans le terminal 2](docs/images/dojo-implement.png)
+
+*À gauche, le terminal 1 : le bandeau du dojo, ici à l'étape 2. À droite, le terminal 2 : tu y
+construis tes skills avec skill-creator.*
 
 Dans `dojo/`, Claude Code s'ouvre en plein écran : c'est ce qui permet de cliquer les boutons du
 bandeau. Tu préfères sans ? Lance `CLAUDE_CODE_NO_FLICKER=0 claude`, puis utilise le clavier
