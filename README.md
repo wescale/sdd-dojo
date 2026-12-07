@@ -6,6 +6,11 @@ par étape et valide chacune, depuis un bandeau au-dessus du prompt de Claude Co
 
 ## Démarrer
 
+```bash
+git clone https://github.com/wescale/sdd-dojo.git
+cd sdd-dojo
+```
+
 Deux façons de jouer, au choix : sur ta machine, ou dans un conteneur Docker. Le dojo est le
 même ; seule la façon d'ouvrir un terminal change.
 
