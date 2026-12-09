@@ -26,7 +26,7 @@ peut atteindre sa limite d'usage en route.
 
 Prérequis :
 
-- **Node.js ≥ 20** et **git**
+- **Node.js 20.19+ ou 22.12+** (24 conseillé, voir `.nvmrc`) et **git**
 - **Claude Code 2.1.316 ou plus** (`claude --version`, et `claude update` si besoin), avec un
   abonnement **Teams**, **Pro** ou **Max**, réglé sur le modèle **Opus**
 - **un terminal** d'au moins **80 colonnes** de large : le dojo vit dans le terminal, l'app de
